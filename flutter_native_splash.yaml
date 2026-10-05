@@ -1,0 +1,13 @@
+# Native launch screen configuration.
+
+flutter_native_splash:
+  color: "#0B1B2E"
+  image: assets/images/app_icon.png
+
+  android_12:
+    color: "#0B1B2E"
+    image: assets/images/app_icon.png
+
+  android: true
+  ios: true
+  web: false
