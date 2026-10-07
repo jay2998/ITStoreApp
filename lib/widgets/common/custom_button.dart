@@ -65,8 +65,7 @@ class CustomButton extends StatelessWidget {
       child: ElevatedButton(
         onPressed: isLoading ? null : onPressed,
         style: ElevatedButton.styleFrom(
-          backgroundColor:
-              useFlatFill ? backgroundColor : AppColors.primary,
+          backgroundColor: useFlatFill ? backgroundColor : AppColors.primary,
           disabledBackgroundColor: AppColors.surfaceMuted,
           disabledForegroundColor: AppColors.textMuted,
           foregroundColor: textColor ?? AppColors.onPrimary,

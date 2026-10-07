@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:webview_flutter/webview_flutter.dart';
+
 import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
@@ -13,7 +14,8 @@ class GoogleAuthWebViewScreen extends StatefulWidget {
   const GoogleAuthWebViewScreen({super.key});
 
   @override
-  State<GoogleAuthWebViewScreen> createState() => _GoogleAuthWebViewScreenState();
+  State<GoogleAuthWebViewScreen> createState() =>
+      _GoogleAuthWebViewScreenState();
 }
 
 class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
@@ -129,15 +131,16 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
           style: AppTypography.headingMedium.copyWith(fontSize: 17),
         ),
         leading: IconButton(
-          icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.textPrimary),
+          icon: const Icon(
+            Icons.close_rounded,
+            size: 22,
+            color: AppColors.textPrimary,
+          ),
           onPressed: () => Navigator.pop(context),
         ),
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(0.8),
-          child: Container(
-            color: AppColors.border,
-            height: 0.8,
-          ),
+          child: Container(color: AppColors.border, height: 0.8),
         ),
       ),
       body: Stack(
@@ -151,7 +154,11 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, color: AppColors.primary, size: 48),
+                    const Icon(
+                      Icons.error_outline_rounded,
+                      color: AppColors.primary,
+                      size: 48,
+                    ),
                     const SizedBox(height: 16),
                     Text(
                       'Google Sign-In Failed',
@@ -160,7 +167,9 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                     const SizedBox(height: 8),
                     Text(
                       _errorMessage!,
-                      style: AppTypography.bodyMedium.copyWith(color: AppColors.textSecondary),
+                      style: AppTypography.bodyMedium.copyWith(
+                        color: AppColors.textSecondary,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -170,13 +179,20 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                           _errorMessage = null;
                           _isLoading = true;
                         });
-                        _controller.loadRequest(Uri.parse('${ApiEndpoints.baseUrl}/auth/google'));
+                        _controller.loadRequest(
+                          Uri.parse('${ApiEndpoints.baseUrl}/auth/google'),
+                        );
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(20),
+                        ),
                       ),
                       child: const Text('Try Again'),
                     ),
@@ -197,7 +213,9 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                       height: 32,
                       child: CircularProgressIndicator(
                         strokeWidth: 2.2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                        valueColor: AlwaysStoppedAnimation<Color>(
+                          AppColors.primary,
+                        ),
                       ),
                     ),
                     const SizedBox(height: 16),

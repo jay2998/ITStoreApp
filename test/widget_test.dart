@@ -27,6 +27,7 @@ import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
 import 'package:e_commerce_app/theme/app_style_guide_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
 import 'package:e_commerce_app/widgets/navigation/app_drawer.dart';
+import 'package:e_commerce_app/widgets/navigation/app_tabs.dart';
 import 'package:e_commerce_app/widgets/product/product_card.dart';
 
 /// Serves empty collections for every API call so provider bootstrap settles
@@ -49,6 +50,21 @@ class _EmptyJsonAdapter implements HttpClientAdapter {
 
   @override
   void close({bool force = false}) {}
+}
+
+class _FakeCartProvider extends CartProvider {
+  dynamic addedProductId;
+  int addedQuantity = 0;
+
+  @override
+  Future<void> fetchCart() async {}
+
+  @override
+  Future<bool> addToCart(dynamic productId, {int quantity = 1}) async {
+    addedProductId = productId;
+    addedQuantity = quantity;
+    return true;
+  }
 }
 
 void main() {
@@ -189,8 +205,57 @@ void main() {
 
     expect(find.text(product.title), findsOneWidget);
     expect(find.text('4.8'), findsOneWidget);
+    expect(find.byTooltip('Add to wishlist'), findsOneWidget);
     expect(find.byTooltip('Add to bag'), findsOneWidget);
     expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('tapping Add on a product card calls addToCart with product id', (
+    tester,
+  ) async {
+    final fakeCart = _FakeCartProvider();
+    final product = ProductModel(
+      id: 42,
+      title: 'Gaming Headset',
+      slug: 'gaming-headset',
+      price: 15000,
+      categoryName: 'Accessories',
+      rating: 4.5,
+      reviewCount: 5,
+    );
+
+    await tester.pumpWidget(
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider<CartProvider>.value(value: fakeCart),
+          ChangeNotifierProvider(create: (_) => WishlistProvider()),
+        ],
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            body: Center(
+              child: SizedBox(
+                width: 200,
+                height: 380,
+                child: ProductCard(product: product),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    final addBagButton = find.byTooltip('Add to bag');
+    expect(addBagButton, findsOneWidget);
+
+    await tester.tap(addBagButton);
+    await tester.pump();
+
+    expect(fakeCart.addedProductId, equals(42));
+    expect(fakeCart.addedQuantity, equals(1));
+
+    await tester.pump(const Duration(seconds: 2));
   });
 
   testWidgets('Shop controls stay usable at 360px and 1.3 scale', (
@@ -417,7 +482,7 @@ void main() {
   });
 
   testWidgets('splash screen renders the IT Store brand', (tester) async {
-    await tester.pumpWidget(const ZeeScentsApp());
+    await tester.pumpWidget(const ItStoreApp());
     await _settleApiCalls(tester);
 
     expect(find.byType(SplashScreen), findsOneWidget);
@@ -487,7 +552,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-    await tester.pumpWidget(const ZeeScentsApp());
+    await tester.pumpWidget(const ItStoreApp());
     await _settleApiCalls(tester);
     await tester.pump(const Duration(seconds: 2));
     await _settleApiCalls(tester);
@@ -511,7 +576,7 @@ void main() {
     addTearDown(tester.view.resetDevicePixelRatio);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
-    int? selectedTab;
+    AppTab? selectedTab;
 
     await tester.pumpWidget(
       MultiProvider(
@@ -524,7 +589,7 @@ void main() {
         child: MaterialApp(
           theme: AppTheme.light,
           home: Scaffold(
-            drawer: AppDrawer(onNavigateTab: (index) => selectedTab = index),
+            drawer: AppDrawer(onNavigateTab: (tab) => selectedTab = tab),
             body: const SizedBox.expand(),
           ),
         ),
@@ -546,7 +611,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('All Products'));
     await tester.pumpAndSettle();
-    expect(selectedTab, 1);
+    expect(selectedTab, AppTab.shop);
     expect(tester.takeException(), isNull);
   });
 }

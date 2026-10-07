@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/product_model.dart';
@@ -82,7 +83,10 @@ class WishlistProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> moveToBag(ProductModel product, CartProvider cartProvider) async {
+  Future<bool> moveToBag(
+    ProductModel product,
+    CartProvider cartProvider,
+  ) async {
     final success = await cartProvider.addToCart(product.id, quantity: 1);
     if (success) {
       _wishlistSlugs.remove(product.slug);

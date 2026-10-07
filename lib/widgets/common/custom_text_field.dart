@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 
@@ -65,10 +66,14 @@ class CustomTextField extends StatelessWidget {
           validator: validator,
           onChanged: onChanged,
           autofillHints: autofillHints,
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textPrimary,
+          ),
           decoration: InputDecoration(
             hintText: hintText,
-            hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+            hintStyle: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textMuted,
+            ),
             prefixIcon: prefixIcon,
             suffixIcon: suffixIcon,
             prefixText: prefixText,
@@ -82,7 +87,10 @@ class CustomTextField extends StatelessWidget {
             ),
             filled: true,
             fillColor: AppColors.surfaceMuted,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 14,
+            ),
             // No border at rest; ink 1.5dp on focus, error red when invalid.
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
@@ -94,7 +102,10 @@ class CustomTextField extends StatelessWidget {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+              borderSide: const BorderSide(
+                color: AppColors.primary,
+                width: 1.5,
+              ),
             ),
             errorBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),

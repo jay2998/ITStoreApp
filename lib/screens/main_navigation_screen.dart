@@ -5,6 +5,8 @@ import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../theme/app_motion.dart';
 import '../widgets/curved_bottom_nav.dart';
+import '../widgets/navigation/app_drawer.dart';
+import '../widgets/navigation/app_tabs.dart';
 import 'cart/cart_screen.dart';
 import 'home/home_screen.dart';
 import 'profile/profile_screen.dart';
@@ -65,10 +67,10 @@ class MainNavigationScreen extends StatefulWidget {
 }
 
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
-  int _currentIndex = 0;
+  AppTab _currentTab = AppTab.home;
 
-  void _onTabTapped(int index) {
-    setState(() => _currentIndex = index);
+  void _onTabTapped(AppTab tab) {
+    setState(() => _currentTab = tab);
   }
 
   @override
@@ -78,18 +80,21 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
     final screens = [
       HomeScreen(
-        onNavigateToShop: () => _onTabTapped(1),
+        onNavigateToShop: () => _onTabTapped(AppTab.shop),
         onNavigateTab: _onTabTapped,
-        isActive: _currentIndex == 0,
+        isActive: _currentTab == AppTab.home,
       ),
-      ShopScreen(onNavigateTab: _onTabTapped, isActive: _currentIndex == 1),
-      WishlistScreen(
-        onNavigateToShop: () => _onTabTapped(1),
+      ShopScreen(
         onNavigateTab: _onTabTapped,
-        isActive: _currentIndex == 2,
+        isActive: _currentTab == AppTab.shop,
+      ),
+      WishlistScreen(
+        onNavigateToShop: () => _onTabTapped(AppTab.shop),
+        onNavigateTab: _onTabTapped,
+        isActive: _currentTab == AppTab.wishlist,
       ),
       CartScreen(
-        onNavigateToShop: () => _onTabTapped(1),
+        onNavigateToShop: () => _onTabTapped(AppTab.shop),
         onNavigateTab: _onTabTapped,
       ),
       ProfileScreen(onNavigateTab: _onTabTapped),
@@ -100,20 +105,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     // assert on every product tap. Only the visible tab participates in hero
     // flights.
     final tabChildren = <Widget>[
-      for (var i = 0; i < screens.length; i++)
-        HeroMode(enabled: i == _currentIndex, child: screens[i]),
+      for (var i = 0; i < AppTab.values.length; i++)
+        HeroMode(enabled: AppTab.values[i] == _currentTab, child: screens[i]),
     ];
 
     return Scaffold(
       // The curved bar floats over the content, so every tab pads for it.
       extendBody: true,
+      // One drawer for the whole shell: its scrim is then drawn by this
+      // Scaffold, above the floating nav, so the nav is dimmed and covered
+      // instead of staying bright underneath the open drawer.
+      drawer: AppDrawer(onNavigateTab: _onTabTapped),
       body: _FadeThroughSwitcher(
-        index: _currentIndex,
-        child: IndexedStack(index: _currentIndex, children: tabChildren),
+        index: _currentTab.index,
+        child: IndexedStack(index: _currentTab.index, children: tabChildren),
       ),
       bottomNavigationBar: CurvedBottomNav(
-        currentIndex: _currentIndex,
-        onTap: _onTabTapped,
+        currentIndex: _currentTab.index,
+        onTap: (index) => _onTabTapped(AppTab.values[index]),
         items: [
           CurvedNavItem(
             icon: Icons.home_outlined,

@@ -14,7 +14,8 @@ class AppAssets {
   static const String appIcon = 'assets/images/app_icon.png';
 
   /// Android adaptive-icon foreground (glyph only, transparent).
-  static const String appIconForeground = 'assets/images/app_icon_foreground.png';
+  static const String appIconForeground =
+      'assets/images/app_icon_foreground.png';
 
   /// Decorative tech product photo used as the splash backdrop.
   static const String splashTech = 'assets/images/splash_tech.jpg';

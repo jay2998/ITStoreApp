@@ -87,5 +87,6 @@ void unawaited(Future<void> future) {
 
 /// Writes [data] to [path] as pretty JSON, for debugging fixture output.
 void writeJsonFile(String path, Object data) {
-  File(path).writeAsStringSync(const JsonEncoder.withIndent('  ').convert(data));
+  File(path)
+      .writeAsStringSync(const JsonEncoder.withIndent('  ').convert(data));
 }

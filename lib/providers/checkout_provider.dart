@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
@@ -105,9 +106,7 @@ class CheckoutProvider extends ChangeNotifier {
     }
   }
 
-  Future<OrderModel?> placeOrder({
-    required CartProvider cartProvider,
-  }) async {
+  Future<OrderModel?> placeOrder({required CartProvider cartProvider}) async {
     if (cartProvider.items.isEmpty) {
       _errorMessage = 'Your shopping bag is empty.';
       notifyListeners();
@@ -132,11 +131,13 @@ class CheckoutProvider extends ChangeNotifier {
           'country': _country,
         },
         'items': cartProvider.items
-            .map((item) => {
-                  'product_id': item.productId,
-                  'quantity': item.quantity,
-                  'price': item.price,
-                })
+            .map(
+              (item) => {
+                'product_id': item.productId,
+                'quantity': item.quantity,
+                'price': item.price,
+              },
+            )
             .toList(),
         'promo_code': cartProvider.appliedPromo?.code,
       };
@@ -159,7 +160,10 @@ class CheckoutProvider extends ChangeNotifier {
       notifyListeners();
       return order;
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Could not complete order. Please try again.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Could not complete order. Please try again.',
+      );
       _isLoading = false;
       notifyListeners();
       return null;

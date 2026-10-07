@@ -11,7 +11,8 @@ library;
 ///
 /// The hero copy is CMS-driven and the featured product comes from the products
 /// feed, so the two can contradict each other.
-const bool showFeaturedPill = false; // set to true once backend data is corrected
+const bool showFeaturedPill =
+    false; // set to true once backend data is corrected
 
 /// Shows the category caption on product cards and on the product detail page.
 ///

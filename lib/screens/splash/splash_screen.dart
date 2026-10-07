@@ -34,7 +34,7 @@ class _SplashScreenState extends State<SplashScreen>
     with TickerProviderStateMixin {
   late final AnimationController _reveal;
   late final AnimationController _sweep;
-  late final Animation<double> _fade;
+  late final CurvedAnimation _fade;
 
   bool _syncedMotionPreference = false;
 
@@ -51,10 +51,7 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 1200),
     );
 
-    _fade = CurvedAnimation(
-      parent: _reveal,
-      curve: Curves.easeOut,
-    );
+    _fade = CurvedAnimation(parent: _reveal, curve: Curves.easeOut);
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) _bootstrapAppData();
@@ -83,6 +80,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   @override
   void dispose() {
+    _fade.dispose();
     _reveal.dispose();
     _sweep.dispose();
     super.dispose();

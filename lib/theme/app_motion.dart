@@ -64,9 +64,10 @@ class AppPageTransitionsBuilder extends PageTransitionsBuilder {
     return FadeTransition(
       opacity: curved,
       child: SlideTransition(
-        position: Tween<Offset>(begin: enterFrom, end: Offset.zero).animate(
-          curved,
-        ),
+        position: Tween<Offset>(
+          begin: enterFrom,
+          end: Offset.zero,
+        ).animate(curved),
         child: _SlideOutOnExit(
           animation: animation,
           offset: exitTo,
@@ -101,10 +102,7 @@ class _SlideOutOnExit extends StatelessWidget {
         if (t <= 0) return child!;
         return Opacity(
           opacity: 1 - (t * 0.35),
-          child: Transform.translate(
-            offset: offset * (t * 0.6),
-            child: child,
-          ),
+          child: Transform.translate(offset: offset * (t * 0.6), child: child),
         );
       },
       child: child,

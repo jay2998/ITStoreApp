@@ -1,5 +1,32 @@
 import 'package:flutter/material.dart';
 
+import '../../core/constants/app_colors.dart';
+
+/// Colour a skeleton tile paints at the current point of the shimmer pulse.
+///
+/// [ShimmerLoading] rebuilds this on every tick of its controller, so tiles
+/// that ask for [of] breathe between [AppColors.surfaceMuted] and
+/// [AppColors.border]. Content that is not a tile - a card outline, an image -
+/// is deliberately left alone so the pulse never flattens its contrast.
+class ShimmerPulse extends InheritedWidget {
+  const ShimmerPulse({super.key, required this.color, required super.child});
+
+  /// The colour to paint right now.
+  final Color color;
+
+  /// Current pulse colour, or [fallback] when there is no shimmer above.
+  static Color of(
+    BuildContext context, {
+    Color fallback = AppColors.surfaceMuted,
+  }) {
+    return context.dependOnInheritedWidgetOfExactType<ShimmerPulse>()?.color ??
+        fallback;
+  }
+
+  @override
+  bool updateShouldNotify(ShimmerPulse oldWidget) => color != oldWidget.color;
+}
+
 /// Luxury Shimmer effect container with sweeping gradient beam
 class ShimmerLoading extends StatefulWidget {
   final Widget child;
@@ -29,7 +56,7 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
     _controller = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1400),
-    )..repeat();
+    )..repeat(reverse: true);
   }
 
   @override
@@ -44,16 +71,22 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
       return widget.child;
     }
 
-    final base = widget.baseColor ?? const Color(0xFFE8E8E8);
+    final from = widget.baseColor ?? AppColors.surfaceMuted;
+    final to = widget.highlightColor ?? AppColors.border;
 
-    // Flat, monochrome loading pulse. No gradient, no ShaderMask.
+    // Flat, monochrome loading pulse: the pulse colour itself sweeps across
+    // the tile, so no gradient and no ShaderMask are needed.
     return AnimatedBuilder(
       animation: _controller,
-      builder: (context, child) => Opacity(
-        opacity: 0.55 + (0.45 * _controller.value),
-        child: child,
+      builder: (context, child) => ShimmerPulse(
+        color: Color.lerp(
+          from,
+          to,
+          Curves.easeInOut.transform(_controller.value),
+        )!,
+        child: child!,
       ),
-      child: ColoredBox(color: base, child: widget.child),
+      child: widget.child,
     );
   }
 }
@@ -79,7 +112,7 @@ class ShimmerBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: color ?? const Color(0xFFE8E8E8),
+        color: color ?? ShimmerPulse.of(context),
         borderRadius: BorderRadius.circular(borderRadius),
       ),
     );

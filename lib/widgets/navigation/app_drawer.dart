@@ -9,6 +9,7 @@ import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/info/about_screen.dart';
 import '../../screens/info/contact_screen.dart';
@@ -17,7 +18,7 @@ import '../../screens/orders/orders_screen.dart';
 /// Flat navigation drawer: white, rounded right edge, logo header, scrollable
 /// category list and a single account action pinned to the bottom.
 class AppDrawer extends StatelessWidget {
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
 
   const AppDrawer({super.key, this.onNavigateTab});
 
@@ -53,7 +54,7 @@ class AppDrawer extends StatelessWidget {
                     title: 'Home',
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab?.call(0);
+                      onNavigateTab?.call(AppTab.home);
                     },
                   ),
                   _item(
@@ -64,7 +65,7 @@ class AppDrawer extends StatelessWidget {
                     onTap: () {
                       Navigator.pop(context);
                       productProvider.clearFilters();
-                      onNavigateTab?.call(1);
+                      onNavigateTab?.call(AppTab.shop);
                     },
                   ),
                   _item(
@@ -74,7 +75,7 @@ class AppDrawer extends StatelessWidget {
                     badge: '${wishlist.itemCount}',
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab?.call(2);
+                      onNavigateTab?.call(AppTab.wishlist);
                     },
                   ),
                   _item(
@@ -84,7 +85,7 @@ class AppDrawer extends StatelessWidget {
                     badge: '${cart.itemCount}',
                     onTap: () {
                       Navigator.pop(context);
-                      onNavigateTab?.call(3);
+                      onNavigateTab?.call(AppTab.bag);
                     },
                   ),
                   if (categories.isNotEmpty) ...[
@@ -101,7 +102,7 @@ class AppDrawer extends StatelessWidget {
                           Navigator.pop(context);
                           productProvider.setSearchQuery('');
                           productProvider.setSelectedCategory(category.name);
-                          onNavigateTab?.call(1);
+                          onNavigateTab?.call(AppTab.shop);
                         },
                       ),
                   ],

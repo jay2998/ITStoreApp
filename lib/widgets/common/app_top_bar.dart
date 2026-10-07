@@ -9,6 +9,7 @@ import '../../core/constants/app_typography.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/navigation/app_tabs.dart';
 
 /// Fixed top bar used across all main screens.
 ///
@@ -21,7 +22,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showBackButton;
   final bool showWishlistBadge;
   final bool showCartBadge;
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
   final List<Widget>? extraActions;
 
   /// Drives the 1px bottom border: transparent at top, border-colour when scrolled under.
@@ -41,6 +42,21 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   });
 
   static const double barToolbarHeight = 64.0;
+
+  /// Nearest enclosing [Scaffold] that actually hosts a drawer, or null.
+  ///
+  /// [Scaffold.of] stops at the first ancestor Scaffold, which for a tab
+  /// screen is its own drawer-less shell; the drawer lives one level up, on
+  /// the navigation Scaffold.
+  static ScaffoldState? _drawerHost(BuildContext context) {
+    BuildContext cursor = context;
+    while (true) {
+      final host = cursor.findAncestorStateOfType<ScaffoldState>();
+      if (host == null) return null;
+      if (host.hasDrawer) return host;
+      cursor = host.context;
+    }
+  }
 
   @override
   Size get preferredSize => const Size.fromHeight(barToolbarHeight + 1.0);
@@ -67,7 +83,11 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       button = Builder(
         builder: (context) => _TonalCircleAction(
           tooltip: 'Open menu',
-          onPressed: () => Scaffold.of(context).openDrawer(),
+          // The tab screens live inside the navigation shell, so the drawer
+          // that has to open may sit above the screen's own Scaffold (which
+          // has none). Walk up to the nearest Scaffold that actually hosts a
+          // drawer instead of asserting on the first one.
+          onPressed: () => _drawerHost(context)?.openDrawer(),
           icon: Icons.menu_rounded,
         ),
       );
@@ -133,16 +153,15 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
             if (showWishlistBadge)
               _TonalCircleAction(
                 tooltip: 'Wishlist',
-                onPressed: () => onNavigateTab?.call(2),
+                onPressed: () => onNavigateTab?.call(AppTab.wishlist),
                 icon: Icons.favorite_border_rounded,
                 badgeCount: wishlist.itemCount,
               ),
-            if (showWishlistBadge && showCartBadge)
-              const SizedBox(width: 8),
+            if (showWishlistBadge && showCartBadge) const SizedBox(width: 8),
             if (showCartBadge)
               _TonalCircleAction(
                 tooltip: 'Shopping bag',
-                onPressed: () => onNavigateTab?.call(3),
+                onPressed: () => onNavigateTab?.call(AppTab.bag),
                 icon: Icons.shopping_bag_outlined,
                 badgeCount: cart.itemCount,
               ),

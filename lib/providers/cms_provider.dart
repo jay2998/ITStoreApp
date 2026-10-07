@@ -1,6 +1,8 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/cms_model.dart';
@@ -77,9 +79,13 @@ class CmsProvider extends ChangeNotifier {
       List<Map<String, dynamic>> rawPages = [];
 
       if (res.data is List) {
-        rawPages = (res.data as List).map((e) => e as Map<String, dynamic>).toList();
+        rawPages = (res.data as List)
+            .map((e) => e as Map<String, dynamic>)
+            .toList();
       } else if (res.data is Map && res.data['data'] is List) {
-        rawPages = (res.data['data'] as List).map((e) => e as Map<String, dynamic>).toList();
+        rawPages = (res.data['data'] as List)
+            .map((e) => e as Map<String, dynamic>)
+            .toList();
       }
 
       if (rawPages.isNotEmpty) {
@@ -124,21 +130,30 @@ class CmsProvider extends ChangeNotifier {
             final rawCards = sec.content['cards'];
             if (rawCards is List) {
               _collectionCards = rawCards
-                  .map((c) => CollectionCardModel.fromJson(c as Map<String, dynamic>))
+                  .map(
+                    (c) =>
+                        CollectionCardModel.fromJson(c as Map<String, dynamic>),
+                  )
                   .toList();
             }
           } else if (sec.id == 'reviews') {
             final rawReviews = sec.content['reviews'];
             if (rawReviews is List) {
               _reviews = rawReviews
-                  .map((r) => ReviewItemModel.fromJson(r as Map<String, dynamic>))
+                  .map(
+                    (r) => ReviewItemModel.fromJson(r as Map<String, dynamic>),
+                  )
                   .toList();
             }
           } else if (sec.id == 'fragrance-guide') {
             final rawGuides = sec.content['cards'];
             if (rawGuides is List) {
               _fragranceGuides = rawGuides
-                  .map((g) => FragranceGuideCardModel.fromJson(g as Map<String, dynamic>))
+                  .map(
+                    (g) => FragranceGuideCardModel.fromJson(
+                      g as Map<String, dynamic>,
+                    ),
+                  )
                   .toList();
             }
           } else if (sec.id == 'brand-film') {
@@ -163,7 +178,9 @@ class CmsProvider extends ChangeNotifier {
             final rawStats = sec.content['cards'];
             if (rawStats is List) {
               _aboutStats = rawStats
-                  .map((s) => TrustStatModel.fromJson(s as Map<String, dynamic>))
+                  .map(
+                    (s) => TrustStatModel.fromJson(s as Map<String, dynamic>),
+                  )
                   .toList();
             }
           }

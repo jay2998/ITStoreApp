@@ -1,4 +1,4 @@
-﻿import 'dart:io';
+import 'dart:io';
 
 /// Deterministic fixture data shaped exactly like the live payloads from
 /// https://api.itstore.alrehmaneyehospital.com/api, so every screen renders
@@ -237,7 +237,12 @@ class AppFixtures {
     return <String, dynamic>{
       'success': true,
       'data': _products(),
-      'pagination': <String, dynamic>{'page': 1, 'limit': 20, 'total': 12, 'totalPages': 1},
+      'pagination': <String, dynamic>{
+        'page': 1,
+        'limit': 20,
+        'total': 12,
+        'totalPages': 1,
+      },
     };
   }
 
@@ -251,12 +256,50 @@ class AppFixtures {
     return <String, dynamic>{
       'success': true,
       'data': <Map<String, dynamic>>[
-        <String, dynamic>{'id': 6, 'name': 'Laptops', 'slug': 'laptops', 'product_count': 2, 'description': 'Portable computers for study, work and creative projects.'},
-        <String, dynamic>{'id': 5, 'name': 'Smartphones', 'slug': 'smartphones', 'product_count': 2, 'description': 'Phones and mobile accessories for work and everyday life.'},
-        <String, dynamic>{'id': 7, 'name': 'Gaming', 'slug': 'gaming', 'product_count': 2, 'description': 'Gaming gear built for play, streaming and performance.'},
-        <String, dynamic>{'id': 8, 'name': 'Audio', 'slug': 'audio', 'product_count': 2, 'description': 'Headphones, speakers and audio essentials.'},
-        <String, dynamic>{'id': 9, 'name': 'Cameras', 'slug': 'cameras', 'product_count': 1, 'description': 'Cameras and accessories for capturing every moment.'},
-        <String, dynamic>{'id': 2, 'name': 'Fresh & Citrus', 'slug': 'fresh-citrus', 'product_count': 0},
+        <String, dynamic>{
+          'id': 6,
+          'name': 'Laptops',
+          'slug': 'laptops',
+          'product_count': 2,
+          'description':
+              'Portable computers for study, work and creative projects.',
+        },
+        <String, dynamic>{
+          'id': 5,
+          'name': 'Smartphones',
+          'slug': 'smartphones',
+          'product_count': 2,
+          'description':
+              'Phones and mobile accessories for work and everyday life.',
+        },
+        <String, dynamic>{
+          'id': 7,
+          'name': 'Gaming',
+          'slug': 'gaming',
+          'product_count': 2,
+          'description':
+              'Gaming gear built for play, streaming and performance.',
+        },
+        <String, dynamic>{
+          'id': 8,
+          'name': 'Audio',
+          'slug': 'audio',
+          'product_count': 2,
+          'description': 'Headphones, speakers and audio essentials.',
+        },
+        <String, dynamic>{
+          'id': 9,
+          'name': 'Cameras',
+          'slug': 'cameras',
+          'product_count': 1,
+          'description': 'Cameras and accessories for capturing every moment.',
+        },
+        <String, dynamic>{
+          'id': 2,
+          'name': 'Fresh & Citrus',
+          'slug': 'fresh-citrus',
+          'product_count': 0,
+        },
       ],
     };
   }
@@ -269,7 +312,11 @@ class AppFixtures {
         'supportEmail': 'support@itstore.pk',
         'phone': '+92 300 1234567',
         'address': 'Pakistan',
-        'shipping': <String, dynamic>{'flatRate': 200, 'freeThreshold': 5000, 'codEnabled': true},
+        'shipping': <String, dynamic>{
+          'flatRate': 200,
+          'freeThreshold': 5000,
+          'codEnabled': true,
+        },
       },
     };
   }
@@ -324,10 +371,7 @@ class AppFixtures {
   }
 
   static Map<String, dynamic> emptyCartPayload() {
-    return <String, dynamic>{
-      'success': true,
-      'data': <Map<String, dynamic>>[],
-    };
+    return <String, dynamic>{'success': true, 'data': <Map<String, dynamic>>[]};
   }
 
   static Map<String, dynamic> wishlistPayload() {
@@ -339,6 +383,7 @@ class AppFixtures {
       ],
     };
   }
+
   static Map<String, dynamic> _order({
     required String id,
     required String status,
@@ -366,7 +411,9 @@ class AppFixtures {
         'country': 'Pakistan',
       },
       'confirmed_at': status == 'pending' ? null : '2026-09-20T10:15:00.000Z',
-      'shipped_at': (status == 'shipped' || status == 'delivered') ? '2026-09-22T08:30:00.000Z' : null,
+      'shipped_at': (status == 'shipped' || status == 'delivered')
+          ? '2026-09-22T08:30:00.000Z'
+          : null,
       'delivered_at': status == 'delivered' ? '2026-09-25T16:05:00.000Z' : null,
       'shipment': <String, dynamic>{
         'courier': 'Leopards',
@@ -398,10 +445,34 @@ class AppFixtures {
 
   static List<Map<String, dynamic>> _orders() {
     return <Map<String, dynamic>>[
-      _order(id: '1042', status: 'shipped', date: '2026-09-22T08:30:00.000Z', total: 190198, paymentMethod: 'cod'),
-      _order(id: '1039', status: 'delivered', date: '2026-09-11T12:05:00.000Z', total: 164999, paymentMethod: 'jazzcash'),
-      _order(id: '1031', status: 'pending', date: '2026-09-04T09:20:00.000Z', total: 219999, paymentMethod: 'cod'),
-      _order(id: '1027', status: 'cancelled', date: '2026-08-28T15:45:00.000Z', total: 89999, paymentMethod: 'cod'),
+      _order(
+        id: '1042',
+        status: 'shipped',
+        date: '2026-09-22T08:30:00.000Z',
+        total: 190198,
+        paymentMethod: 'cod',
+      ),
+      _order(
+        id: '1039',
+        status: 'delivered',
+        date: '2026-09-11T12:05:00.000Z',
+        total: 164999,
+        paymentMethod: 'jazzcash',
+      ),
+      _order(
+        id: '1031',
+        status: 'pending',
+        date: '2026-09-04T09:20:00.000Z',
+        total: 219999,
+        paymentMethod: 'cod',
+      ),
+      _order(
+        id: '1027',
+        status: 'cancelled',
+        date: '2026-08-28T15:45:00.000Z',
+        total: 89999,
+        paymentMethod: 'cod',
+      ),
     ];
   }
 
@@ -479,7 +550,11 @@ class AppFixtures {
       '/products': productsPayload(),
       '/products/samsung-galaxy-s24-ultra': <String, dynamic>{
         'success': true,
-        'data': _product('1', 'Samsung Galaxy S24 Ultra', 'samsung-galaxy-s24-ultra'),
+        'data': _product(
+          '1',
+          'Samsung Galaxy S24 Ultra',
+          'samsung-galaxy-s24-ultra',
+        ),
       },
       '/categories': categoriesPayload(),
       '/cart': cartPayload(),
@@ -492,24 +567,51 @@ class AppFixtures {
       '/admin/settings/public': storeInfoPayload(),
       '/contact': contactPayload(),
       '/auth/login': loginPayload(),
-      '/auth/signup/request-verification': <String, dynamic>{'success': true, 'message': 'Code sent'},
+      '/auth/signup/request-verification': <String, dynamic>{
+        'success': true,
+        'message': 'Code sent',
+      },
       '/auth/signup/verify': loginPayload(),
-      '/auth/forgot-password': <String, dynamic>{'success': true, 'message': 'Reset link sent'},
-      '/auth/reset-password': <String, dynamic>{'success': true, 'message': 'Password updated'},
+      '/auth/forgot-password': <String, dynamic>{
+        'success': true,
+        'message': 'Reset link sent',
+      },
+      '/auth/reset-password': <String, dynamic>{
+        'success': true,
+        'message': 'Password updated',
+      },
       '/auth/google/exchange': loginPayload(),
       '/auth/profile': profilePayload(),
       '/auth/logout': <String, dynamic>{'success': true},
       '/reviews': <String, dynamic>{
         'success': true,
         'data': <Map<String, dynamic>>[
-          <String, dynamic>{'id': 1, 'name': 'Ayesha K.', 'rating': 5, 'comment': 'Exactly as described, arrived a day early.', 'created_at': '2026-09-12T10:00:00.000Z'},
-          <String, dynamic>{'id': 2, 'name': 'Bilal R.', 'rating': 4, 'comment': 'Great unit and the warranty process was smooth.', 'created_at': '2026-09-05T14:30:00.000Z'},
+          <String, dynamic>{
+            'id': 1,
+            'name': 'Ayesha K.',
+            'rating': 5,
+            'comment': 'Exactly as described, arrived a day early.',
+            'created_at': '2026-09-12T10:00:00.000Z',
+          },
+          <String, dynamic>{
+            'id': 2,
+            'name': 'Bilal R.',
+            'rating': 4,
+            'comment': 'Great unit and the warranty process was smooth.',
+            'created_at': '2026-09-05T14:30:00.000Z',
+          },
         ],
       },
       '/reviews/product/:id': <String, dynamic>{
         'success': true,
         'data': <Map<String, dynamic>>[
-          <String, dynamic>{'id': 1, 'name': 'Ayesha K.', 'rating': 5, 'comment': 'Exactly as described, arrived a day early.', 'created_at': '2026-09-12T10:00:00.000Z'},
+          <String, dynamic>{
+            'id': 1,
+            'name': 'Ayesha K.',
+            'rating': 5,
+            'comment': 'Exactly as described, arrived a day early.',
+            'created_at': '2026-09-12T10:00:00.000Z',
+          },
         ],
       },
       '/cms/pages': _cmsPages(),
@@ -545,7 +647,8 @@ class AppFixtures {
               'content': <String, dynamic>{
                 'badge': 'Our Collections',
                 'heading': 'Collections made to be remembered',
-                'subtext': 'Curated sets for every kind of desk, bag and lifestyle.',
+                'subtext':
+                    'Curated sets for every kind of desk, bag and lifestyle.',
                 'ctaLabel': 'Shop all items',
                 'cards': <Map<String, dynamic>>[
                   <String, dynamic>{
@@ -599,9 +702,27 @@ class AppFixtures {
                 'heading': 'How to choose',
                 'subtext': 'Start with the way you actually use your kit.',
                 'cards': <Map<String, dynamic>>[
-                  <String, dynamic>{'id': 1, 'title': 'For work', 'description': 'Quiet, light and always ready.', 'style01': imageUrls[1], 'style02': imageUrls[2]},
-                  <String, dynamic>{'id': 2, 'title': 'For play', 'description': 'High refresh and strong GPU.', 'style01': imageUrls[4], 'style02': imageUrls[5]},
-                  <String, dynamic>{'id': 3, 'title': 'For travel', 'description': 'Small, light and long lasting.', 'style01': imageUrls[8], 'style02': imageUrls[9]},
+                  <String, dynamic>{
+                    'id': 1,
+                    'title': 'For work',
+                    'description': 'Quiet, light and always ready.',
+                    'style01': imageUrls[1],
+                    'style02': imageUrls[2],
+                  },
+                  <String, dynamic>{
+                    'id': 2,
+                    'title': 'For play',
+                    'description': 'High refresh and strong GPU.',
+                    'style01': imageUrls[4],
+                    'style02': imageUrls[5],
+                  },
+                  <String, dynamic>{
+                    'id': 3,
+                    'title': 'For travel',
+                    'description': 'Small, light and long lasting.',
+                    'style01': imageUrls[8],
+                    'style02': imageUrls[9],
+                  },
                 ],
               },
             },
@@ -673,7 +794,9 @@ class AppFixtures {
             <String, dynamic>{
               'id': 'promos',
               'name': 'Active Promos',
-              'content': <String, dynamic>{'banner_text': 'Free shipping on orders over Rs. 5,000!'},
+              'content': <String, dynamic>{
+                'banner_text': 'Free shipping on orders over Rs. 5,000!',
+              },
             },
           ],
         },
@@ -694,10 +817,30 @@ class AppFixtures {
               'name': 'Why IT Store',
               'content': <String, dynamic>{
                 'cards': <Map<String, dynamic>>[
-                  <String, dynamic>{'id': 1, 'stat': '100%', 'label': 'Genuine products', 'image': imageUrls[7]},
-                  <String, dynamic>{'id': 2, 'stat': '24/7', 'label': 'Helpful support', 'image': imageUrls[8]},
-                  <String, dynamic>{'id': 3, 'stat': 'Fast', 'label': 'Nationwide delivery', 'image': imageUrls[9]},
-                  <String, dynamic>{'id': 4, 'stat': 'Easy', 'label': 'Secure checkout', 'image': imageUrls[10]},
+                  <String, dynamic>{
+                    'id': 1,
+                    'stat': '100%',
+                    'label': 'Genuine products',
+                    'image': imageUrls[7],
+                  },
+                  <String, dynamic>{
+                    'id': 2,
+                    'stat': '24/7',
+                    'label': 'Helpful support',
+                    'image': imageUrls[8],
+                  },
+                  <String, dynamic>{
+                    'id': 3,
+                    'stat': 'Fast',
+                    'label': 'Nationwide delivery',
+                    'image': imageUrls[9],
+                  },
+                  <String, dynamic>{
+                    'id': 4,
+                    'stat': 'Easy',
+                    'label': 'Secure checkout',
+                    'image': imageUrls[10],
+                  },
                 ],
               },
             },
@@ -744,7 +887,8 @@ class AppFixtures {
               'name': 'Contact Form',
               'content': <String, dynamic>{
                 'heading': 'Contact IT Store',
-                'subtext': 'Send us a note and we will reply within one business day.',
+                'subtext':
+                    'Send us a note and we will reply within one business day.',
               },
             },
             <String, dynamic>{
@@ -753,9 +897,22 @@ class AppFixtures {
               'content': <String, dynamic>{
                 'heading': 'IT Store FAQs',
                 'faqs': <Map<String, dynamic>>[
-                  <String, dynamic>{'id': 1, 'question': 'How long does delivery take?', 'answer': 'Two to four working days for major cities, and five to seven elsewhere.'},
-                  <String, dynamic>{'id': 2, 'question': 'Do you offer cash on delivery?', 'answer': 'Yes, cash on delivery is available on every order.'},
-                  <String, dynamic>{'id': 3, 'question': 'Can I return a device?', 'answer': 'Devices can be returned within 7 days of delivery in original condition.'},
+                  <String, dynamic>{
+                    'id': 1,
+                    'question': 'How long does delivery take?',
+                    'answer': 'Two to four working days for major cities, and five to seven elsewhere.',
+                  },
+                  <String, dynamic>{
+                    'id': 2,
+                    'question': 'Do you offer cash on delivery?',
+                    'answer':
+                        'Yes, cash on delivery is available on every order.',
+                  },
+                  <String, dynamic>{
+                    'id': 3,
+                    'question': 'Can I return a device?',
+                    'answer': 'Devices can be returned within 7 days of delivery in original condition.',
+                  },
                 ],
               },
             },
@@ -778,32 +935,50 @@ class AppFixtures {
               'name': 'Social Links',
               'content': <String, dynamic>{
                 'links': <Map<String, dynamic>>[
-                  <String, dynamic>{'label': 'Instagram', 'url': 'https://instagram.com/itstore'},
-                  <String, dynamic>{'label': 'Facebook', 'url': 'https://facebook.com/itstore'},
+                  <String, dynamic>{
+                    'label': 'Instagram',
+                    'url': 'https://instagram.com/itstore',
+                  },
+                  <String, dynamic>{
+                    'label': 'Facebook',
+                    'url': 'https://facebook.com/itstore',
+                  },
                 ],
               },
             },
             <String, dynamic>{
               'id': 'copyright',
               'name': 'Copyright',
-              'content': <String, dynamic>{'text': 'Â© 2026 IT Store. All rights reserved.'},
+              'content': <String, dynamic>{
+                'text': 'Â© 2026 IT Store. All rights reserved.',
+              },
             },
             <String, dynamic>{
               'id': 'trust_bar',
               'name': 'Trust Bar',
               'content': <String, dynamic>{
-                'items': <String>['Secure checkout', 'Cash on delivery', '7-day returns'],
+                'items': <String>[
+                  'Secure checkout',
+                  'Cash on delivery',
+                  '7-day returns',
+                ],
               },
             },
             <String, dynamic>{
               'id': 'newsletter',
               'name': 'Newsletter',
-              'content': <String, dynamic>{'heading': 'Stay in the loop', 'subtext': 'Get first look at new arrivals and deals.'},
+              'content': <String, dynamic>{
+                'heading': 'Stay in the loop',
+                'subtext': 'Get first look at new arrivals and deals.',
+              },
             },
             <String, dynamic>{
               'id': 'whatsapp_cta',
               'name': 'WhatsApp CTA',
-              'content': <String, dynamic>{'label': 'Chat on WhatsApp', 'number': '+923001234567'},
+              'content': <String, dynamic>{
+                'label': 'Chat on WhatsApp',
+                'number': '+923001234567',
+              },
             },
           ],
         },

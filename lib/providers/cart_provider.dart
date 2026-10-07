@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/cart_model.dart';
@@ -50,7 +51,8 @@ class CartProvider extends ChangeNotifier {
     return (subtotal / _freeShippingThreshold).clamp(0.0, 1.0);
   }
 
-  double get grandTotal => (subtotal - discount + shippingFee).clamp(0.0, double.infinity);
+  double get grandTotal =>
+      (subtotal - discount + shippingFee).clamp(0.0, double.infinity);
 
   double get freeShippingThreshold => _freeShippingThreshold;
 
@@ -83,7 +85,9 @@ class CartProvider extends ChangeNotifier {
         ApiEndpoints.cartItems,
         data: {'product_id': productId, 'quantity': quantity},
       );
-      if (response.data['success'] == true || response.statusCode == 200 || response.statusCode == 201) {
+      if (response.data['success'] == true ||
+          response.statusCode == 200 ||
+          response.statusCode == 201) {
         await fetchCart();
         return true;
       }
@@ -91,7 +95,7 @@ class CartProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     } catch (e) {
-      _errorMessage = 'Could not add fragrance to bag.';
+      _errorMessage = 'Could not add product to bag.';
       _isLoading = false;
       notifyListeners();
       return false;

@@ -82,18 +82,21 @@ class ProductModel {
     List<String> parsedImages = [];
     if (json['images'] != null) {
       if (json['images'] is List) {
-        parsedImages = (json['images'] as List).map((e) => e.toString()).toList();
+        parsedImages = (json['images'] as List)
+            .map((e) => e.toString())
+            .toList();
       } else if (json['images'] is String) {
         parsedImages = [json['images'].toString()];
       }
     }
 
-    final double priceVal = double.tryParse(json['price']?.toString() ?? '0') ?? 0.0;
+    final double priceVal =
+        double.tryParse(json['price']?.toString() ?? '0') ?? 0.0;
     final double? origVal = json['original_price'] != null
         ? double.tryParse(json['original_price'].toString())
         : (json['compare_at_price'] != null
-            ? double.tryParse(json['compare_at_price'].toString())
-            : null);
+              ? double.tryParse(json['compare_at_price'].toString())
+              : null);
 
     return ProductModel(
       id: json['id'],
@@ -104,16 +107,33 @@ class ProductModel {
       originalPrice: origVal,
       image: json['image'] ?? json['thumbnail'] ?? json['primary_image'],
       images: parsedImages,
-      stockQuantity: int.tryParse(json['stock_quantity']?.toString() ?? '10') ?? 10,
+      stockQuantity:
+          int.tryParse(json['stock_quantity']?.toString() ?? '10') ?? 10,
       categoryName: json['category_name'] ?? json['category'],
-      rating: double.tryParse(json['avg_rating']?.toString() ?? json['rating']?.toString() ?? '5.0') ?? 5.0,
-      reviewCount: int.tryParse(json['review_count']?.toString() ?? json['total_reviews']?.toString() ?? '0') ?? 0,
+      rating:
+          double.tryParse(
+            json['avg_rating']?.toString() ??
+                json['rating']?.toString() ??
+                '5.0',
+          ) ??
+          5.0,
+      reviewCount:
+          int.tryParse(
+            json['review_count']?.toString() ??
+                json['total_reviews']?.toString() ??
+                '0',
+          ) ??
+          0,
       topNotes: json['top_notes'],
       heartNotes: json['heart_notes'] ?? json['middle_notes'],
       baseNotes: json['base_notes'],
       isFeatured: json['is_featured'] == true || json['is_featured'] == 1,
-      isNewArrival: json['is_new_arrival'] == true || json['is_new'] == true || json['is_new_arrival'] == 1,
-      isBestSeller: json['is_best_seller'] == true || json['is_best_seller'] == 1,
+      isNewArrival:
+          json['is_new_arrival'] == true ||
+          json['is_new'] == true ||
+          json['is_new_arrival'] == 1,
+      isBestSeller:
+          json['is_best_seller'] == true || json['is_best_seller'] == 1,
     );
   }
 }

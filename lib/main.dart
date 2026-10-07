@@ -29,11 +29,11 @@ void main() async {
     ),
   );
 
-  runApp(const ZeeScentsApp());
+  runApp(const ItStoreApp());
 }
 
-class ZeeScentsApp extends StatelessWidget {
-  const ZeeScentsApp({super.key});
+class ItStoreApp extends StatelessWidget {
+  const ItStoreApp({super.key});
 
   @override
   Widget build(BuildContext context) {

@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/product_model.dart';
@@ -42,14 +43,17 @@ class ProductProvider extends ChangeNotifier {
   List<ProductModel> get filteredProducts {
     final query = _searchQuery.trim().toLowerCase();
     final selected = _selectedCategory.trim().toLowerCase();
-    final isAll = selected.isEmpty || selected == 'all' || selected == 'all products';
+    final isAll =
+        selected.isEmpty || selected == 'all' || selected == 'all products';
 
     List<ProductModel> list = _products.where((p) {
       final pCatName = (p.categoryName ?? '').trim().toLowerCase();
       final matchesCat = isAll || pCatName == selected;
-      final matchesQuery = query.isEmpty ||
+      final matchesQuery =
+          query.isEmpty ||
           p.title.toLowerCase().contains(query) ||
-          (p.description != null && p.description!.toLowerCase().contains(query));
+          (p.description != null &&
+              p.description!.toLowerCase().contains(query));
       return matchesCat && matchesQuery;
     }).toList();
 
@@ -69,8 +73,10 @@ class ProductProvider extends ChangeNotifier {
     return list;
   }
 
-  List<ProductModel> get bestSellers =>
-      _products.where((p) => p.isBestSeller || p.rating >= 4.8).take(6).toList();
+  List<ProductModel> get bestSellers => _products
+      .where((p) => p.isBestSeller || p.rating >= 4.8)
+      .take(6)
+      .toList();
 
   List<ProductModel> get newArrivals =>
       _products.where((p) => p.isNewArrival).take(6).toList();
@@ -127,11 +133,13 @@ class ProductProvider extends ChangeNotifier {
         rawList = data['products'];
       }
 
-      _products = rawList.map((e) => ProductModel.fromJson(e as Map<String, dynamic>)).toList();
+      _products = rawList
+          .map((e) => ProductModel.fromJson(e as Map<String, dynamic>))
+          .toList();
       _isLoading = false;
       notifyListeners();
     } catch (e) {
-      _errorMessage = 'Failed to load fragrances.';
+      _errorMessage = 'Failed to load products.';
       _isLoading = false;
       notifyListeners();
     }
@@ -147,7 +155,9 @@ class ProductProvider extends ChangeNotifier {
       } else if (data is Map && data['data'] is List) {
         rawList = data['data'];
       }
-      _categories = rawList.map((e) => CategoryModel.fromJson(e as Map<String, dynamic>)).toList();
+      _categories = rawList
+          .map((e) => CategoryModel.fromJson(e as Map<String, dynamic>))
+          .toList();
       notifyListeners();
     } catch (_) {}
   }

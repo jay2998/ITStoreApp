@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:e_commerce_app/core/services/storage_service.dart';
+import 'package:e_commerce_app/providers/auth_provider.dart';
 import 'package:e_commerce_app/screens/auth/login_screen.dart';
+import 'package:e_commerce_app/screens/auth/signup_screen.dart';
 import 'package:e_commerce_app/screens/checkout/checkout_screen.dart';
 import 'package:e_commerce_app/screens/checkout/order_success_screen.dart';
 import 'package:e_commerce_app/screens/orders/order_detail_screen.dart';
@@ -133,10 +136,7 @@ void main() {
       await shots.capture(tester, '18_checkout_review');
 
       // ---- Order placed ---------------------------------------------------
-      await _tapWhenVisible(
-        tester,
-        find.textContaining('Place order'),
-      );
+      await _tapWhenVisible(tester, find.textContaining('Place order'));
       await _settle(tester);
       await _settle(tester);
       if (find.byType(OrderSuccessScreen).evaluate().isNotEmpty) {
@@ -147,24 +147,63 @@ void main() {
     // ---- Profile (guest), then signed in ----------------------------------
     await _tapNav(tester, 'Profile');
     await _settle(tester);
-    await shots.capture(tester, '18_profile_guest');
+    await shots.capture(tester, '21_profile_guest');
 
-    await _tapWhenVisible(tester, find.textContaining('Sign In or Register'));
+    // The guest card offers two buttons: 'Sign in' opens LoginScreen,
+    // 'Register' opens SignupScreen.
+    await _tapWhenVisible(tester, find.text('Sign in'));
     await _settle(tester);
     if (find.byType(LoginScreen).evaluate().isNotEmpty) {
       await shots.capture(tester, '19_login');
     }
+    await _popRoute(tester);
 
-    // Sign in through the real form so authenticated views are reachable.
-    await _performLogin(tester);
+    // Capture the sign-up screen from the guest profile flow.
+    await _tapWhenVisible(tester, find.text('Register'));
     await _settle(tester);
+    if (find.byType(SignupScreen).evaluate().isNotEmpty) {
+      await shots.capture(tester, '20_signup');
+    }
+    await _popRoute(tester);
 
+    // Authenticate through the shared AuthProvider so the profile capture
+    // shows the signed-in card, not the guest prompt. The token is written to
+    // storage first because `AuthProvider.isAuthenticated` requires both.
+    final auth = Provider.of<AuthProvider>(
+      tester.element(find.byType(MaterialApp).first),
+      listen: false,
+    );
+    await StorageService.setToken('journey.jwt.token');
+    await StorageService.saveUserJson(
+      '{"id":88,"first_name":"Zeeshan","last_name":"Tahir",'
+      '"email":"zeeshan@example.com","phone":"03001234567"}',
+    );
+    await auth.fetchProfile();
+    expect(auth.isAuthenticated, isTrue, reason: 'fake auth must be live');
+    await _settle(tester);
+    await _tapNav(tester, 'Profile');
+    await _settle(tester);
     if (find.byType(ProfileScreen).evaluate().isNotEmpty) {
+      final scrollableState = tester.state<ScrollableState>(
+        find.descendant(
+          of: find.byType(ProfileScreen),
+          matching: find.byType(Scrollable),
+        ).first,
+      );
+      scrollableState.position.jumpTo(0);
+      await _settle(tester);
       await shots.capture(tester, '20_profile_signed_in');
+
+      await _scrollBy(tester, -500);
+      await _settle(tester);
+      await shots.capture(tester, '20b_profile_signed_in_scrolled');
+
+      scrollableState.position.jumpTo(0);
+      await _settle(tester);
     }
 
     // ---- Orders ----------------------------------------------------------
-    await _tapWhenVisible(tester, find.text('Order History'));
+    await _tapWhenVisible(tester, find.text('Orders'));
     await _settle(tester);
     if (find.byType(OrdersScreen).evaluate().isNotEmpty) {
       await shots.capture(tester, '21_orders');
@@ -189,7 +228,9 @@ void main() {
     await ScreenshotApp.disposeTree(tester);
 
     // ignore: avoid_print
-    print('CAPTURED ${shots.written.length} frames:\n  ${shots.written.join('\n  ')}');
+    print(
+      'CAPTURED ${shots.written.length} frames:\n  ${shots.written.join('\n  ')}',
+    );
   });
 }
 
@@ -226,7 +267,7 @@ Future<void> _tapNav(WidgetTester tester, String label) async {
   final target = find.text(label);
   if (target.evaluate().isEmpty) return;
   await tester.tap(target.last, warnIfMissed: false);
-  await tester.pump();
+  await tester.pumpAndSettle();
 }
 
 /// Scrolls [finder] into view inside its nearest scrollable, then taps it.
@@ -270,35 +311,19 @@ Future<void> _popRoute(WidgetTester tester) async {
     if (labelled.evaluate().isNotEmpty) {
       await tester.tap(labelled.first, warnIfMissed: false);
     } else {
-      final icon = find.byType(IconButton);
-      if (icon.evaluate().isNotEmpty) {
-        await tester.tap(icon.first, warnIfMissed: false);
+      // AuthScaffold's top bar back control.
+      final goBack = find.byTooltip('Go back');
+      if (goBack.evaluate().isNotEmpty) {
+        await tester.tap(goBack.first, warnIfMissed: false);
+      } else {
+        final icon = find.byType(IconButton);
+        if (icon.evaluate().isNotEmpty) {
+          await tester.tap(icon.first, warnIfMissed: false);
+        }
       }
     }
   }
   await _settle(tester);
-}
-
-/// Signs in through the real login form so authenticated views become
-/// reachable. A no-op when the login screen is not on top.
-Future<void> _performLogin(WidgetTester tester) async {
-  if (find.byType(LoginScreen).evaluate().isEmpty) return;
-
-  final email = find.widgetWithText(TextFormField, 'name@example.com');
-  if (email.evaluate().isNotEmpty) {
-    await tester.enterText(email.first, 'zeeshan@example.com');
-  }
-  final password = find.widgetWithText(TextFormField, 'Enter your password');
-  if (password.evaluate().isNotEmpty) {
-    await tester.enterText(password.first, 'Passw0rd!');
-  }
-  await tester.pump();
-
-  final submit = find.text('Sign In');
-  if (submit.evaluate().isNotEmpty) {
-    await tester.tap(submit.first, warnIfMissed: false);
-  }
-  await tester.pump();
 }
 
 /// Dismisses the navigation drawer by tapping the scrim.

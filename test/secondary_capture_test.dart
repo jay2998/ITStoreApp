@@ -107,10 +107,12 @@ void main() {
     // ---- Empty states ----------------------------------------------------
     // The providers fetched at boot, so swapping the adapter alone is not
     // enough; refetch explicitly to pull the empty payloads.
-    await installFixtures(routeOverrides: <String, dynamic>{
-      '/cart': AppFixtures.emptyCartPayload(),
-      '/wishlist': <String, dynamic>{'success': true, 'data': <dynamic>[]},
-    });
+    await installFixtures(
+      routeOverrides: <String, dynamic>{
+        '/cart': AppFixtures.emptyCartPayload(),
+        '/wishlist': <String, dynamic>{'success': true, 'data': <dynamic>[]},
+      },
+    );
 
     final context = tester.element(find.byType(MainNavigationScreen));
     await context.read<CartProvider>().fetchCart();
@@ -138,7 +140,9 @@ void main() {
     await ScreenshotApp.disposeTree(tester);
 
     // ignore: avoid_print
-    print('CAPTURED ${shots.written.length} frames:\n  ${shots.written.join('\n  ')}');
+    print(
+      'CAPTURED ${shots.written.length} frames:\n  ${shots.written.join('\n  ')}',
+    );
   });
 }
 

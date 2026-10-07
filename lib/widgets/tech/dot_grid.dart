@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 
 /// Non-interactive CustomPaint widget that draws a regular grid of 1.5dp dots
@@ -49,6 +50,8 @@ class _DotGridPainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
+    if (spacing <= 0) return;
+
     final paint = Paint()
       ..color = color
       ..style = PaintingStyle.fill;

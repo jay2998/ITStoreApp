@@ -33,11 +33,8 @@ class TechTag extends StatelessWidget {
     };
 
     return Container(
-      padding: padding ??
-          const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 3,
-          ),
+      padding:
+          padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(999),

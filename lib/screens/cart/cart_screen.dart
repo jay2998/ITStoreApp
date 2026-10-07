@@ -6,18 +6,17 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/curved_bottom_nav.dart';
 import '../../widgets/cart/cart_item_tile.dart';
 import '../../widgets/cart/free_shipping_progress.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/empty_state.dart';
-import '../../widgets/navigation/app_drawer.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../checkout/checkout_screen.dart';
 
 class CartScreen extends StatefulWidget {
   final VoidCallback onNavigateToShop;
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
 
   const CartScreen({
     super.key,
@@ -64,7 +63,6 @@ class _CartScreenState extends State<CartScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
       appBar: AppTopBar(
         scrolledUnder: _scrolledUnder,
         showLogo: true,
@@ -103,14 +101,7 @@ class _CartScreenState extends State<CartScreen> {
       // clear of it instead of hiding underneath. That lift already removes
       // the nav from the scroll viewport, so the sliver padding below stops at
       // the bar and only carries the breathing room.
-      bottomNavigationBar: items.isEmpty
-          ? null
-          : Padding(
-              padding: EdgeInsets.only(
-                bottom: CurvedBottomNav.totalHeight(context),
-              ),
-              child: _buildCheckoutBar(cart),
-            ),
+      bottomNavigationBar: items.isEmpty ? null : _buildCheckoutBar(cart),
     );
   }
 
@@ -347,65 +338,74 @@ class _CartScreenState extends State<CartScreen> {
   }
 
   Widget _buildCheckoutBar(CartProvider cart) {
-    return Container(
-      padding: EdgeInsets.fromLTRB(
-        AppSpacing.base,
-        AppSpacing.md,
-        AppSpacing.base,
-        AppSpacing.md + MediaQuery.paddingOf(context).bottom,
-      ),
-      decoration: const BoxDecoration(
-        color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: AppColors.softShadow,
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text('Total', style: AppTypography.bodySmall),
-                const SizedBox(height: 2),
-                Text(
-                  CurrencyFormatter.format(cart.grandTotal),
+    return Padding(
+      // The curved nav floats over this body and a Scaffold with extendBody
+      // reports exactly that height as the body's bottom padding, so lifting
+      // the bar by it lands the bar's bottom edge on the nav's top edge: no
+      // blank band between them and the Checkout button stays visible.
+      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.base,
+          AppSpacing.md,
+          AppSpacing.base,
+          AppSpacing.md,
+        ),
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.border)),
+          boxShadow: AppColors.softShadow,
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text('Total', style: AppTypography.bodySmall),
+                  const SizedBox(height: 2),
+                  Text(
+                    CurrencyFormatter.format(cart.grandTotal),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.price.copyWith(fontSize: 20),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: AppSpacing.md),
+            SizedBox(
+              width: 152,
+              height: 52,
+              child: ElevatedButton(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+                  );
+                },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+                child: Text(
+                  'Checkout',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.price.copyWith(fontSize: 20),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(width: AppSpacing.md),
-          SizedBox(
-            width: 152,
-            height: 52,
-            child: ElevatedButton(
-              onPressed: () {
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const CheckoutScreen()),
-                );
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: AppColors.primary,
-                foregroundColor: Colors.white,
-                elevation: 0,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  style: AppTypography.button.copyWith(color: Colors.white),
                 ),
               ),
-              child: Text(
-                'Checkout',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.button.copyWith(color: Colors.white),
-              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

@@ -50,29 +50,34 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
   Widget build(BuildContext context) {
     final order = widget.order;
 
-    // Below this height the pinned bar leaves the summary card clipped, so the
-    // actions join the scroll content instead.
-    final actionsInline = MediaQuery.sizeOf(context).height < 700;
-
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SafeArea(
-        child: actionsInline
-            ? SingleChildScrollView(
-                padding: _scrollPadding,
-                child: _buildContent(order, includeActions: true),
-              )
-            : Column(
-                children: [
-                  Expanded(
-                    child: SingleChildScrollView(
-                      padding: _scrollPadding,
-                      child: _buildContent(order),
-                    ),
-                  ),
-                  _buildActions(),
-                ],
-              ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            // Below 700dp height the pinned bar leaves the summary card clipped,
+            // so the actions join the scroll content instead.
+            final actionsInline = constraints.maxHeight < 700 ||
+                MediaQuery.sizeOf(context).height < 700;
+
+            return actionsInline
+                ? SingleChildScrollView(
+                    padding: _scrollPadding,
+                    child: _buildContent(order, includeActions: true),
+                  )
+                : Column(
+                    children: [
+                      Expanded(
+                        child: SingleChildScrollView(
+                          padding: _scrollPadding,
+                          child: _buildContent(order),
+                        ),
+                      ),
+                      _buildActions(),
+                    ],
+                  );
+          },
+        ),
       ),
     );
   }
@@ -153,7 +158,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
     final address = order.address;
     final hasAddress = address != null;
     final items = order.items;
-    final isCashOnDelivery = order.paymentMethod == 'cod';
+    final isCashOnDelivery = order.paymentMethod.toLowerCase() == 'cod';
 
     return Container(
       width: double.infinity,
@@ -359,7 +364,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
           height: 40,
           padding: const EdgeInsets.all(3),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: AppColors.surfaceMuted,
             borderRadius: BorderRadius.circular(10),
           ),
           child: ClipRRect(

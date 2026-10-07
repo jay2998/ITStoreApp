@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../tech/tech_tag.dart';
@@ -32,7 +33,9 @@ class FreeShippingProgress extends StatelessWidget {
             children: [
               TechTag(
                 label: labelText,
-                variant: qualifies ? TechTagVariant.success : TechTagVariant.neutral,
+                variant: qualifies
+                    ? TechTagVariant.success
+                    : TechTagVariant.neutral,
               ),
             ],
           ),

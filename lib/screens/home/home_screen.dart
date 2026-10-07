@@ -16,7 +16,7 @@ import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/reveal.dart';
 import '../../widgets/common/skeleton_box.dart';
 import '../../widgets/curved_bottom_nav.dart';
-import '../../widgets/navigation/app_drawer.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/tech/corner_brackets.dart';
 import '../../widgets/tech/dot_grid.dart';
@@ -27,7 +27,7 @@ import '../shop/product_detail_screen.dart';
 /// Simplified Home screen with website-inspired "Shop by Type" and promo hero banners.
 class HomeScreen extends StatefulWidget {
   final VoidCallback onNavigateToShop;
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
   final bool isActive;
 
   const HomeScreen({
@@ -123,7 +123,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
       body: Column(
         children: [
           AppTopBarFixed(
@@ -150,7 +149,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     SliverToBoxAdapter(
                       child: _buildCategoryChips(context, productProvider),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 140),
@@ -159,7 +160,9 @@ class _HomeScreenState extends State<HomeScreen> {
                             : _buildFeaturedCard(context, productProvider),
                       ),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 200),
@@ -171,7 +174,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     if (!isLoading &&
                         !productProvider.isLoading &&
                         _dealsDifferFromPopular(productProvider)) ...[
-                      const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+                      const SliverToBoxAdapter(
+                        child: SizedBox(height: AppSpacing.xl),
+                      ),
                       SliverToBoxAdapter(
                         child: Reveal(
                           delay: const Duration(milliseconds: 260),
@@ -179,14 +184,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ],
-                    const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 300),
                         child: _buildWebBanners(),
                       ),
                     ),
-                    const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.xl)),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 360),
@@ -211,7 +220,12 @@ class _HomeScreenState extends State<HomeScreen> {
   // ─── 1. Heading ────────────────────────────────────────────────────────
 
   Widget _buildHeading() => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.base, AppSpacing.lg, 4),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.base,
+      AppSpacing.lg,
+      4,
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       mainAxisSize: MainAxisSize.min,
@@ -245,7 +259,12 @@ class _HomeScreenState extends State<HomeScreen> {
   // ─── 2. Search ─────────────────────────────────────────────────────────
 
   Widget _buildSearchPill() => Padding(
-    padding: const EdgeInsets.fromLTRB(AppSpacing.lg, AppSpacing.sm, AppSpacing.lg, 4),
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.lg,
+      AppSpacing.sm,
+      AppSpacing.lg,
+      4,
+    ),
     child: Material(
       color: AppColors.surfaceMuted,
       borderRadius: BorderRadius.circular(999),
@@ -436,9 +455,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     width: i == index ? 16 : 6,
                     height: 6,
                     decoration: BoxDecoration(
-                      color: i == index
-                          ? AppColors.primary
-                          : Colors.black12,
+                      color: i == index ? AppColors.primary : Colors.black12,
                       borderRadius: BorderRadius.circular(99),
                     ),
                   ),
@@ -529,9 +546,7 @@ class _HomeScreenState extends State<HomeScreen> {
   bool _dealsDifferFromPopular(ProductProvider productProvider) {
     if (!showDealsWhenSameAsTrending) return true;
     return !_sameProductIds(
-      productProvider.allProducts
-          .where((p) => p.hasDiscount)
-          .toList(),
+      productProvider.allProducts.where((p) => p.hasDiscount).toList(),
       _trendingProducts(productProvider),
     );
   }
@@ -654,10 +669,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               const SizedBox(height: 8),
                               GestureDetector(
                                 onTap: () {
-                                  final productProvider = Provider.of<ProductProvider>(
-                                    context,
-                                    listen: false,
-                                  );
+                                  final productProvider =
+                                      Provider.of<ProductProvider>(
+                                        context,
+                                        listen: false,
+                                      );
                                   productProvider.setSelectedCategory('Gaming');
                                   widget.onNavigateToShop();
                                 },
@@ -709,13 +725,13 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                const Positioned(
+                Positioned(
                   top: 20,
                   right: 20,
                   child: Icon(
                     Icons.headphones_outlined,
                     size: 64,
-                    color: Color(0x4D0A7BC4),
+                    color: AppColors.primary.withValues(alpha: 0.30),
                   ),
                 ),
                 Padding(
@@ -749,10 +765,11 @@ class _HomeScreenState extends State<HomeScreen> {
                             const SizedBox(height: 8),
                             GestureDetector(
                               onTap: () {
-                                final productProvider = Provider.of<ProductProvider>(
-                                  context,
-                                  listen: false,
-                                );
+                                final productProvider =
+                                    Provider.of<ProductProvider>(
+                                      context,
+                                      listen: false,
+                                    );
                                 productProvider.setSelectedCategory('Audio');
                                 widget.onNavigateToShop();
                               },
@@ -1034,10 +1051,7 @@ class _TrustItem extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 4),
-        TechTag(
-          label: tag,
-          variant: TechTagVariant.tint,
-        ),
+        TechTag(label: tag, variant: TechTagVariant.tint),
       ],
     );
   }

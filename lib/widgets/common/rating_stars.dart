@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../core/constants/app_colors.dart';
 
 class RatingStars extends StatelessWidget {
@@ -29,7 +30,9 @@ class RatingStars extends StatelessWidget {
               ? Icons.star_rounded
               : (isHalf ? Icons.star_half_rounded : Icons.star_outline_rounded),
           size: size,
-          color: (isFilled || isHalf) ? color : Colors.black.withValues(alpha: 0.15),
+          color: (isFilled || isHalf)
+              ? color
+              : Colors.black.withValues(alpha: 0.15),
         );
 
         if (onRatingChanged != null) {

@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:e_commerce_app/core/services/storage_service.dart';
 import 'package:e_commerce_app/providers/auth_provider.dart';
 import 'package:e_commerce_app/providers/cart_provider.dart';
@@ -7,16 +9,19 @@ import 'package:e_commerce_app/providers/product_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/auth/forgot_password_screen.dart';
 import 'package:e_commerce_app/screens/auth/login_screen.dart';
+import 'package:e_commerce_app/screens/auth/signup_screen.dart';
 import 'package:e_commerce_app/screens/info/contact_screen.dart';
 import 'package:e_commerce_app/screens/orders/orders_screen.dart';
 import 'package:e_commerce_app/screens/profile/profile_screen.dart';
 import 'package:e_commerce_app/theme/app_colors.dart';
 import 'package:e_commerce_app/theme/app_spacing.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
+import 'package:e_commerce_app/widgets/auth/auth_scaffold.dart';
 import 'package:e_commerce_app/widgets/common/app_top_bar.dart';
 import 'package:e_commerce_app/widgets/common/skeleton_box.dart';
 import 'package:e_commerce_app/widgets/navigation/app_drawer.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -53,6 +58,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
+    WidgetController.hitTestWarningShouldBeFatal = true;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await StorageService.init();
     // StorageService caches its SharedPreferences instance, so a token written
@@ -197,36 +203,74 @@ void main() {
 
     // ─── Item 4: auth heading and spacing ───────────────────────────────
 
-    for (final entry in <(String, Widget, String, String)>[
-      ('Login', const LoginScreen(), 'Welcome', 'back'),
-      ('Reset password', const ForgotPasswordScreen(), 'Reset', 'password'),
+    for (final entry in <(String, Widget, String, String, String)>[
+      (
+        'Login',
+        const LoginScreen(),
+        'Welcome',
+        'back',
+        'Sign in to track orders and manage your saved items.',
+      ),
+      (
+        'Sign up',
+        const SignupScreen(),
+        'Create',
+        'account',
+        'One account for your orders, bag and wishlist.',
+      ),
+      (
+        'Reset password',
+        const ForgotPasswordScreen(),
+        'Reset',
+        'password',
+        'Enter your email and we will send you a reset link.',
+      ),
     ]) {
       testWidgets('${entry.$1} heading and spacing at $label', (tester) async {
         await pump(tester, providers(entry.$2));
 
-        // Two-weight heading: light lead line, bold trail line.
-        final lead = tester.widget<Text>(find.text(entry.$3));
-        final trail = tester.widget<Text>(find.text(entry.$4));
-        expect(lead.style?.fontWeight, FontWeight.w400);
-        expect(trail.style?.fontWeight, FontWeight.w700);
+        // Two-weight heading: light lead line (w300), bold trail line (w700).
+        final headingFinder = find.byWidgetPredicate(
+          (w) => w is Text && w.textSpan is TextSpan,
+        );
+        expect(headingFinder, findsOneWidget, reason: '${entry.$1} heading');
+        final textWidget = tester.widget<Text>(headingFinder);
+        final span = textWidget.textSpan as TextSpan;
+        final children = span.children!;
+        expect(children[0].style?.fontWeight, FontWeight.w300);
+        expect(children[1].style?.fontWeight, FontWeight.w700);
+        expect(
+          (children[0] as TextSpan).text,
+          '${entry.$3}\n',
+          reason: 'the lead line ends with an explicit line break',
+        );
+        expect((children[1] as TextSpan).text, entry.$4);
 
-        // Two stacked lines, both left aligned.
-        final backRow = _rect(tester, find.byTooltip('Go back'));
-        final leadRect = _rect(tester, find.text(entry.$3));
-        final trailRect = _rect(tester, find.text(entry.$4));
+        final back = _rect(tester, find.byTooltip('Go back'));
+        final logo = _rect(tester, find.byType(AuthWordmark));
+        final headingRect = _rect(tester, headingFinder);
 
         // 24dp between the back button row and the heading.
-        expect(leadRect.top - backRow.bottom, closeTo(AppSpacing.xl, 1.0));
-        expect(trailRect.left, closeTo(leadRect.left, 0.5));
+        expect(headingRect.top - back.bottom, closeTo(AppSpacing.xl, 1.0));
+
+        // Logo and back button sit on one row: back button flush with left edge,
+        // logo centered in the top row and vertically aligned with back button.
+        expect(back.left, closeTo(headingRect.left, 0.5));
+        expect(
+          logo.center.dx,
+          closeTo(size.width / 2, 2.0),
+          reason: 'wordmark is centered in top row at ${entry.$1}',
+        );
+        expect(
+          logo.center.dy,
+          closeTo(back.center.dy, 1.0),
+          reason: 'logo and back button share a line at ${entry.$1}',
+        );
 
         // One alignment: heading, subtitle and the first field share a left edge.
-        final subtitle = find.text(
-          entry.$1 == 'Login'
-              ? 'Sign in to track orders and manage your saved items.'
-              : 'Enter your email and we will send you a reset link.',
-        );
+        final subtitle = find.text(entry.$5);
         expect(subtitle, findsOneWidget);
-        expect(_rect(tester, subtitle).left, closeTo(leadRect.left, 0.5));
+        expect(_rect(tester, subtitle).left, closeTo(headingRect.left, 0.5));
 
         expect(tester.takeException(), isNull);
         await ScreenshotApp.disposeTree(tester);
@@ -245,7 +289,10 @@ void main() {
         isNot(find.byIcon(Icons.mark_email_unread_outlined)),
       );
       final backRow = _rect(tester, find.byTooltip('Go back'));
-      final leadRect = _rect(tester, find.text('Reset'));
+      final leadRect = _rect(
+        tester,
+        find.byWidgetPredicate((w) => w is Text && w.textSpan is TextSpan),
+      );
       expect(leadRect.top - backRow.bottom, closeTo(AppSpacing.xl, 1.0));
 
       final field = find.widgetWithText(TextFormField, 'name@example.com');
@@ -447,7 +494,10 @@ void main() {
       }
       await tester.pump();
 
-      await tester.tap(find.text('Send message'));
+      final sendMessageButton = find.text('Send message');
+      await tester.ensureVisible(sendMessageButton);
+      await tester.pumpAndSettle();
+      await tester.tap(sendMessageButton);
       await tester.pump();
 
       // Tear the screen down before the request resolves.
@@ -464,4 +514,135 @@ void main() {
       await ScreenshotApp.disposeTree(tester);
     });
   }
+
+  testWidgets(
+    'pixel check: auth heading line 1 stroke is thinner than line 2',
+    (tester) async {
+      final key = GlobalKey();
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Scaffold(
+            backgroundColor: Colors.white,
+            body: Center(
+              child: RepaintBoundary(
+                key: key,
+                child: Container(
+                  color: Colors.white,
+                  padding: const EdgeInsets.all(20),
+                  child: const AuthScaffold(
+                    titleLead: 'WELCOME BACK',
+                    titleTrail: 'WELCOME BACK',
+                    subtitle: 'Please sign in to continue',
+                    child: SizedBox(),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await _settle(tester);
+
+      final headingFinder = find.byWidgetPredicate(
+        (w) =>
+            w is Text &&
+            w.textSpan != null &&
+            w.textSpan!.toPlainText().startsWith('WELCOME BACK'),
+        description: 'auth heading',
+      );
+      expect(headingFinder, findsOneWidget);
+
+      const pixelRatio = 2.0;
+      final boundary =
+          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+      final boundaryTopLeft = _rect(tester, find.byKey(key)).topLeft;
+      // Heading box in the boundary's own pixel space.
+      final headingRect = _rect(tester, headingFinder).shift(-boundaryTopLeft);
+      final heading = Rect.fromLTWH(
+        headingRect.left * pixelRatio,
+        headingRect.top * pixelRatio,
+        headingRect.width * pixelRatio,
+        headingRect.height * pixelRatio,
+      );
+
+      // `toImage` is a real engine call and must run outside the fake-async zone.
+      final capture = await tester.runAsync(() async {
+        final image = await boundary.toImage(pixelRatio: pixelRatio);
+        final byteData = await image.toByteData(
+          format: ImageByteFormat.rawRgba,
+        );
+        final bytes = byteData!.buffer.asUint8List(
+          byteData.offsetInBytes,
+          byteData.lengthInBytes,
+        );
+        final size = Size(image.width.toDouble(), image.height.toDouble());
+        image.dispose();
+        return (bytes, size);
+      });
+      expect(capture, isNotNull, reason: 'heading capture produced an image');
+      final (bytes, size) = capture!;
+
+      final left = heading.left.floor().clamp(0, size.width.floor());
+      final right = heading.right.ceil().clamp(0, size.width.floor());
+      final top = heading.top.floor().clamp(0, size.height.floor());
+      final bottom = heading.bottom.ceil().clamp(0, size.height.floor());
+      final width = size.width.floor();
+
+      // Dark pixels per row, restricted to the heading's own columns/rows so
+      // the wordmark, subtitle and back button cannot skew the comparison.
+      final rowCounts = List<int>.filled(bottom - top, 0);
+      for (var y = top; y < bottom; y++) {
+        var count = 0;
+        for (var x = left; x < right; x++) {
+          final index = (y * width + x) * 4;
+          final r = bytes[index];
+          final g = bytes[index + 1];
+          final b = bytes[index + 2];
+          final a = bytes[index + 3];
+          if (a > 50 && (r < 200 || g < 200 || b < 200)) count++;
+        }
+        rowCounts[y - top] = count;
+      }
+
+      final firstRow = rowCounts.indexWhere((c) => c > 0);
+      final lastRow = rowCounts.lastIndexWhere((c) => c > 0);
+      expect(firstRow, greaterThanOrEqualTo(0), reason: 'heading renders');
+      expect(lastRow, greaterThan(firstRow), reason: 'heading has two rows');
+
+      // Split the two heading lines at the widest empty band between them.
+      var split = -1;
+      var bestGap = 0;
+      var gapStart = -1;
+      for (var i = firstRow; i <= lastRow; i++) {
+        if (rowCounts[i] == 0) {
+          if (gapStart < 0) gapStart = i;
+          if (i - gapStart + 1 > bestGap) {
+            bestGap = i - gapStart + 1;
+            split = gapStart;
+          }
+        } else {
+          gapStart = -1;
+        }
+      }
+      expect(split, greaterThan(firstRow), reason: 'two heading lines visible');
+
+      final line1 = rowCounts
+          .sublist(firstRow, split)
+          .fold<int>(0, (sum, c) => sum + c);
+      final line2 = rowCounts
+          .sublist(split, lastRow + 1)
+          .fold<int>(0, (sum, c) => sum + c);
+
+      expect(line1, greaterThan(0), reason: 'Line 1 text renders pixels');
+      expect(line2, greaterThan(0), reason: 'Line 2 text renders pixels');
+      expect(
+        line1,
+        lessThan(line2),
+        reason:
+            'First line stroke (w300) must be thinner / have fewer dark pixels '
+            'than second line (w700): $line1 vs $line2',
+      );
+    },
+  );
 }

@@ -105,7 +105,10 @@ void main() {
     // A wide window letterboxed to 600dp, exactly like main.dart does.
     await _pump(tester, const Size(1000, 800), maxWidth: 600);
 
-    expect(MediaQuery.sizeOf(tester.element(find.byType(ShopScreen))).width, 1000);
+    expect(
+      MediaQuery.sizeOf(tester.element(find.byType(ShopScreen))).width,
+      1000,
+    );
 
     final card = tester.getRect(find.byType(ProductCard).first);
     // (600 - 32 - 12) / 2
@@ -121,7 +124,9 @@ void main() {
     await tester.pump();
 
     expect(find.byType(ShopScreen), findsOneWidget);
-    final navClearance = CurvedBottomNav.contentPadding(tester.element(find.byType(ShopScreen)));
+    final navClearance = CurvedBottomNav.contentPadding(
+      tester.element(find.byType(ShopScreen)),
+    );
     expect(navClearance, greaterThan(0));
 
     // With the grid skeleton showing, the last row must sit above the nav.
@@ -136,9 +141,7 @@ void main() {
   testWidgets('free delivery text tracks the cart threshold', (tester) async {
     await _pump(tester, const Size(390, 844));
 
-    final cart = tester
-        .element(find.byType(ShopScreen))
-        .read<CartProvider>();
+    final cart = tester.element(find.byType(ShopScreen)).read<CartProvider>();
     final text = '${cart.freeShippingThreshold}';
     expect(text, isNotEmpty);
     expect(find.textContaining('Free delivery over'), findsOneWidget);

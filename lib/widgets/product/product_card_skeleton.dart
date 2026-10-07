@@ -21,7 +21,9 @@ class ProductCardSkeleton extends StatelessWidget {
         children: [
           AspectRatio(
             aspectRatio: 1,
-            child: Container(color: const Color(0xFFF1F5F9)),
+            child: Builder(
+              builder: (context) => Container(color: ShimmerPulse.of(context)),
+            ),
           ),
           Expanded(
             child: Padding(

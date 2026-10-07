@@ -155,7 +155,7 @@ void main() {
 
       // No white gap between the sticky bar and the nav, and the Checkout
       // button is never covered by the nav.
-      expect(navRect.top - barRect.bottom, closeTo(76, 1.0));
+      expect(navRect.top - barRect.bottom, closeTo(0, 1.0));
       expect(
         _rect(tester, find.text('Checkout')).bottom,
         lessThanOrEqualTo(navRect.top),

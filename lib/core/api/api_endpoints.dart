@@ -1,13 +1,14 @@
 class ApiEndpoints {
   ApiEndpoints._();
 
-  static const String baseUrl = 'https://api.itstore.alrehmaneyehospital.com/api';
-
+  static const String baseUrl =
+      'https://api.itstore.alrehmaneyehospital.com/api';
 
   // Auth
   static const String login = '/auth/login';
   static const String signup = '/auth/signup';
-  static const String signupRequestVerification = '/auth/signup/request-verification';
+  static const String signupRequestVerification =
+      '/auth/signup/request-verification';
   static const String signupVerify = '/auth/signup/verify';
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
@@ -20,7 +21,8 @@ class ApiEndpoints {
   static String productBySlug(String slug) => '/products/$slug';
 
   // Reviews
-  static String productReviews(dynamic productId) => '/reviews/product/$productId';
+  static String productReviews(dynamic productId) =>
+      '/reviews/product/$productId';
   static const String reviews = '/reviews';
 
   // Cart
@@ -40,8 +42,10 @@ class ApiEndpoints {
   static const String orders = '/orders';
   static String orderById(dynamic id) => '/orders/$id';
   static const String paymentAccounts = '/payments/accounts';
-  static String jazzCashPay(dynamic orderId) => '/payments/$orderId/jazzcash/pay';
-  static String jazzCashStatus(dynamic orderId) => '/payments/$orderId/jazzcash/status';
+  static String jazzCashPay(dynamic orderId) =>
+      '/payments/$orderId/jazzcash/pay';
+  static String jazzCashStatus(dynamic orderId) =>
+      '/payments/$orderId/jazzcash/status';
 
   // Contact
   static const String contact = '/contact';

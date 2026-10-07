@@ -68,10 +68,7 @@ class AboutScreen extends StatelessWidget {
 
               const SizedBox(height: AppSpacing.xl),
 
-              const _SectionTitle(
-                'Why shop with us',
-                'The short version.',
-              ),
+              const _SectionTitle('Why shop with us', 'The short version.'),
               const SizedBox(height: AppSpacing.md),
               const _WhyList(),
             ],
@@ -97,9 +94,7 @@ class _SectionTitle extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           subtitle,
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textMuted,
-          ),
+          style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted),
         ),
       ],
     );
@@ -331,11 +326,7 @@ class _ValueCards extends StatelessWidget {
                     color: AppColors.surfaceAlt,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
-                    values[i].$1,
-                    size: 21,
-                    color: AppColors.primary,
-                  ),
+                  child: Icon(values[i].$1, size: 21, color: AppColors.primary),
                 ),
                 const SizedBox(width: AppSpacing.md),
                 Expanded(
@@ -375,7 +366,10 @@ class _WhyList extends StatelessWidget {
   Widget build(BuildContext context) {
     const reasons = <(IconData, String)>[
       (Icons.check_rounded, 'Add to bag and check out in a few taps'),
-      (Icons.receipt_long_outlined, 'Track every order from placed to delivered'),
+      (
+        Icons.receipt_long_outlined,
+        'Track every order from placed to delivered',
+      ),
       (Icons.support_agent_outlined, 'Reach us by email or phone'),
       (Icons.favorite_border_rounded, 'Save items to your wishlist for later'),
     ];

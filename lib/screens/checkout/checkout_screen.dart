@@ -18,15 +18,15 @@ import 'order_success_screen.dart';
 
 /// Static suggestion chips for the free-text city field. Each chip only copies
 /// text into the controller, so the submitted value is whatever the user typed.
-const List<String> _citySuggestions = <String>[
+///
+/// Kept to five entries so the wrap fits two 36dp runs (80dp total) at 360x640
+/// even at 1.3x text scale; a third run pushes the block past 120dp.
+const List<String> citySuggestions = <String>[
   'Lahore',
   'Karachi',
+  'Multan',
   'Islamabad',
   'Rawalpindi',
-  'Faisalabad',
-  'Multan',
-  'Peshawar',
-  'Quetta',
 ];
 
 class CheckoutScreen extends StatefulWidget {
@@ -419,30 +419,33 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   Widget _buildCityChips() {
     return Wrap(
+      key: const Key('city_chips_wrap'),
       spacing: AppSpacing.sm,
       runSpacing: AppSpacing.sm,
       children: [
-        for (final city in _citySuggestions)
-          Semantics(
-            button: true,
-            label: 'Use $city',
-            child: SizedBox(
-              height: 36,
-              child: Material(
-                color: AppColors.surfaceAlt,
-                borderRadius: BorderRadius.circular(999),
-                child: InkWell(
+        for (final city in citySuggestions)
+          IntrinsicWidth(
+            child: Semantics(
+              button: true,
+              label: 'Use $city',
+              child: SizedBox(
+                height: 36,
+                child: Material(
+                  color: AppColors.surfaceAlt,
                   borderRadius: BorderRadius.circular(999),
-                  onTap: () => _cityController.text = city,
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Center(
-                      child: Text(
-                        city,
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontSize: 13,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w600,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(999),
+                    onTap: () => _cityController.text = city,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Center(
+                        child: Text(
+                          city,
+                          style: AppTypography.bodyMedium.copyWith(
+                            fontSize: 13,
+                            color: AppColors.textPrimary,
+                            fontWeight: FontWeight.w600,
+                          ),
                         ),
                       ),
                     ),
@@ -647,7 +650,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           height: 48,
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
-            color: const Color(0xFFF1F5F9),
+            color: AppColors.surfaceMuted,
             borderRadius: BorderRadius.circular(12),
           ),
           child: ClipRRect(

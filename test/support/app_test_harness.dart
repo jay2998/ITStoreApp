@@ -25,7 +25,10 @@ class ScreenshotApp {
   static void applyPhoneViewport(WidgetTester tester, {double ratio = 3.0}) {
     tester.view
       ..devicePixelRatio = ratio
-      ..physicalSize = Size(kPhoneSize.width * ratio, kPhoneSize.height * ratio);
+      ..physicalSize = Size(
+        kPhoneSize.width * ratio,
+        kPhoneSize.height * ratio,
+      );
     addTearDown(() {
       tester.view
         ..resetPhysicalSize()
@@ -52,7 +55,7 @@ class ScreenshotApp {
     );
   }
 
-  static Widget get app => wrap(child: const ZeeScentsApp());
+  static Widget get app => wrap(child: const ItStoreApp());
 
   /// Tears the widget tree down and drains every pending timer and ticker.
   ///
@@ -120,17 +123,17 @@ void _mockPathProvider() {
 
   TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
       .setMockMethodCallHandler(channel, (MethodCall call) async {
-    switch (call.method) {
-      case 'getApplicationSupportDirectory':
-      case 'getApplicationDocumentsDirectory':
-      case 'getTemporaryDirectory':
-      case 'getLibraryDirectory':
-      case 'getApplicationCacheDirectory':
-        return dir.path;
-      default:
-        return null;
-    }
-  });
+        switch (call.method) {
+          case 'getApplicationSupportDirectory':
+          case 'getApplicationDocumentsDirectory':
+          case 'getTemporaryDirectory':
+          case 'getLibraryDirectory':
+          case 'getApplicationCacheDirectory':
+            return dir.path;
+          default:
+            return null;
+        }
+      });
 
   addTearDown(() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger

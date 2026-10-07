@@ -1,7 +1,10 @@
 import '../core/constants/app_assets.dart';
 
 /// Helper to resolve CMS image URLs consistently across the app.
-String resolveCmsImage(String? url, {String fallback = AppAssets.fallbackHeroImage}) {
+String resolveCmsImage(
+  String? url, {
+  String fallback = AppAssets.fallbackHeroImage,
+}) {
   if (url == null || url.trim().isEmpty) return fallback;
   final trimmed = url.trim();
   if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
@@ -47,11 +50,7 @@ class CmsPageModel {
   final String name;
   final List<CmsSectionModel> sections;
 
-  CmsPageModel({
-    required this.id,
-    required this.name,
-    required this.sections,
-  });
+  CmsPageModel({required this.id, required this.name, required this.sections});
 
   factory CmsPageModel.fromJson(Map<String, dynamic> json) {
     final rawSections = json['sections'];
@@ -108,12 +107,17 @@ class CmsHeroModel {
     this.textAlign = 'left',
   });
 
-  String get resolvedImage => resolveCmsImage(image, fallback: AppAssets.fallbackHeroImage);
+  String get resolvedImage =>
+      resolveCmsImage(image, fallback: AppAssets.fallbackHeroImage);
 
   factory CmsHeroModel.fromJson(Map<String, dynamic> json) {
     String? badgeStr = json['badge'] is String ? json['badge'] : null;
-    String? bLabel = json['badge'] is Map ? json['badge']['label'] : json['badgeLabel'];
-    String? bText = json['badge'] is Map ? json['badge']['text'] : json['badgeText'];
+    String? bLabel = json['badge'] is Map
+        ? json['badge']['label']
+        : json['badgeLabel'];
+    String? bText = json['badge'] is Map
+        ? json['badge']['text']
+        : json['badgeText'];
 
     if (badgeStr != null && badgeStr.contains('·')) {
       final parts = badgeStr.split('·');
@@ -189,8 +193,8 @@ class BrandFilmModel {
   final String? secondaryLink;
 
   BrandFilmModel({
-    this.heading = 'A fragrance for every memory',
-    this.subtext = 'We create expressive, long-lasting scents from nuanced notes and treasured ingredients.',
+    this.heading = 'Technology for every moment',
+    this.subtext = 'We source reliable, long-lasting tech from trusted brands and carefully chosen suppliers.',
     this.videoUrl = '',
     this.primaryLabel = 'More About Us',
     this.primaryLink = '/about',
@@ -200,8 +204,8 @@ class BrandFilmModel {
 
   factory BrandFilmModel.fromJson(Map<String, dynamic> json) {
     return BrandFilmModel(
-      heading: json['heading'] ?? 'A fragrance for every memory',
-      subtext: json['subtext'] ?? 'We create expressive, long-lasting scents from nuanced notes and treasured ingredients.',
+      heading: json['heading'] ?? 'Technology for every moment',
+      subtext: json['subtext'] ?? 'We source reliable, long-lasting tech from trusted brands and carefully chosen suppliers.',
       videoUrl: json['video_url'] ?? '',
       primaryLabel: json['primaryLabel'] ?? 'More About Us',
       primaryLink: json['primaryLink'] ?? '/about',
@@ -234,7 +238,7 @@ class ReviewItemModel {
   factory ReviewItemModel.fromJson(Map<String, dynamic> json) {
     return ReviewItemModel(
       name: json['name'] ?? 'Verified Customer',
-      role: json['role'] ?? 'Fragrance Enthusiast',
+      role: json['role'] ?? 'Tech Enthusiast',
       avatar: json['avatar'] ?? '',
       text: json['text'] ?? '',
       rating: double.tryParse(json['rating']?.toString() ?? '5.0') ?? 5.0,
@@ -286,14 +290,15 @@ class ShopHeaderModel {
   });
 
   String get resolvedImage => resolveCmsImage(
-        image,
-        fallback: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=85',
-      );
+    image,
+    fallback: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=85',
+  );
 
   factory ShopHeaderModel.fromJson(Map<String, dynamic> json) {
     return ShopHeaderModel(
       title: json['title'] ?? 'Explore Catalog',
-      subtitle: json['subtitle'] ?? 'Find all tech essentials, devices and gadgets.',
+      subtitle:
+          json['subtitle'] ?? 'Find all tech essentials, devices and gadgets.',
       image: json['image'] ?? json['banner_image'],
     );
   }
@@ -322,22 +327,22 @@ class AboutStoryModel {
   AboutStoryModel({
     this.badgeLabel = 'Our Story',
     this.badgeText = 'Crafting Experiences',
-    this.title = 'Crafting Fine Fragrance',
-    this.content = 'We believe a great scent is built with thoughtful composition, quality ingredients, and attention to every detail.',
+    this.title = 'Crafting Reliable Technology',
+    this.content = 'We believe great technology is built with thoughtful design, quality components, and attention to every detail.',
     this.image,
   });
 
   String get resolvedImage => resolveCmsImage(
-        image,
-        fallback: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1200&q=85',
-      );
+    image,
+    fallback: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1200&q=85',
+  );
 
   factory AboutStoryModel.fromJson(Map<String, dynamic> json) {
     return AboutStoryModel(
       badgeLabel: json['badgeLabel'] ?? 'Our Story',
       badgeText: json['badgeText'] ?? 'Crafting Experiences',
-      title: json['title'] ?? 'Crafting Fine Fragrance',
-      content: json['content'] ?? 'We believe a great scent is built with thoughtful composition, quality ingredients, and attention to every detail.',
+      title: json['title'] ?? 'Crafting Reliable Technology',
+      content: json['content'] ?? 'We believe great technology is built with thoughtful design, quality components, and attention to every detail.',
       image: json['image'],
     );
   }
@@ -387,7 +392,11 @@ class AboutPartnersModel {
     List<String> parseList(dynamic val) {
       if (val is List) return val.map((e) => e.toString()).toList();
       if (val is String) {
-        return val.split(',').map((s) => s.trim()).where((s) => s.isNotEmpty).toList();
+        return val
+            .split(',')
+            .map((s) => s.trim())
+            .where((s) => s.isNotEmpty)
+            .toList();
       }
       return [];
     }
@@ -410,7 +419,7 @@ class ContactInfoModel {
   final String hours;
 
   ContactInfoModel({
-    this.email = 'support@zeescents.com',
+    this.email = 'support@itstore.com',
     this.phone = '+92 300 1234567',
     this.address = 'Lahore, Pakistan',
     this.hours = 'Mon–Fri, 9am to 6pm',
@@ -418,7 +427,7 @@ class ContactInfoModel {
 
   factory ContactInfoModel.fromJson(Map<String, dynamic> json) {
     return ContactInfoModel(
-      email: json['email'] ?? 'support@zeescents.com',
+      email: json['email'] ?? 'support@itstore.com',
       phone: json['phone'] ?? '+92 300 1234567',
       address: json['address'] ?? 'Lahore, Pakistan',
       hours: json['hours'] ?? 'Mon–Fri, 9am to 6pm',
@@ -456,9 +465,9 @@ class StoreInfoModel {
   final double standardShippingFee;
 
   StoreInfoModel({
-    this.name = 'ZeeScents',
+    this.name = 'IT Store',
     this.phone = '+92 300 000 0000',
-    this.email = 'hello@zeescents.com',
+    this.email = 'hello@itstore.com',
     this.address = 'Lahore, Pakistan',
     this.freeShippingThreshold = 3000.0,
     this.standardShippingFee = 250.0,
@@ -466,12 +475,18 @@ class StoreInfoModel {
 
   factory StoreInfoModel.fromJson(Map<String, dynamic> json) {
     return StoreInfoModel(
-      name: json['name'] ?? 'ZeeScents',
+      name: json['name'] ?? 'IT Store',
       phone: json['phone'] ?? json['contact_phone'] ?? '+92 300 000 0000',
-      email: json['supportEmail'] ?? json['email'] ?? 'hello@zeescents.com',
+      email: json['supportEmail'] ?? json['email'] ?? 'hello@itstore.com',
       address: json['address'] ?? 'Lahore, Pakistan',
-      freeShippingThreshold: double.tryParse(json['free_shipping_threshold']?.toString() ?? '3000') ?? 3000.0,
-      standardShippingFee: double.tryParse(json['standard_shipping_fee']?.toString() ?? '250') ?? 250.0,
+      freeShippingThreshold:
+          double.tryParse(
+            json['free_shipping_threshold']?.toString() ?? '3000',
+          ) ??
+          3000.0,
+      standardShippingFee:
+          double.tryParse(json['standard_shipping_fee']?.toString() ?? '250') ??
+          250.0,
     );
   }
 }

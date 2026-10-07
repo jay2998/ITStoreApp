@@ -1,10 +1,14 @@
 import 'dart:convert';
+
 import 'package:dio/dio.dart';
 
 class ApiErrorHandler {
   ApiErrorHandler._();
 
-  static String extractMessage(dynamic error, {String defaultMessage = 'An unexpected error occurred.'}) {
+  static String extractMessage(
+    dynamic error, {
+    String defaultMessage = 'An unexpected error occurred.',
+  }) {
     if (error is DioException) {
       final responseData = error.response?.data;
       if (responseData != null) {

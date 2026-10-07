@@ -10,7 +10,7 @@ import '../../widgets/curved_bottom_nav.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/skeleton_box.dart';
-import '../../widgets/navigation/app_drawer.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../auth/login_screen.dart';
 import '../auth/signup_screen.dart';
 import '../info/about_screen.dart';
@@ -18,7 +18,7 @@ import '../info/contact_screen.dart';
 import '../orders/orders_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
 
   const ProfileScreen({super.key, this.onNavigateTab});
 
@@ -48,7 +48,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      drawer: AppDrawer(onNavigateTab: onNavigateTab),
       body: Column(
         children: [
           // Fixed header: the bar sits outside the scroll view so it can never
@@ -373,7 +372,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       _QuickActionTile(
         icon: Icons.favorite_border_rounded,
         label: 'Wishlist',
-        onTap: () => widget.onNavigateTab?.call(2),
+        onTap: () => widget.onNavigateTab?.call(AppTab.wishlist),
       ),
       _QuickActionTile(
         icon: Icons.support_agent_outlined,

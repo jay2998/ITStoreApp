@@ -21,15 +21,13 @@ class StatusChip extends StatelessWidget {
   Color get _foreground => switch (tone) {
     StatusChipTone.danger => AppColors.error,
     StatusChipTone.sale => AppColors.navy,
-    StatusChipTone.neutral ||
-    StatusChipTone.success => AppColors.primary,
+    StatusChipTone.neutral || StatusChipTone.success => AppColors.primary,
   };
 
   Color get _background => switch (tone) {
     StatusChipTone.danger => AppColors.errorBg,
     StatusChipTone.sale => AppColors.tint,
-    StatusChipTone.neutral ||
-    StatusChipTone.success => AppColors.surfaceMuted,
+    StatusChipTone.neutral || StatusChipTone.success => AppColors.surfaceMuted,
   };
 
   @override

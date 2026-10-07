@@ -19,7 +19,11 @@ class ReviewModel {
     return ReviewModel(
       id: json['id'],
       productId: json['product_id'] ?? json['productId'],
-      userName: json['user_name'] ?? json['customer_name'] ?? json['name'] ?? 'Verified Customer',
+      userName:
+          json['user_name'] ??
+          json['customer_name'] ??
+          json['name'] ??
+          'Verified Customer',
       rating: double.tryParse(json['rating']?.toString() ?? '5.0') ?? 5.0,
       comment: json['comment'] ?? '',
       createdAt: json['created_at'] != null
@@ -33,14 +37,12 @@ class ReviewSummaryModel {
   final double avgRating;
   final int totalReviews;
 
-  ReviewSummaryModel({
-    required this.avgRating,
-    required this.totalReviews,
-  });
+  ReviewSummaryModel({required this.avgRating, required this.totalReviews});
 
   factory ReviewSummaryModel.fromJson(Map<String, dynamic> json) {
     return ReviewSummaryModel(
-      avgRating: double.tryParse(json['avg_rating']?.toString() ?? '5.0') ?? 5.0,
+      avgRating:
+          double.tryParse(json['avg_rating']?.toString() ?? '5.0') ?? 5.0,
       totalReviews: int.tryParse(json['total_reviews']?.toString() ?? '0') ?? 0,
     );
   }

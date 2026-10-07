@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/order_model.dart';
@@ -35,7 +36,9 @@ class OrderProvider extends ChangeNotifier {
         rawList = data['orders'];
       }
 
-      _orders = rawList.map((e) => OrderModel.fromJson(e as Map<String, dynamic>)).toList();
+      _orders = rawList
+          .map((e) => OrderModel.fromJson(e as Map<String, dynamic>))
+          .toList();
       _isLoading = false;
       notifyListeners();
     } catch (e) {

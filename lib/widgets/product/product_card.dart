@@ -83,15 +83,15 @@ class ProductCard extends StatelessWidget {
   ) => Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      SizedBox(width: 140, child: _buildImageArea(wishlist, isWishlisted, cart)),
+      SizedBox(
+        width: 140,
+        child: _buildImageArea(wishlist, isWishlisted, cart),
+      ),
       Expanded(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
-          children: [
-            _buildDetails(context),
-            ?footer,
-          ],
+          children: [_buildDetails(context), ?footer],
         ),
       ),
     ],
@@ -137,10 +137,7 @@ class ProductCard extends StatelessWidget {
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (heroTag == null)
-            image
-          else
-            Hero(tag: heroTag!, child: image),
+          if (heroTag == null) image else Hero(tag: heroTag!, child: image),
           Positioned(
             top: 0,
             right: 0,
@@ -339,7 +336,9 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
 
   @override
   Widget build(BuildContext context) {
-    final label = widget.isWishlisted ? 'Remove from wishlist' : 'Add to wishlist';
+    final label = widget.isWishlisted
+        ? 'Remove from wishlist'
+        : 'Add to wishlist';
 
     return Semantics(
       button: true,
@@ -368,7 +367,9 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
                         ? Icons.favorite_rounded
                         : Icons.favorite_border_rounded,
                     size: 20,
-                    color: widget.isWishlisted ? AppColors.primary : AppColors.navy,
+                    color: widget.isWishlisted
+                        ? AppColors.primary
+                        : AppColors.navy,
                   ),
                 ),
               ),
@@ -410,19 +411,13 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
     if (!mounted) return;
 
     if (success) {
-      AppSnackbar.success(
-        context,
-        '${widget.product.title} added to bag',
-      );
+      AppSnackbar.success(context, '${widget.product.title} added to bag');
 
       setState(() => _justAdded = true);
       _resetTimer?.cancel();
-      _resetTimer = Timer(
-        AppMotion.confirmation,
-        () {
-          if (mounted) setState(() => _justAdded = false);
-        },
-      );
+      _resetTimer = Timer(AppMotion.confirmation, () {
+        if (mounted) setState(() => _justAdded = false);
+      });
     }
   }
 

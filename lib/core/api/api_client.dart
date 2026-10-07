@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+
 import 'api_endpoints.dart';
 import '../services/storage_service.dart';
 
@@ -48,7 +49,11 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
-    return await dio.get(path, queryParameters: queryParameters, options: options);
+    return await dio.get(
+      path,
+      queryParameters: queryParameters,
+      options: options,
+    );
   }
 
   Future<Response> post(
@@ -57,7 +62,12 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
-    return await dio.post(path, data: data, queryParameters: queryParameters, options: options);
+    return await dio.post(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: options,
+    );
   }
 
   Future<Response> patch(
@@ -66,7 +76,12 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
-    return await dio.patch(path, data: data, queryParameters: queryParameters, options: options);
+    return await dio.patch(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: options,
+    );
   }
 
   Future<Response> delete(
@@ -75,6 +90,11 @@ class ApiClient {
     Map<String, dynamic>? queryParameters,
     Options? options,
   }) async {
-    return await dio.delete(path, data: data, queryParameters: queryParameters, options: options);
+    return await dio.delete(
+      path,
+      data: data,
+      queryParameters: queryParameters,
+      options: options,
+    );
   }
 }

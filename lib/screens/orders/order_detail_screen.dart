@@ -247,9 +247,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           Row(
             children: [
               for (var i = 0; i < _statusFlow.length; i++)
-                Expanded(
-                  child: _buildTrackerSegment(i, currentStage),
-                ),
+                Expanded(child: _buildTrackerSegment(i, currentStage)),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -341,9 +339,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           style: AppTypography.bodySmall.copyWith(
             fontSize: 10,
             height: 1.25,
-            fontWeight: isCurrent || isDone
-                ? FontWeight.w700
-                : FontWeight.w500,
+            fontWeight: isCurrent || isDone ? FontWeight.w700 : FontWeight.w500,
             color: isDone || isCurrent
                 ? AppColors.textPrimary
                 : AppColors.textMuted,
@@ -438,7 +434,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 IconButton(
                   tooltip: 'Copy tracking number',
                   onPressed: () => _copyTrackingNumber(trackingNumber),
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                   padding: EdgeInsets.zero,
                   style: IconButton.styleFrom(
                     minimumSize: const Size(48, 48),
@@ -511,7 +510,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       height: 56,
                       padding: const EdgeInsets.all(4),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFF1F5F9),
+                        color: AppColors.surfaceMuted,
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: ClipRRect(
@@ -623,7 +622,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           const SizedBox(height: AppSpacing.sm),
           Text(
-            order.paymentMethod == 'cod'
+            order.paymentMethod.toLowerCase() == 'cod'
                 ? 'Cash on Delivery (COD)'
                 : 'JazzCash Mobile Wallet',
             style: AppTypography.bodyMedium,
@@ -636,10 +635,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             style: AppTypography.headingSmall.copyWith(fontSize: 14),
           ),
           const SizedBox(height: AppSpacing.md),
-          _summaryRow(
-            'Items',
-            CurrencyFormatter.format(order.subtotal),
-          ),
+          _summaryRow('Items', CurrencyFormatter.format(order.subtotal)),
           const SizedBox(height: AppSpacing.sm),
           _summaryRow(
             'Delivery',
@@ -658,7 +654,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ],
           const Divider(height: AppSpacing.xl, color: AppColors.border),
           _summaryRow(
-            'Total paid',
+            order.paymentMethod.toLowerCase() == 'cod'
+                ? 'Order total'
+                : 'Total paid',
             CurrencyFormatter.format(order.total),
             isTotal: true,
           ),

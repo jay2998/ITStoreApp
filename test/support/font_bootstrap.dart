@@ -36,6 +36,8 @@ class FontBootstrap {
     'PlusJakartaSans_600': 'assets/fonts/PlusJakartaSans-SemiBold.ttf',
     'PlusJakartaSans_700': 'assets/fonts/PlusJakartaSans-Bold.ttf',
     'PlusJakartaSans_800': 'assets/fonts/PlusJakartaSans-ExtraBold.ttf',
+    'SpaceGrotesk_300': 'assets/fonts/SpaceGrotesk-Light.ttf',
+    'SpaceGrotesk_light': 'assets/fonts/SpaceGrotesk-Light.ttf',
     'SpaceGrotesk_regular': 'assets/fonts/SpaceGrotesk-Regular.ttf',
     'SpaceGrotesk_500': 'assets/fonts/SpaceGrotesk-Medium.ttf',
     'SpaceGrotesk_600': 'assets/fonts/SpaceGrotesk-SemiBold.ttf',
@@ -65,7 +67,18 @@ class FontBootstrap {
       try {
         final data = await bundle.load(entry.value);
         final loader = FontLoader(entry.key)
-          ..addFont(Future<ByteData>.value(ByteData.sublistView(Uint8List.fromList(data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes)))));
+          ..addFont(
+            Future<ByteData>.value(
+              ByteData.sublistView(
+                Uint8List.fromList(
+                  data.buffer.asUint8List(
+                    data.offsetInBytes,
+                    data.lengthInBytes,
+                  ),
+                ),
+              ),
+            ),
+          );
         await loader.load();
       } catch (_) {
         missing.add(entry.value);
@@ -113,6 +126,8 @@ class FontBootstrap {
         return ByteData.sublistView(file.readAsBytesSync());
       }
     }
-    throw StateError('$fileName not found (searched ${candidates.length} paths)');
+    throw StateError(
+      '$fileName not found (searched ${candidates.length} paths)',
+    );
   }
 }

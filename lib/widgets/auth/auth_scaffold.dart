@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
@@ -101,39 +102,65 @@ class AuthScaffold extends StatelessWidget {
 
   /// Two-line heading: light first line, bold second line.
   Widget _buildHeading() {
-    final style = AppTypography.displayMedium;
+    final baseStyle = AppTypography.displayMedium;
+    final fontSize = baseStyle.fontSize ?? 22;
+    final color = baseStyle.color ?? AppColors.navy;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(titleLead, style: style.copyWith(fontWeight: FontWeight.w400)),
-        Text(titleTrail, style: style.copyWith(fontWeight: FontWeight.w700)),
-      ],
+    return Text.rich(
+      TextSpan(
+        children: [
+          TextSpan(
+            text: '$titleLead\n',
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w300,
+              height: baseStyle.height,
+              color: color,
+            ),
+          ),
+          TextSpan(
+            text: titleTrail,
+            style: GoogleFonts.spaceGrotesk(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w700,
+              height: baseStyle.height,
+              color: color,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _buildTopBar(BuildContext context) {
-    return Row(
-      children: [
-        IconButton(
-          tooltip: 'Go back',
-          onPressed: onBack ?? () => Navigator.of(context).maybePop(),
-          style: IconButton.styleFrom(
-            minimumSize: const Size(48, 48),
-            maximumSize: const Size(48, 48),
-            padding: EdgeInsets.zero,
-            backgroundColor: AppColors.surface,
-            foregroundColor: AppColors.textPrimary,
-            shape: const CircleBorder(
-              side: BorderSide(color: AppColors.border),
+    return SizedBox(
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: IconButton(
+              tooltip: 'Go back',
+              onPressed: onBack ?? () => Navigator.of(context).maybePop(),
+              style: IconButton.styleFrom(
+                minimumSize: const Size(48, 48),
+                maximumSize: const Size(48, 48),
+                padding: EdgeInsets.zero,
+                backgroundColor: AppColors.surface,
+                foregroundColor: AppColors.textPrimary,
+                shape: const CircleBorder(
+                  side: BorderSide(color: AppColors.border),
+                ),
+              ),
+              icon: const Icon(Icons.arrow_back_rounded, size: 20),
             ),
           ),
-          icon: const Icon(Icons.arrow_back_rounded, size: 20),
-        ),
-        const Spacer(),
-        const AuthWordmark(),
-      ],
+          const Center(
+            child: AuthWordmark(),
+          ),
+        ],
+      ),
     );
   }
 }

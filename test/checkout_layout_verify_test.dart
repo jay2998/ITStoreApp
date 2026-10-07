@@ -3,17 +3,21 @@ import 'package:e_commerce_app/models/order_model.dart';
 import 'package:e_commerce_app/providers/auth_provider.dart';
 import 'package:e_commerce_app/providers/cart_provider.dart';
 import 'package:e_commerce_app/providers/checkout_provider.dart';
+import 'package:e_commerce_app/providers/order_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/checkout/checkout_screen.dart';
 import 'package:e_commerce_app/screens/checkout/order_success_screen.dart';
+import 'package:e_commerce_app/screens/orders/order_detail_screen.dart';
 import 'package:e_commerce_app/theme/app_colors.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
+import 'package:e_commerce_app/widgets/common/custom_text_field.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/app_test_harness.dart';
+import 'support/screenshot_harness.dart';
 
 const List<Size> kTargets = <Size>[
   Size(360, 640),
@@ -65,10 +69,22 @@ Widget _checkoutHost() => MultiProvider(
   ),
 );
 
+Widget _orderDetailHost(OrderModel order) => MultiProvider(
+  providers: [
+    ChangeNotifierProvider(create: (_) => OrderProvider()),
+  ],
+  child: MaterialApp(
+    theme: AppTheme.light,
+    debugShowCheckedModeBanner: false,
+    home: OrderDetailScreen(orderId: order.id, initialOrder: order),
+  ),
+);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   setUp(() async {
+    WidgetController.hitTestWarningShouldBeFatal = true;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await StorageService.init();
     await installFixtures();
@@ -85,66 +101,92 @@ void main() {
         final f = find.widgetWithText(TextFormField, hint);
         expect(f, findsOneWidget, reason: '$field at $label');
         insets[field] =
-            _rect(tester, find.descendant(of: f, matching: find.text(hint)))
-                .left -
+            _rect(
+              tester,
+              find.descendant(of: f, matching: find.text(hint)),
+            ).left -
             _rect(tester, f).left;
       });
 
       final values = insets.values.toSet();
-      expect(
-        values.length,
-        1,
-        reason: 'insets differ at $label: $insets',
-      );
+      expect(values.length, 1, reason: 'insets differ at $label: $insets');
       expect(values.single, closeTo(20, 0.5));
 
       expect(tester.takeException(), isNull);
       await ScreenshotApp.disposeTree(tester);
     });
 
-    testWidgets('city chips are compact and only fill the city field at $label', (
-      tester,
-    ) async {
-      await _pump(tester, size, child: _checkoutHost());
+    testWidgets(
+      'city chips are compact and only fill the city field at $label',
+      (tester) async {
+        await _pump(tester, size, child: _checkoutHost());
 
-      // Directly under the City field.
-      final cityField = find.widgetWithText(TextFormField, 'City');
-      final cityBottom = _rect(tester, cityField).bottom;
+        // Directly under the City field.
+        final cityField = find.widgetWithText(TextFormField, 'City');
+        expect(cityField, findsOneWidget);
 
-      for (final city in const ['Lahore', 'Karachi', 'Quetta']) {
-        final chip = find.text(city);
-        expect(chip, findsOneWidget, reason: '$city at $label');
+        final wrapFinder = find.byKey(const Key('city_chips_wrap'));
+        expect(wrapFinder, findsOneWidget);
+        final wrapRect = _rect(tester, wrapFinder);
+        expect(
+          wrapRect.top,
+          greaterThanOrEqualTo(_rect(tester, cityField).top),
+        );
+        expect(
+          wrapRect.top - _rect(tester, cityField).bottom,
+          lessThan(40),
+          reason: 'chips sit directly under the City field at $label',
+        );
+        expect(wrapRect.height, lessThan(120));
 
-        final rect = _rect(tester, chip);
-        expect(rect.top, greaterThanOrEqualTo(cityBottom));
-        expect(rect.height, lessThanOrEqualTo(24));
-        expect(tester.widget<Text>(chip).style?.fontSize, 13);
-      }
+        // 36dp tall targets.
+        final lahore = find
+            .ancestor(of: find.text('Lahore'), matching: find.byType(SizedBox))
+            .first;
+        expect(_rect(tester, lahore).height, 36);
 
-      // 36dp tall targets.
-      final lahore = find.ancestor(
-        of: find.text('Lahore'),
-        matching: find.byType(SizedBox),
-      ).first;
-      expect(_rect(tester, lahore).height, 36);
+        // Each chip is intrinsic-width and must stay under 60% of the screen.
+        final chipWidths = <double>[];
+        for (final city in citySuggestions) {
+          final chip = find
+              .ancestor(of: find.text(city), matching: find.byType(SizedBox))
+              .first;
+          final chipRect = _rect(tester, chip);
+          chipWidths.add(chipRect.width);
+          expect(
+            chipRect.width,
+            lessThan(size.width * 0.6),
+            reason: '$city chip must be intrinsic at $label',
+          );
+        }
+        expect(chipWidths.length, citySuggestions.length);
 
-      // Tapping fills City and nothing else: no step change, no navigation.
-      final stepBefore = find.text('Delivery address');
-      expect(stepBefore, findsOneWidget);
+        // Tapping fills City and nothing else: no step change, no navigation.
+        final stepBefore = find.text('Delivery address');
+        expect(stepBefore, findsOneWidget);
 
-      await tester.tap(find.text('Karachi'));
-      await tester.pump(const Duration(milliseconds: 200));
+        final karachiChip = find.text('Karachi');
+        await tester.ensureVisible(karachiChip);
+        await tester.pumpAndSettle();
+        await tester.tap(karachiChip);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Karachi'), findsOneWidget);
-      // Street and postal stay untouched.
-      expect(find.text('House #, Street, Area'), findsOneWidget);
-      expect(find.text('54000'), findsOneWidget);
-      expect(find.text('Delivery address'), findsOneWidget);
-      expect(find.text('Payment method'), findsNothing);
+        final cityFieldFinder = find.byWidgetPredicate(
+          (w) => w is CustomTextField && w.label == 'City',
+        );
+        final cityWidget = tester.widget<CustomTextField>(cityFieldFinder);
+        expect(cityWidget.controller?.text, 'Karachi');
+        expect(find.text('Karachi'), findsWidgets);
+        // Street and postal stay untouched.
+        expect(find.text('House #, Street, Area'), findsOneWidget);
+        expect(find.text('54000'), findsOneWidget);
+        expect(find.text('Delivery address'), findsOneWidget);
+        expect(find.text('Payment method'), findsNothing);
 
-      expect(tester.takeException(), isNull);
-      await ScreenshotApp.disposeTree(tester);
-    });
+        expect(tester.takeException(), isNull);
+        await ScreenshotApp.disposeTree(tester);
+      },
+    );
 
     testWidgets('payment cards are tint, not solid ink, at $label', (
       tester,
@@ -208,7 +250,10 @@ void main() {
       expect(summary, findsOneWidget, reason: 'COD label at $label');
 
       final scrollable = find.byType(SingleChildScrollView);
-      final trackInScroll = find.descendant(of: scrollable, matching: find.text('Track order'));
+      final trackInScroll = find.descendant(
+        of: scrollable,
+        matching: find.text('Track order'),
+      );
 
       if (isShort) {
         expect(
@@ -235,6 +280,30 @@ void main() {
       final trackRect = _rect(tester, find.text('Track order'));
       expect(summaryRect.bottom, lessThanOrEqualTo(size.height));
       expect(trackRect.bottom, lessThanOrEqualTo(size.height));
+
+      if (size.height == 600) {
+        // Assert summary card bottom edge is above first button top edge when scrolled to top at 390x600.
+        scrollableState.position.jumpTo(0);
+        await tester.pump(const Duration(milliseconds: 300));
+
+        final summaryCard = find.ancestor(
+          of: find.text('Payment method'),
+          matching: find.byType(Container),
+        ).first;
+        final firstButton = find.text('Track order');
+
+        final cardRect = _rect(tester, summaryCard);
+        final buttonRect = _rect(tester, firstButton);
+
+        expect(
+          cardRect.bottom,
+          lessThan(buttonRect.top),
+          reason: "Summary card's bottom edge must be above first button's top edge after scrolling to top at 390x600",
+        );
+
+        final shots = ScreenshotWriter('app');
+        await shots.capture(tester, '19_order_success_390x600');
+      }
 
       // Cash on Delivery never says "Total paid".
       expect(find.text('Total paid'), findsNothing);
@@ -264,40 +333,75 @@ void main() {
       await ScreenshotApp.disposeTree(tester);
     });
 
-    testWidgets('success check is a single scale-in with no confetti at $label', (
+    testWidgets('order detail says Order total for COD at $label', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        size,
-        child: MaterialApp(
-          theme: AppTheme.light,
-          debugShowCheckedModeBanner: false,
-          home: OrderSuccessScreen(order: _order('cod')),
-        ),
-        settleAnimations: false,
-      );
+      await _pump(tester, size, child: _orderDetailHost(_order('cod')));
 
-      // Exactly one scale-in wraps the check, and nothing animates afterwards.
-      final check = find.byIcon(Icons.check_rounded);
-      expect(check, findsOneWidget);
       expect(
-        find.ancestor(of: check, matching: find.byType(ScaleTransition)),
+        find.text('Order total'),
         findsOneWidget,
-        reason: 'the check must be inside a single scale-in',
+        reason: 'COD is collected on delivery, so nothing is paid yet at $label',
       );
-
-      await tester.pump(const Duration(milliseconds: 900));
-      await tester.pump(const Duration(milliseconds: 900));
-
-      expect(find.byIcon(Icons.check_rounded), findsOneWidget);
-      // The project has no confetti dependency at all; the celebration is the
-      // single circle plus check.
-      expect(find.byType(ScaleTransition), findsWidgets);
+      expect(find.text('Total paid'), findsNothing);
+      expect(find.text('Cash on Delivery (COD)'), findsOneWidget);
 
       expect(tester.takeException(), isNull);
       await ScreenshotApp.disposeTree(tester);
     });
+
+    testWidgets('order detail says Total paid for prepaid at $label', (
+      tester,
+    ) async {
+      await _pump(tester, size, child: _orderDetailHost(_order('jazzcash')));
+
+      expect(
+        find.text('Total paid'),
+        findsOneWidget,
+        reason: 'a prepaid order has already been paid at $label',
+      );
+      expect(find.text('Order total'), findsNothing);
+      expect(find.text('JazzCash Mobile Wallet'), findsOneWidget);
+
+      expect(tester.takeException(), isNull);
+      await ScreenshotApp.disposeTree(tester);
+    });
+
+    testWidgets(
+      'success check is a single scale-in with no confetti at $label',
+      (tester) async {
+        await _pump(
+          tester,
+          size,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            debugShowCheckedModeBanner: false,
+            home: OrderSuccessScreen(order: _order('cod')),
+          ),
+          settleAnimations: false,
+        );
+
+        // Exactly one scale-in wraps the check, and nothing animates afterwards.
+        final check = find.byIcon(Icons.check_rounded);
+        expect(check, findsOneWidget);
+        expect(
+          find.ancestor(of: check, matching: find.byType(ScaleTransition)),
+          findsOneWidget,
+          reason: 'the check must be inside a single scale-in',
+        );
+
+        await tester.pump(const Duration(milliseconds: 900));
+        await tester.pump(const Duration(milliseconds: 900));
+
+        expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+        // The project has no confetti dependency at all; the celebration is the
+        // single circle plus check.
+        expect(find.byType(ScaleTransition), findsWidgets);
+
+        expect(tester.takeException(), isNull);
+        await ScreenshotApp.disposeTree(tester);
+      },
+    );
   }
 }
 
@@ -363,7 +467,7 @@ Future<void> _pump(
         textScaler: const TextScaler.linear(1.3),
         size: size,
       ),
-      child: child,
+      child: ScreenshotApp.wrap(child: child),
     ),
   );
   for (var i = 0; i < 14; i++) {

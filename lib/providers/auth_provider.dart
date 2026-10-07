@@ -1,5 +1,7 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
+
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
@@ -14,7 +16,8 @@ class AuthProvider extends ChangeNotifier {
   String? _errorMessage;
 
   UserModel? get user => _user;
-  bool get isAuthenticated => _user != null && StorageService.getToken() != null;
+  bool get isAuthenticated =>
+      _user != null && StorageService.getToken() != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
 
@@ -69,13 +72,18 @@ class AuthProvider extends ChangeNotifier {
         notifyListeners();
         return true;
       } else {
-        _errorMessage = (data is Map ? data['message'] : null) ?? 'Login failed. Please check your credentials.';
+        _errorMessage =
+            (data is Map ? data['message'] : null) ??
+            'Login failed. Please check your credentials.';
         _isLoading = false;
         notifyListeners();
         return false;
       }
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Login failed. Please try again.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Login failed. Please try again.',
+      );
       _isLoading = false;
       notifyListeners();
       return false;
@@ -115,9 +123,15 @@ class AuthProvider extends ChangeNotifier {
 
       _isLoading = false;
       notifyListeners();
-      return (data is Map && (data['success'] == true || response.statusCode == 200 || response.statusCode == 202));
+      return (data is Map &&
+          (data['success'] == true ||
+              response.statusCode == 200 ||
+              response.statusCode == 202));
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Failed to send verification code.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Failed to send verification code.',
+      );
       _isLoading = false;
       notifyListeners();
       return false;
@@ -136,10 +150,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final response = await _api.post(
         ApiEndpoints.signupVerify,
-        data: {
-          'email': email.trim(),
-          'code': code.trim(),
-        },
+        data: {'email': email.trim(), 'code': code.trim()},
       );
 
       dynamic data = response.data;
@@ -162,13 +173,18 @@ class AuthProvider extends ChangeNotifier {
         notifyListeners();
         return true;
       } else {
-        _errorMessage = (data is Map ? data['message'] : null) ?? 'Verification failed. Please check the OTP code.';
+        _errorMessage =
+            (data is Map ? data['message'] : null) ??
+            'Verification failed. Please check the OTP code.';
         _isLoading = false;
         notifyListeners();
         return false;
       }
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Invalid or expired verification code.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Invalid or expired verification code.',
+      );
       _isLoading = false;
       notifyListeners();
       return false;
@@ -196,9 +212,13 @@ class AuthProvider extends ChangeNotifier {
 
       _isLoading = false;
       notifyListeners();
-      return (data is Map && data['success'] == true) || response.statusCode == 200;
+      return (data is Map && data['success'] == true) ||
+          response.statusCode == 200;
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Failed to send reset link.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Failed to send reset link.',
+      );
       _isLoading = false;
       notifyListeners();
       return false;
@@ -240,7 +260,10 @@ class AuthProvider extends ChangeNotifier {
       _isLoading = false;
       return false;
     } catch (e) {
-      _errorMessage = ApiErrorHandler.extractMessage(e, defaultMessage: 'Google authentication failed.');
+      _errorMessage = ApiErrorHandler.extractMessage(
+        e,
+        defaultMessage: 'Google authentication failed.',
+      );
       _isLoading = false;
       notifyListeners();
       return false;
@@ -258,7 +281,9 @@ class AuthProvider extends ChangeNotifier {
           data = jsonDecode(data);
         } catch (_) {}
       }
-      final userData = data is Map ? (data['user'] ?? data['data'] ?? data) : null;
+      final userData = data is Map
+          ? (data['user'] ?? data['data'] ?? data)
+          : null;
       if (userData is Map<String, dynamic>) {
         _user = UserModel.fromJson(userData);
         await StorageService.saveUserJson(_user!.toJsonString());

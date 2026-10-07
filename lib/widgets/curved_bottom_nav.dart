@@ -74,6 +74,14 @@ class _CurvedBottomNavState extends State<CurvedBottomNav>
   static const double _raisedCircleRadius = 26.0; // 52dp diameter
   static const double _raise = 6.0; // centre is 6dp above bar top
 
+  /// Half the 24dp icon plus its clearance: while the travelling circle is
+  /// within this distance of a slot centre the circle itself covers the slot.
+  static const double _iconHalfWidth = 14.0;
+
+  /// Distance over which a covered slot icon fades back in once the circle
+  /// has moved clear of it.
+  static const double _iconFade = 10.0;
+
   late final AnimationController _travel;
 
   double _fromX = 0;
@@ -133,6 +141,29 @@ class _CurvedBottomNavState extends State<CurvedBottomNav>
     return lerpDouble(_fromX, _toX, t)!;
   }
 
+  /// How much of [index]'s slot icon may show while the circle is at [centreX].
+  ///
+  /// The circle carries the selected icon, so its own slot never shows a
+  /// second copy, and every other slot drops its icon while the circle still
+  /// sits over it. That keeps one icon visible under the circle at any point
+  /// of the travel instead of stacking the outgoing and incoming icons.
+  double _slotIconOpacity(int index, double centreX) {
+    if (index == widget.currentIndex) return 0;
+
+    // At rest the circle is parked on the selected slot, clear of every other
+    // one, so nothing needs hiding however narrow the bar is.
+    if (!_travel.isAnimating && _travel.value >= 1.0) return 1;
+
+    final slotCentre = _clampCentre(
+      _centreFor(index, _lastMaxWidth),
+      _lastMaxWidth,
+    );
+    final gap = (slotCentre - centreX).abs() - _raisedCircleRadius;
+    if (gap <= _iconHalfWidth) return 0;
+    if (gap >= _iconHalfWidth + _iconFade) return 1;
+    return (gap - _iconHalfWidth) / _iconFade;
+  }
+
   void _handleTap(int index) {
     if (index == widget.currentIndex) return;
     HapticFeedback.selectionClick();
@@ -141,124 +172,144 @@ class _CurvedBottomNavState extends State<CurvedBottomNav>
 
   @override
   Widget build(BuildContext context) {
-    // If the drawer is open, hide the nav completely so it is covered by the drawer and scrim.
-    final scaffoldState = Scaffold.maybeOf(context);
-    final isDrawerOpen = scaffoldState?.isDrawerOpen ?? false;
-    if (isDrawerOpen) {
-      return const SizedBox.shrink();
-    }
-
     final safeBottom = MediaQuery.paddingOf(context).bottom;
-    final height = CurvedBottomNav.barHeight +
-        CurvedBottomNav.bottomPadding +
-        safeBottom;
+    final height =
+        CurvedBottomNav.barHeight + CurvedBottomNav.bottomPadding + safeBottom;
 
     return LayoutBuilder(
       builder: (context, constraints) {
         final maxWidth = constraints.maxWidth;
         _updatePositions(maxWidth);
-        final centre = _currentCentre();
-        final clampedCentre = _clampCentre(centre, maxWidth);
 
-        return SizedBox(
-          height: height,
-          width: maxWidth,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.topCenter,
-            children: [
-              // Bar + notch CUT.
-              Positioned.fill(
-                child: CustomPaint(
-                  painter: _CurvedBarPainter(
-                    notchCentre: clampedCentre,
-                    barColor: widget.barColor,
-                    notchHalfWidth: _notchHalfWidth,
-                    notchDepth: _notchDepth,
-                  ),
-                ),
-              ),
+        return AnimatedBuilder(
+          animation: _travel,
+          builder: (context, _) {
+            final centre = _currentCentre();
+            final clampedCentre = _clampCentre(centre, maxWidth);
 
-              // Raised selected circle (52dp, flat primary blue, centre 6dp above bar top).
-              Positioned(
-                left: 0,
-                right: 0,
-                top: 0,
-                height: CurvedBottomNav.barHeight,
-                child: Stack(
-                  clipBehavior: Clip.none,
-                  children: [
-                    Positioned(
-                      left: clampedCentre - _raisedCircleRadius,
-                      top: -_raise,
-                      child: Container(
-                        width: _raisedCircleRadius * 2,
-                        height: _raisedCircleRadius * 2,
-                        alignment: Alignment.center,
-                        decoration: BoxDecoration(
-                          color: widget.activeCircleColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(
-                          widget.items[widget.currentIndex].activeIcon,
-                          size: 24,
-                          color: Colors.white,
-                        ),
+            return SizedBox(
+              height: height,
+              width: maxWidth,
+              child: Stack(
+                clipBehavior: Clip.none,
+                alignment: Alignment.topCenter,
+                children: [
+                  // Bar + notch CUT.
+                  Positioned.fill(
+                    child: CustomPaint(
+                      painter: _CurvedBarPainter(
+                        notchCentre: clampedCentre,
+                        barColor: widget.barColor,
+                        notchHalfWidth: _notchHalfWidth,
+                        notchDepth: _notchDepth,
                       ),
                     ),
-                    // Badge on selected tab at circle's top-right edge (outside circle, white with navy text and 2dp navy border).
-                    if (widget.items[widget.currentIndex].badgeCount > 0)
-                      Positioned(
-                        left: clampedCentre - _raisedCircleRadius,
-                        top: -_raise,
-                        child: SizedBox(
-                          width: _raisedCircleRadius * 2,
-                          height: _raisedCircleRadius * 2,
-                          child: Stack(
-                            clipBehavior: Clip.none,
-                            children: [
-                              Positioned(
-                                top: 2,
-                                right: 2,
-                                child: _SelectedBadge(
-                                  count: widget.items[widget.currentIndex].badgeCount,
-                                ),
-                              ),
-                            ],
+                  ),
+
+                  // Raised selected circle (52dp, flat primary blue, centre 6dp above bar top).
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    top: 0,
+                    height: CurvedBottomNav.barHeight,
+                    child: Stack(
+                      clipBehavior: Clip.none,
+                      children: [
+                        Positioned(
+                          left: clampedCentre - _raisedCircleRadius,
+                          top: -_raise,
+                          child: Container(
+                            width: _raisedCircleRadius * 2,
+                            height: _raisedCircleRadius * 2,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: widget.activeCircleColor,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(
+                              widget.items[widget.currentIndex].activeIcon,
+                              size: 24,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
-                ),
-              ),
-
-              // Slots / icons / labels row.
-              Positioned.fill(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: _sidePadding),
-                  child: Row(
-                    children: [
-                      for (var i = 0; i < widget.items.length; i++)
-                        Expanded(child: _buildSlot(context, i)),
-                    ],
+                        // Badge on selected tab at circle's top-right edge (outside circle, white with navy text and 2dp navy border).
+                        if (widget.items[widget.currentIndex].badgeCount > 0)
+                          Positioned(
+                            left: clampedCentre - _raisedCircleRadius,
+                            top: -_raise,
+                            child: SizedBox(
+                              width: _raisedCircleRadius * 2,
+                              height: _raisedCircleRadius * 2,
+                              child: Stack(
+                                clipBehavior: Clip.none,
+                                children: [
+                                  Positioned(
+                                    top: 2,
+                                    right: 2,
+                                    child: _SelectedBadge(
+                                      count: widget
+                                          .items[widget.currentIndex]
+                                          .badgeCount,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
                   ),
-                ),
+
+                  // Slots / icons / labels row.
+                  Positioned.fill(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: _sidePadding,
+                      ),
+                      child: Row(
+                        children: [
+                          for (var i = 0; i < widget.items.length; i++)
+                            Expanded(
+                              child: _buildSlot(context, i, clampedCentre),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
-          ),
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildSlot(BuildContext context, int index) {
+  Widget _buildSlot(BuildContext context, int index, double circleCentreX) {
     final item = widget.items[index];
     final isSelected = index == widget.currentIndex;
+    final iconOpacity = _slotIconOpacity(index, circleCentreX);
+
+    final icon = Stack(
+      clipBehavior: Clip.none,
+      alignment: Alignment.center,
+      children: [
+        Icon(item.icon, size: 24, color: Colors.white70),
+        if (item.badgeCount > 0)
+          Positioned(
+            top: -6,
+            right: -12,
+            child: _UnselectedBadge(count: item.badgeCount),
+          ),
+      ],
+    );
 
     return Semantics(
       button: true,
       selected: isSelected,
-      label: '${item.label}, ${item.badgeCount} items, tab ${index + 1} of ${widget.items.length}${isSelected ? ', selected' : ''}',
+      label:
+          '${item.label}, ${item.badgeCount} items, tab ${index + 1} of ${widget.items.length}${isSelected ? ', selected' : ''}',
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: () => _handleTap(index),
@@ -269,22 +320,14 @@ class _CurvedBottomNavState extends State<CurvedBottomNav>
             mainAxisSize: MainAxisSize.min,
             children: [
               const SizedBox(height: 12),
-              if (!isSelected)
-                Stack(
-                  clipBehavior: Clip.none,
-                  alignment: Alignment.center,
-                  children: [
-                    Icon(item.icon, size: 24, color: Colors.white70),
-                    if (item.badgeCount > 0)
-                      Positioned(
-                        top: -6,
-                        right: -12,
-                        child: _UnselectedBadge(count: item.badgeCount),
-                      ),
-                  ],
-                )
+              // Fully covered icons leave the tree so only the icon the circle
+              // carries is ever painted; partially clear ones cross-fade back.
+              if (iconOpacity <= 0)
+                const SizedBox(height: 24)
+              else if (iconOpacity >= 1)
+                icon
               else
-                const SizedBox(height: 24),
+                Opacity(opacity: iconOpacity, child: icon),
               const SizedBox(height: 4),
               Text(
                 item.label,
@@ -396,9 +439,17 @@ class _CurvedBarPainter extends CustomPainter {
     final left = notchCentre - notchHalfWidth;
     final right = notchCentre + notchHalfWidth;
 
-    final path = Path()
-      ..moveTo(0, corner)
-      ..quadraticBezierTo(0, 0, corner, 0)
+    final barPath = Path()
+      ..addRRect(
+        RRect.fromRectAndCorners(
+          Rect.fromLTWH(0, 0, w, h),
+          topLeft: const Radius.circular(corner),
+          topRight: const Radius.circular(corner),
+        ),
+      );
+
+    final notchPath = Path()
+      ..moveTo(left, -10)
       ..lineTo(left, 0)
       ..cubicTo(
         left + notchHalfWidth * 0.42,
@@ -416,11 +467,10 @@ class _CurvedBarPainter extends CustomPainter {
         right,
         0,
       )
-      ..lineTo(w - corner, 0)
-      ..quadraticBezierTo(w, 0, w, corner)
-      ..lineTo(w, h)
-      ..lineTo(0, h)
+      ..lineTo(right, -10)
       ..close();
+
+    final path = Path.combine(PathOperation.difference, barPath, notchPath);
 
     canvas.drawPath(path, Paint()..color = barColor);
   }

@@ -21,6 +21,7 @@ import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/rating_stars.dart';
 import '../../widgets/common/shimmer_loading.dart';
 import '../../widgets/common/skeleton_box.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/tech/tech.dart';
 import '../auth/login_screen.dart';
@@ -30,7 +31,7 @@ class ProductDetailScreen extends StatefulWidget {
   final ProductModel product;
 
   /// Tab switch owned by the navigation shell, used by the "VIEW BAG" action.
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
 
   const ProductDetailScreen({
     super.key,
@@ -44,7 +45,6 @@ class ProductDetailScreen extends StatefulWidget {
 
 class _ProductDetailScreenState extends State<ProductDetailScreen>
     with SingleTickerProviderStateMixin {
-  static const int _bagTabIndex = 3;
   static const double _barHeight = 52;
   static const double _stepperVisual = 40;
   static const double _stepperHit = 48;
@@ -173,7 +173,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   void _goToBag() {
     final navigator = Navigator.of(context);
     if (navigator.canPop()) navigator.pop();
-    widget.onNavigateTab?.call(_bagTabIndex);
+    widget.onNavigateTab?.call(AppTab.bag);
   }
 
   void _handleAddToBag() async {
@@ -372,8 +372,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                         tooltip: isWishlisted
                             ? 'Remove from wishlist'
                             : 'Add to wishlist',
-                        iconColor:
-                            isWishlisted ? AppColors.primary : AppColors.navy,
+                        iconColor: isWishlisted
+                            ? AppColors.primary
+                            : AppColors.navy,
                         onPressed: () => wishlist.toggleWishlist(product),
                       );
                     },
@@ -479,7 +480,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
-                          color: isActive ? AppColors.primary : AppColors.border,
+                          color: isActive
+                              ? AppColors.primary
+                              : AppColors.border,
                           width: isActive ? 2 : 1,
                         ),
                       ),
@@ -841,11 +844,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                               borderRadius: 6,
                             ),
                             SizedBox(height: 6),
-                            SkeletonBox(
-                              width: 70,
-                              height: 10,
-                              borderRadius: 6,
-                            ),
+                            SkeletonBox(width: 70, height: 10, borderRadius: 6),
                           ],
                         ),
                       ],
@@ -1264,11 +1263,7 @@ class _CircleIconButton extends StatelessWidget {
                   color: AppColors.surface,
                   shape: BoxShape.circle,
                 ),
-                child: Icon(
-                  icon,
-                  size: 20,
-                  color: iconColor ?? AppColors.navy,
-                ),
+                child: Icon(icon, size: 20, color: iconColor ?? AppColors.navy),
               ),
             ),
           ),
@@ -1370,7 +1365,9 @@ class _ProductImageViewerState extends State<_ProductImageViewer> {
                   ),
                   child: Text(
                     '${_index + 1} / ${widget.images.length}',
-                    style: AppTypography.bodySmall.copyWith(color: Colors.white),
+                    style: AppTypography.bodySmall.copyWith(
+                      color: Colors.white,
+                    ),
                   ),
                 ),
               ),
@@ -1451,12 +1448,13 @@ class _ReviewSheetState extends State<_ReviewSheet> {
                 return IconButton(
                   tooltip: '$star star${star == 1 ? '' : 's'}',
                   onPressed: () => setState(() => _rating = star.toDouble()),
-                  constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                  constraints: const BoxConstraints(
+                    minWidth: 48,
+                    minHeight: 48,
+                  ),
                   padding: EdgeInsets.zero,
                   icon: Icon(
-                    isActive
-                        ? Icons.star_rounded
-                        : Icons.star_outline_rounded,
+                    isActive ? Icons.star_rounded : Icons.star_outline_rounded,
                     color: AppColors.primary,
                     size: 30,
                   ),
@@ -1475,8 +1473,7 @@ class _ReviewSheetState extends State<_ReviewSheet> {
               maxLines: 4,
               textCapitalization: TextCapitalization.sentences,
               decoration: InputDecoration(
-                hintText:
-                    'How is the performance, battery life, display and build quality?',
+                hintText: 'How is the performance, battery life, display and build quality?',
                 hintStyle: AppTypography.bodySmall.copyWith(
                   color: AppColors.textMuted,
                 ),

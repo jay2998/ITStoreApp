@@ -41,7 +41,9 @@ class FixtureApiAdapter implements HttpClientAdapter {
     final path = options.path;
     requestedPaths.add('${options.method} $path');
 
-    final body = _resolve(path) ?? <String, dynamic>{'success': true, 'data': <dynamic>[]};
+    final body =
+        _resolve(path) ??
+        <String, dynamic>{'success': true, 'data': <dynamic>[]};
     return ResponseBody.fromString(
       jsonEncode(body),
       200,
@@ -97,6 +99,49 @@ class ScreenshotWriter {
     await _grab(tester, name);
   }
 
+  /// Grabs a magnified crop of [region] (global logical coordinates) so
+  /// hairlines and path joins can be inspected at full size.
+  Future<void> captureZoom(
+    WidgetTester tester,
+    String name, {
+    required Rect region,
+    double zoom = 6.0,
+  }) async {
+    await ScreenshotApp.warmUpImages(tester);
+
+    final boundary = _findBoundary(tester);
+    final boundaryRect = tester.getRect(
+      find.byKey(const Key('screenshot-capture-boundary')),
+    );
+    // `OffsetLayer.toImage` works in the layer's own coordinate space, so the
+    // global rect has to be shifted onto the boundary first, then clipped: the
+    // raised circle deliberately paints outside the bar it belongs to.
+    final local = region
+        .shift(-boundaryRect.topLeft)
+        .intersect(Offset.zero & boundaryRect.size);
+
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 150));
+
+    final bytes = await tester.runAsync(() async {
+      final ui.Image image = await (boundary.debugLayer! as OffsetLayer).toImage(
+        local,
+        pixelRatio: zoom,
+      );
+      final ByteData? data = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
+      image.dispose();
+      if (data == null) throw StateError('Failed to encode PNG for $name');
+      return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+    });
+
+    if (bytes == null) throw StateError('Zoom capture produced no bytes');
+    final file = File('$kOutputDir/${_prefix()}_$name.png');
+    file.writeAsBytesSync(bytes);
+    written.add(file.path);
+  }
+
   Future<void> _grab(WidgetTester tester, String name) async {
     final boundary = _findBoundary(tester);
 
@@ -108,7 +153,9 @@ class ScreenshotWriter {
     // the fake-async zone.
     final bytes = await tester.runAsync(() async {
       final ui.Image image = await boundary.toImage(pixelRatio: kPixelRatio);
-      final ByteData? data = await image.toByteData(format: ui.ImageByteFormat.png);
+      final ByteData? data = await image.toByteData(
+        format: ui.ImageByteFormat.png,
+      );
       image.dispose();
       if (data == null) throw StateError('Failed to encode PNG for $name');
       return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);

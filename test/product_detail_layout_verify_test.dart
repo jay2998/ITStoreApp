@@ -7,6 +7,7 @@ import 'package:e_commerce_app/providers/product_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/shop/product_detail_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
+import 'package:e_commerce_app/widgets/navigation/app_tabs.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -110,10 +111,7 @@ void main() {
     ) async {
       await _pump(tester, size);
 
-      for (final label in <String>[
-        'Decrease quantity',
-        'Increase quantity',
-      ]) {
+      for (final label in <String>['Decrease quantity', 'Increase quantity']) {
         final hit = find.byTooltip(label);
         expect(hit, findsOneWidget);
         expect(_rect(tester, hit).width, greaterThanOrEqualTo(48));
@@ -129,7 +127,10 @@ void main() {
 
       // 40dp visual circle inside the 48dp target.
       final visualWidths = find
-          .descendant(of: find.byTooltip('Increase quantity'), matching: find.byType(SizedBox))
+          .descendant(
+            of: find.byTooltip('Increase quantity'),
+            matching: find.byType(SizedBox),
+          )
           .evaluate()
           .map((e) => tester.getSize(find.byWidget(e.widget)).width);
       expect(visualWidths, contains(40.0));
@@ -143,7 +144,11 @@ void main() {
     ) async {
       await _pump(tester, size);
 
-      for (final tip in <String>['Back', 'Add to wishlist', 'View full screen']) {
+      for (final tip in <String>[
+        'Back',
+        'Add to wishlist',
+        'View full screen',
+      ]) {
         expect(find.byTooltip(tip), findsOneWidget, reason: '$tip at $label');
         final r = _rect(tester, find.byTooltip(tip));
         expect(r.width, greaterThanOrEqualTo(48), reason: '$tip width');
@@ -169,8 +174,14 @@ void main() {
 
     // Both buttons share the row below the stepper. Compare the buttons, not
     // the text: Add to bag stacks two lines while Buy now has one.
-    final addRect = _rect(tester, find.widgetWithText(ElevatedButton, 'Add to bag'));
-    final buyRect = _rect(tester, find.widgetWithIcon(OutlinedButton, Icons.flash_on_rounded));
+    final addRect = _rect(
+      tester,
+      find.widgetWithText(ElevatedButton, 'Add to bag'),
+    );
+    final buyRect = _rect(
+      tester,
+      find.widgetWithIcon(OutlinedButton, Icons.flash_on_rounded),
+    );
     expect(addRect.top, closeTo(buyRect.top, 1));
     expect(addRect.height, closeTo(buyRect.height, 1));
 
@@ -181,7 +192,7 @@ void main() {
   testWidgets('VIEW BAG pops the page and switches to the Bag tab', (
     tester,
   ) async {
-    int? switchedTo;
+    AppTab? switchedTo;
 
     tester.view
       ..devicePixelRatio = 1
@@ -211,7 +222,7 @@ void main() {
                       MaterialPageRoute<void>(
                         builder: (_) => ProductDetailScreen(
                           product: kProduct,
-                          onNavigateTab: (index) => switchedTo = index,
+                          onNavigateTab: (tab) => switchedTo = tab,
                         ),
                       ),
                     ),
@@ -237,7 +248,7 @@ void main() {
     await tester.tap(find.text('VIEW BAG'));
     await _settle(tester);
 
-    expect(switchedTo, 3, reason: 'must select the Bag tab');
+    expect(switchedTo, AppTab.bag, reason: 'must select the Bag tab');
     expect(find.byType(ProductDetailScreen), findsNothing, reason: 'must pop');
 
     expect(tester.takeException(), isNull);
@@ -250,7 +261,10 @@ void main() {
     for (final size in kTargets) {
       await _pump(tester, size);
       for (var i = 0; i < 6; i++) {
-        await tester.drag(find.byType(SingleChildScrollView), const Offset(0, -300));
+        await tester.drag(
+          find.byType(SingleChildScrollView),
+          const Offset(0, -300),
+        );
         await tester.pump(const Duration(milliseconds: 60));
       }
       expect(

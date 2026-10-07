@@ -45,11 +45,7 @@ class ShipmentModel {
   final String? trackingNumber;
   final String? trackingUrl;
 
-  ShipmentModel({
-    this.courier,
-    this.trackingNumber,
-    this.trackingUrl,
-  });
+  ShipmentModel({this.courier, this.trackingNumber, this.trackingUrl});
 
   factory ShipmentModel.fromJson(Map<String, dynamic> json) {
     return ShipmentModel(
@@ -96,7 +92,9 @@ class OrderModel {
   factory OrderModel.fromJson(Map<String, dynamic> json) {
     DateTime parsedDate = DateTime.now();
     if (json['date'] != null || json['created_at'] != null) {
-      parsedDate = DateTime.tryParse(json['date'] ?? json['created_at']) ?? DateTime.now();
+      parsedDate =
+          DateTime.tryParse(json['date'] ?? json['created_at']) ??
+          DateTime.now();
     }
 
     List<CartItemModel> orderItems = [];
@@ -123,16 +121,27 @@ class OrderModel {
       date: parsedDate,
       status: (json['status'] ?? 'pending').toString().toLowerCase(),
       total: double.tryParse(json['total']?.toString() ?? '0') ?? 0.0,
-      subtotal: double.tryParse(json['subtotal']?.toString() ?? json['total']?.toString() ?? '0') ?? 0.0,
-      shippingFee: double.tryParse(json['shipping_fee']?.toString() ?? '0') ?? 0.0,
+      subtotal:
+          double.tryParse(
+            json['subtotal']?.toString() ?? json['total']?.toString() ?? '0',
+          ) ??
+          0.0,
+      shippingFee:
+          double.tryParse(json['shipping_fee']?.toString() ?? '0') ?? 0.0,
       discount: double.tryParse(json['discount']?.toString() ?? '0') ?? 0.0,
       paymentMethod: json['payment_method'] ?? json['paymentMethod'] ?? 'cod',
       address: parsedAddress,
       items: orderItems,
       shipment: parsedShipment,
-      confirmedAt: json['confirmed_at'] != null ? DateTime.tryParse(json['confirmed_at']) : null,
-      shippedAt: json['shipped_at'] != null ? DateTime.tryParse(json['shipped_at']) : null,
-      deliveredAt: json['delivered_at'] != null ? DateTime.tryParse(json['delivered_at']) : null,
+      confirmedAt: json['confirmed_at'] != null
+          ? DateTime.tryParse(json['confirmed_at'])
+          : null,
+      shippedAt: json['shipped_at'] != null
+          ? DateTime.tryParse(json['shipped_at'])
+          : null,
+      deliveredAt: json['delivered_at'] != null
+          ? DateTime.tryParse(json['delivered_at'])
+          : null,
     );
   }
 }

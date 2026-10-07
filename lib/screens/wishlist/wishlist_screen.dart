@@ -12,12 +12,12 @@ import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
-import '../../widgets/navigation/app_drawer.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../shop/product_detail_screen.dart';
 
 class WishlistScreen extends StatefulWidget {
   final VoidCallback onNavigateToShop;
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
   final bool isActive;
 
   const WishlistScreen({
@@ -114,9 +114,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-          color: AppColors.border,
-        ),
+        border: Border.all(color: AppColors.border),
       ),
       child: Row(
         children: [
@@ -199,7 +197,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         product.isSoldOut ? 'Sold out' : 'Move to bag',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: AppTypography.button.copyWith(color: Colors.white),
+                        style: AppTypography.button.copyWith(
+                          color: Colors.white,
+                        ),
                       ),
                     ),
                   ],
@@ -217,7 +217,6 @@ class _WishlistScreenState extends State<WishlistScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
       appBar: AppTopBar(
         scrolledUnder: _scrolledUnder,
         showLogo: true,
@@ -227,99 +226,101 @@ class _WishlistScreenState extends State<WishlistScreen> {
       body: TopBarScrollSync(
         notifier: _scrolledUnder,
         child: Column(
-        children: [
-          if (_addedTitle != null) _buildAddedBanner(),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.primary,
-              backgroundColor: Colors.white,
-              onRefresh: () => wishlist.fetchWishlist(),
-              child: (_isScreenEntering || (wishlist.isLoading && items.isEmpty))
-                  ? LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cardWidth = (constraints.maxWidth - 32 - 12) / 2;
-                        return GridView.builder(
-                          padding: const EdgeInsets.all(16),
-                          itemCount: 4,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisExtent: cardWidth + 176,
-                                crossAxisSpacing: AppSpacing.md,
-                                mainAxisSpacing: AppSpacing.md,
-                              ),
-                          itemBuilder: (context, index) =>
-                              const ProductCardSkeleton(),
-                        );
-                      },
-                    )
-                  : items.isEmpty
-                  ? CustomScrollView(
-                      physics: const AlwaysScrollableScrollPhysics(),
-                      slivers: [
-                        SliverFillRemaining(
-                          hasScrollBody: false,
-                          child: EmptyState(
-                            icon: Icons.favorite_rounded,
-                            title: 'Your wishlist is empty',
-                            subtitle:
-                                'Tap the heart on any product to save it here.',
-                            buttonText: 'Browse products',
-                            onPressed: widget.onNavigateToShop,
+          children: [
+            if (_addedTitle != null) _buildAddedBanner(),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.primary,
+                backgroundColor: Colors.white,
+                onRefresh: () => wishlist.fetchWishlist(),
+                child:
+                    (_isScreenEntering || (wishlist.isLoading && items.isEmpty))
+                    ? LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth =
+                              (constraints.maxWidth - 32 - 12) / 2;
+                          return GridView.builder(
+                            padding: const EdgeInsets.all(16),
+                            itemCount: 4,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisExtent: cardWidth + 176,
+                                  crossAxisSpacing: AppSpacing.md,
+                                  mainAxisSpacing: AppSpacing.md,
+                                ),
+                            itemBuilder: (context, index) =>
+                                const ProductCardSkeleton(),
+                          );
+                        },
+                      )
+                    : items.isEmpty
+                    ? CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: EmptyState(
+                              icon: Icons.favorite_rounded,
+                              title: 'Your wishlist is empty',
+                              subtitle: 'Tap the heart on any product to save it here.',
+                              buttonText: 'Browse products',
+                              onPressed: widget.onNavigateToShop,
+                            ),
                           ),
-                        ),
-                      ],
-                    )
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final cardWidth = (constraints.maxWidth - 32 - 12) / 2;
-                        return GridView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          padding: EdgeInsets.fromLTRB(
-                            16,
-                            16,
-                            16,
-                            16 + CurvedBottomNav.contentPadding(context),
-                          ),
-                          itemCount: items.length,
-                          gridDelegate:
-                              SliverGridDelegateWithFixedCrossAxisCount(
-                                crossAxisCount: 2,
-                                mainAxisExtent: cardWidth + 176 + 60,
-                                crossAxisSpacing: AppSpacing.md,
-                                mainAxisSpacing: AppSpacing.md,
-                              ),
-                          itemBuilder: (context, index) {
-                            final product = items[index];
-                            return ProductCard(
-                              product: product,
-                              heroTag: productImageHeroTag(product),
-                              footer: _buildMoveToBagFooter(
-                                product,
-                                wishlist,
-                                cart,
-                              ),
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ProductDetailScreen(
-                                          product: product,
-                                          onNavigateTab: widget.onNavigateTab,
-                                        ),
-                                  ),
-                                );
-                              },
-                            );
-                          },
-                        );
-                      },
-                    ),
+                        ],
+                      )
+                    : LayoutBuilder(
+                        builder: (context, constraints) {
+                          final cardWidth =
+                              (constraints.maxWidth - 32 - 12) / 2;
+                          return GridView.builder(
+                            physics: const AlwaysScrollableScrollPhysics(),
+                            padding: EdgeInsets.fromLTRB(
+                              16,
+                              16,
+                              16,
+                              16 + CurvedBottomNav.contentPadding(context),
+                            ),
+                            itemCount: items.length,
+                            gridDelegate:
+                                SliverGridDelegateWithFixedCrossAxisCount(
+                                  crossAxisCount: 2,
+                                  mainAxisExtent: cardWidth + 176 + 60,
+                                  crossAxisSpacing: AppSpacing.md,
+                                  mainAxisSpacing: AppSpacing.md,
+                                ),
+                            itemBuilder: (context, index) {
+                              final product = items[index];
+                              return ProductCard(
+                                product: product,
+                                heroTag: productImageHeroTag(product),
+                                footer: _buildMoveToBagFooter(
+                                  product,
+                                  wishlist,
+                                  cart,
+                                ),
+                                onTap: () {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (_) => ProductDetailScreen(
+                                        product: product,
+                                        onNavigateTab: widget.onNavigateTab,
+                                      ),
+                                    ),
+                                  );
+                                },
+                              );
+                            },
+                          );
+                        },
+                      ),
+              ),
             ),
-          ),
-        ],
-      ),
+          ],
         ),
+      ),
     );
   }
 }

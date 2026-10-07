@@ -37,15 +37,9 @@ class TechCard extends StatelessWidget {
         children: [
           if (showDotGrid)
             const Positioned.fill(
-              child: DotGrid(
-                opacity: 0.08,
-                color: AppColors.primary,
-              ),
+              child: DotGrid(opacity: 0.08, color: AppColors.primary),
             ),
-          Padding(
-            padding: padding ?? EdgeInsets.zero,
-            child: child,
-          ),
+          Padding(padding: padding ?? EdgeInsets.zero, child: child),
         ],
       ),
     );

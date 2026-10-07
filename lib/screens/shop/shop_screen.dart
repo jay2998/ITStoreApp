@@ -15,11 +15,11 @@ import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/skeleton_box.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
-import '../../widgets/navigation/app_drawer.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import 'product_detail_screen.dart';
 
 class ShopScreen extends StatefulWidget {
-  final Function(int)? onNavigateTab;
+  final void Function(AppTab)? onNavigateTab;
   final bool isActive;
 
   const ShopScreen({super.key, this.onNavigateTab, this.isActive = true});
@@ -171,7 +171,6 @@ class _ShopScreenState extends State<ShopScreen> {
 
     return Scaffold(
       backgroundColor: Colors.white,
-      drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
       body: Column(
         children: [
           // Fixed header block: top bar + search, on a solid white background
@@ -207,9 +206,7 @@ class _ShopScreenState extends State<ShopScreen> {
                     SliverToBoxAdapter(
                       child: _buildCategoryChips(categories, productProvider),
                     ),
-                    SliverToBoxAdapter(
-                      child: _buildDeliveryNotice(context),
-                    ),
+                    SliverToBoxAdapter(child: _buildDeliveryNotice(context)),
                     SliverToBoxAdapter(
                       child: _buildToolbar(context, productProvider),
                     ),
@@ -224,7 +221,8 @@ class _ShopScreenState extends State<ShopScreen> {
                         child: EmptyState(
                           icon: Icons.search_off_rounded,
                           title: 'No products found',
-                          subtitle: 'Try adjusting your search or category filter',
+                          subtitle:
+                              'Try adjusting your search or category filter',
                           buttonText: 'Clear filters',
                           onPressed: productProvider.clearFilters,
                         ),
@@ -244,7 +242,10 @@ class _ShopScreenState extends State<ShopScreen> {
                                     crossAxisSpacing: 12,
                                     mainAxisSpacing: 12,
                                   ),
-                              delegate: SliverChildBuilderDelegate((context, index) {
+                              delegate: SliverChildBuilderDelegate((
+                                context,
+                                index,
+                              ) {
                                 final product = products[index];
                                 return _buildProductCard(product);
                               }, childCount: products.length),
@@ -255,11 +256,17 @@ class _ShopScreenState extends State<ShopScreen> {
                         SliverPadding(
                           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
                           sliver: SliverList(
-                            delegate: SliverChildBuilderDelegate((context, index) {
+                            delegate: SliverChildBuilderDelegate((
+                              context,
+                              index,
+                            ) {
                               final product = products[index];
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: _buildProductCard(product, isListLayout: true),
+                                child: _buildProductCard(
+                                  product,
+                                  isListLayout: true,
+                                ),
                               );
                             }, childCount: products.length),
                           ),
@@ -466,7 +473,11 @@ class _ShopScreenState extends State<ShopScreen> {
             const SizedBox(width: 8),
             OutlinedButton.icon(
               onPressed: () => _showSortModal(context, provider),
-              icon: const Icon(Icons.sort_rounded, size: 16, color: AppColors.primary),
+              icon: const Icon(
+                Icons.sort_rounded,
+                size: 16,
+                color: AppColors.primary,
+              ),
               label: Text(
                 'Sort',
                 style: GoogleFonts.spaceGrotesk(

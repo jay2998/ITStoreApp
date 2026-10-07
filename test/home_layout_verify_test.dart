@@ -52,46 +52,49 @@ void main() {
       await ScreenshotApp.disposeTree(tester);
     });
 
-    testWidgets('first screen shows heading, search, chips, feature card at $label',
-        (tester) async {
-      await _pumpHome(tester, size);
+    testWidgets(
+      'first screen shows heading, search, chips, feature card at $label',
+      (tester) async {
+        await _pumpHome(tester, size);
 
-      expect(find.text('Discover your'), findsOneWidget);
-      expect(
-        find.text('Search laptops, phones, accessories...'),
-        findsOneWidget,
-      );
-      expect(find.text('Laptops'), findsWidgets);
+        expect(find.text('Discover your'), findsOneWidget);
+        expect(
+          find.text('Search laptops, phones, accessories...'),
+          findsOneWidget,
+        );
+        expect(find.text('Laptops'), findsWidgets);
 
-      final heading = _rect(tester, find.text('Discover your'));
-      final search = _rect(
-        tester,
-        find.text('Search laptops, phones, accessories...'),
-      );
-      final chips = _rect(tester, find.text('Laptops').first);
-      final feature = _rect(tester, find.byType(PageView));
+        final heading = _rect(tester, find.text('Discover your'));
+        final search = _rect(
+          tester,
+          find.text('Search laptops, phones, accessories...'),
+        );
+        final chips = _rect(tester, find.text('Laptops').first);
+        final feature = _rect(tester, find.byType(PageView));
 
-      expect(heading.top, lessThan(size.height));
-      expect(search.top, greaterThan(heading.bottom));
-      expect(chips.top, greaterThan(search.bottom));
-      expect(
-        feature.top,
-        lessThan(size.height),
-        reason: 'feature card must start on the first screen at $label',
-      );
+        expect(heading.top, lessThan(size.height));
+        expect(search.top, greaterThan(heading.bottom));
+        expect(chips.top, greaterThan(search.bottom));
+        expect(
+          feature.top,
+          lessThan(size.height),
+          reason: 'feature card must start on the first screen at $label',
+        );
 
-      // Exactly one category listing survives.
-      expect(find.text('SHOP BY TYPE'), findsNothing);
-      expect(find.text('Find your next essential.'), findsNothing);
-      expect(find.text('View catalog'), findsNothing);
-      expect(find.text('Browse categories'), findsNothing);
+        // Exactly one category listing survives.
+        expect(find.text('SHOP BY TYPE'), findsNothing);
+        expect(find.text('Find your next essential.'), findsNothing);
+        expect(find.text('View catalog'), findsNothing);
+        expect(find.text('Browse categories'), findsNothing);
 
-      expect(tester.takeException(), isNull);
-      await ScreenshotApp.disposeTree(tester);
-    });
+        expect(tester.takeException(), isNull);
+        await ScreenshotApp.disposeTree(tester);
+      },
+    );
 
-    testWidgets('promo icon sits top-right and clears the headline at $label',
-        (tester) async {
+    testWidgets('promo icon sits top-right and clears the headline at $label', (
+      tester,
+    ) async {
       await _pumpHome(tester, size);
       for (var i = 0; i < 6; i++) {
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -320));
@@ -115,7 +118,11 @@ void main() {
         final headRect = _rect(tester, find.text(pair.$2));
 
         // Top-right of the tile: tile right edge is width - 20, icon inset 20.
-        expect(iconRect.right, closeTo(size.width - 40, 1), reason: '${pair.$1}');
+        expect(
+          iconRect.right,
+          closeTo(size.width - 40, 1),
+          reason: '${pair.$1}',
+        );
 
         // The headline column is capped at the left 65% of the tile, so the
         // icon can never sit on top of it.
