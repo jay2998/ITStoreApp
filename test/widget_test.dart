@@ -8,6 +8,7 @@ import 'package:provider/provider.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:e_commerce_app/core/api/api_client.dart';
+import 'package:e_commerce_app/core/constants/app_assets.dart';
 import 'package:e_commerce_app/core/services/storage_service.dart';
 import 'package:e_commerce_app/core/utils/currency_formatter.dart';
 import 'package:e_commerce_app/core/utils/validators.dart';
@@ -443,7 +444,8 @@ void main() {
         'price': 1000,
       });
 
-      expect(product.mainImage, startsWith('https://'));
+      expect(product.mainImage, AppAssets.placeholderProduct);
+      expect(product.mainImage, startsWith('assets/'));
       expect(product.allImages.length, 1);
     });
   });

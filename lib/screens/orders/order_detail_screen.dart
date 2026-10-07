@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +10,7 @@ import '../../core/utils/date_formatter.dart';
 import '../../models/order_model.dart';
 import '../../providers/order_provider.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/common/app_image.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/shimmer_loading.dart';
@@ -643,7 +643,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(9),
-                        child: CachedNetworkImage(
+                          child: AppImage(
                           imageUrl: item.resolvedImage,
                           fit: BoxFit.contain,
                           memCacheWidth: 200,

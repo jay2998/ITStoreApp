@@ -19,10 +19,14 @@ class AppAssets {
 
   /// Decorative tech product photo used as the splash backdrop.
   static const String splashTech = 'assets/images/splash_tech.jpg';
-  static const String fallbackProductImage =
-      'https://images.unsplash.com/photo-1594035910387-fea47794261f?auto=format&fit=crop&w=1200&q=80';
-  static const String fallbackHeroImage =
-      'https://images.unsplash.com/photo-1541643600914-78b084683601?auto=format&fit=crop&w=2200&q=90';
-  static const String fallbackAboutImage =
-      'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=2200&q=90';
+  /// Local fallback art — bundled in the APK, never fetched over the network.
+  /// Regenerate with `python tool/make_placeholders.py`.
+  static const String placeholderProduct =
+      'assets/images/placeholder_product.png';
+  static const String placeholderHero = 'assets/images/placeholder_hero.png';
+  static const String placeholderAbout = 'assets/images/placeholder_about.png';
+
+  static const String fallbackProductImage = placeholderProduct;
+  static const String fallbackHeroImage = placeholderHero;
+  static const String fallbackAboutImage = placeholderAbout;
 }

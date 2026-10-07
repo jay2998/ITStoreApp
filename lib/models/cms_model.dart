@@ -282,10 +282,8 @@ class ShopHeaderModel {
     this.image,
   });
 
-  String get resolvedImage => resolveCmsImage(
-    image,
-    fallback: 'https://images.unsplash.com/photo-1496181133206-80ce9b88a853?auto=format&fit=crop&w=1200&q=85',
-  );
+  String get resolvedImage =>
+      resolveCmsImage(image, fallback: AppAssets.fallbackHeroImage);
 
   factory ShopHeaderModel.fromJson(Map<String, dynamic> json) {
     return ShopHeaderModel(
@@ -325,10 +323,8 @@ class AboutStoryModel {
     this.image,
   });
 
-  String get resolvedImage => resolveCmsImage(
-    image,
-    fallback: 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?auto=format&fit=crop&w=1200&q=85',
-  );
+  String get resolvedImage =>
+      resolveCmsImage(image, fallback: AppAssets.fallbackAboutImage);
 
   factory AboutStoryModel.fromJson(Map<String, dynamic> json) {
     return AboutStoryModel(

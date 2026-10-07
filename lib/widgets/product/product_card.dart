@@ -1,6 +1,5 @@
 import 'dart:async';
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -14,6 +13,7 @@ import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../theme/app_motion.dart';
+import '../common/app_image.dart';
 import '../common/app_snackbar.dart';
 import '../common/skeleton_box.dart';
 import '../tech/tech_tag.dart';
@@ -110,7 +110,7 @@ class ProductCard extends StatelessWidget {
         color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.all(Radius.circular(28)),
       ),
-      child: CachedNetworkImage(
+      child: AppImage(
         imageUrl: product.mainImage,
         fit: BoxFit.contain,
         memCacheWidth: 450,

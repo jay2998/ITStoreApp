@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -7,6 +6,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/cart_model.dart';
 import '../../theme/app_spacing.dart';
+import '../common/app_image.dart';
 
 class CartItemTile extends StatelessWidget {
   final CartItemModel item;
@@ -113,7 +113,7 @@ class CartItemTile extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
-        child: CachedNetworkImage(
+        child: AppImage(
           imageUrl: item.resolvedImage,
           fit: BoxFit.contain,
           memCacheWidth: 240,

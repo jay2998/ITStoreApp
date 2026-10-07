@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -10,6 +9,7 @@ import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_provider.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/common/app_image.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/skeleton_box.dart';
 import '../auth/login_screen.dart';
@@ -463,7 +463,7 @@ class _Thumbnail extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(9),
-        child: CachedNetworkImage(
+          child: AppImage(
           imageUrl: url,
           fit: BoxFit.contain,
           memCacheWidth: 160,

@@ -1,6 +1,5 @@
 import 'dart:math' as math;
 
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -18,6 +17,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/common/app_image.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/rating_stars.dart';
 import '../../widgets/common/shimmer_loading.dart';
@@ -421,7 +421,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
 
   Widget _buildGalleryImage(BuildContext context, String url) => Padding(
     padding: const EdgeInsets.all(AppSpacing.lg),
-    child: CachedNetworkImage(
+                  child: AppImage(
       imageUrl: url,
       fit: BoxFit.contain,
       memCacheWidth: 1200,
@@ -510,7 +510,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-                        child: CachedNetworkImage(
+    child: AppImage(
                           imageUrl: images[i],
                           fit: BoxFit.contain,
                           memCacheWidth: 180,
@@ -1338,7 +1338,7 @@ class _ProductImageViewerState extends State<_ProductImageViewer> {
               minScale: 1,
               maxScale: 4,
               child: Center(
-                child: CachedNetworkImage(
+                          child: AppImage(
                   imageUrl: widget.images[index],
                   fit: BoxFit.contain,
                   placeholder: (context, url) => const SizedBox(

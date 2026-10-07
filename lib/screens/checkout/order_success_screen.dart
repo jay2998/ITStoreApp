@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -8,6 +7,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../models/cart_model.dart';
 import '../../models/order_model.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/common/app_image.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/custom_button.dart';
 import '../orders/order_detail_screen.dart';
@@ -369,7 +369,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(7),
-            child: CachedNetworkImage(
+              child: AppImage(
               imageUrl: item.resolvedImage,
               fit: BoxFit.contain,
               memCacheWidth: 140,

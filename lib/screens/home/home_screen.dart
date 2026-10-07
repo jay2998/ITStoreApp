@@ -1,4 +1,3 @@
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
@@ -11,6 +10,7 @@ import '../../providers/cms_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
+import '../../widgets/common/app_image.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/reveal.dart';
@@ -986,7 +986,7 @@ class _FeaturedCard extends StatelessWidget {
                   width: 130,
                   child: Padding(
                     padding: const EdgeInsets.all(16),
-                    child: CachedNetworkImage(
+                    child: AppImage(
                       imageUrl: product.mainImage,
                       fit: BoxFit.contain,
                       placeholder: (context, url) => const SkeletonBox(
