@@ -4,6 +4,9 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import 'core/services/storage_service.dart';
+import 'core/session/session_expiry_observer.dart';
+import 'core/session/session_expiry_ui.dart';
+import 'core/utils/jwt_expiry.dart';
 import 'providers/auth_provider.dart';
 import 'providers/product_provider.dart';
 import 'providers/cart_provider.dart';
@@ -20,6 +23,12 @@ void main() async {
 
   // Initialize Storage Service (SharedPreferences & guest UUID)
   await StorageService.init();
+
+  // A token whose exp claim has passed is not a session: clear it
+  // silently at startup (no snackbar - there is no live session to end).
+  if (JwtExpiry.isExpired(StorageService.getToken()) == true) {
+    await StorageService.clearSession();
+  }
 
   // Set status bar icons to dark for luxury white background
   SystemChrome.setSystemUIOverlayStyle(
@@ -51,14 +60,19 @@ class ItStoreApp extends StatelessWidget {
         title: 'IT Store',
         debugShowCheckedModeBanner: false,
         theme: AppTheme.light,
+        scaffoldMessengerKey: rootScaffoldMessengerKey,
+        navigatorKey: rootNavigatorKey,
         // Letterbox wide screens so content never stretches past a comfortable
         // reading measure (tablets, desktop windows, landscape phones).
-        builder: (context, child) => ColoredBox(
-          color: Theme.of(context).scaffoldBackgroundColor,
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
-              child: child,
+        // SessionExpiryObserver re-checks the stored token on every resume.
+        builder: (context, child) => SessionExpiryObserver(
+          child: ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: child,
+              ),
             ),
           ),
         ),

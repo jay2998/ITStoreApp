@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
+import '../core/session/session_events.dart';
 import '../models/cart_model.dart';
 import '../models/promo_model.dart';
 
@@ -57,7 +58,22 @@ class CartProvider extends ChangeNotifier {
   double get freeShippingThreshold => _freeShippingThreshold;
 
   CartProvider() {
+    SessionEvents.instance.sessionEnded.addListener(_handleSessionEnded);
     fetchCart();
+  }
+
+  /// The server keeps serving a dead token's cart as a guest cart
+  /// (probe T6c), so after a session ends the local items are dropped and
+  /// the guest cart is refetched to match what the server now serves.
+  void _handleSessionEnded() {
+    clearCartLocal();
+    fetchCart();
+  }
+
+  @override
+  void dispose() {
+    SessionEvents.instance.sessionEnded.removeListener(_handleSessionEnded);
+    super.dispose();
   }
 
   Future<void> fetchCart() async {

@@ -6,6 +6,9 @@ import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
 import '../core/services/storage_service.dart';
+import '../core/session/session_events.dart';
+import '../core/session/session_expiry_ui.dart';
+import '../core/utils/jwt_expiry.dart';
 import '../models/user_model.dart';
 
 class AuthProvider extends ChangeNotifier {
@@ -23,6 +26,39 @@ class AuthProvider extends ChangeNotifier {
 
   AuthProvider() {
     _loadUserFromStorage();
+    _api.onSessionExpired = handleSessionExpired;
+  }
+
+  DateTime? _lastSessionExpiryAt;
+
+  /// Ends the signed-in session after the token expired (or the server
+  /// answered 401 with it): clear stored credentials, drop the in-memory
+  /// user, reset providers via [SessionEvents], and tell the user with a
+  /// floating snackbar whose "Sign in" action opens the login screen.
+  /// No navigation otherwise, so in-progress checkout form data survives.
+  Future<void> handleSessionExpired() async {
+    final now = DateTime.now();
+    final last = _lastSessionExpiryAt;
+    if (last != null && now.difference(last) < const Duration(seconds: 5)) {
+      return;
+    }
+    _lastSessionExpiryAt = now;
+
+    await StorageService.clearSession();
+    _user = null;
+    _isLoading = false;
+    _errorMessage = null;
+    SessionEvents.instance.notifySessionEnded();
+    notifyListeners();
+    showSessionExpiredSnack();
+  }
+
+  /// Called when the app resumes: if the stored token has passed its exp
+  /// claim, end the session before the user acts on a stale screen.
+  void checkSessionOnResume() {
+    if (JwtExpiry.isExpired(StorageService.getToken()) == true) {
+      handleSessionExpired();
+    }
   }
 
   void _loadUserFromStorage() {
