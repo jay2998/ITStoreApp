@@ -13,8 +13,8 @@
 ///           ITSTORE_PRODUCT_ID (defaults to the first catalog product).
 ///
 /// T1/T4/T6a/T6c need no credentials; T6b needs only ITSTORE_TEST_EMAIL;
-/// T2/T3/T5 need a valid test login. The account cart is restored to its
-/// pre-probe state on exit.
+/// T2/T3/T5/T7/T8 need a valid test login. The account cart is restored to
+/// its pre-probe state on exit.
 library;
 
 import 'dart:convert';
@@ -158,6 +158,23 @@ Future<Call> run(Future<Response> Function() request) async {
 Map<String, String> guest(String uuid) => {'X-Guest-Cart': uuid};
 
 Map<String, String> bearer(String token) => {'Authorization': 'Bearer $token'};
+
+/// Decodes a JWT payload without verification. Returns claim names/values
+/// for local inspection only - callers must never print personal values.
+Map<String, Object?>? decodeJwtPayload(String token) {
+  final parts = token.split('.');
+  if (parts.length != 3) return null;
+  var payload = parts[1];
+  final remainder = payload.length % 4;
+  if (remainder != 0) payload += '=' * (4 - remainder);
+  payload = payload.replaceAll('-', '+').replaceAll('_', '/');
+  try {
+    final decoded = jsonDecode(utf8.decode(base64.decode(payload)));
+    return decoded is Map<String, dynamic> ? decoded : null;
+  } catch (_) {
+    return null;
+  }
+}
 
 dynamic pickProductId(Object? raw, {Set<String> exclude = const {}}) {
   final data = asJson(raw);
@@ -475,6 +492,92 @@ Future<void> main(List<String> args) async {
     results.add(Result('T6c', '-', '-', 'SKIPPED (no catalog product)'));
   }
 
+  // T7 - authenticated order endpoints: status codes for a valid token vs
+  // an invalid one (does the API return 401 for a bad token?).
+  if (token != null) {
+    final listValid = await run(
+      () => dio.get('/orders', options: Options(headers: bearer(token!))),
+    );
+    final listJson = asJson(listValid.body);
+    Object? orderId;
+    final source = listJson is Map
+        ? (listJson['orders'] ?? listJson['data'] ?? listJson['items'])
+        : listJson;
+    if (source is List && source.isNotEmpty && source.first is Map) {
+      orderId = (source.first as Map)['id'];
+    }
+    final detailPath = orderId != null ? '/orders/$orderId' : '/orders/1';
+    final detailValid = await run(
+      () => dio.get(detailPath, options: Options(headers: bearer(token!))),
+    );
+    const bad = 'invalid.token.value';
+    final listBad = await run(
+      () => dio.get('/orders', options: Options(headers: bearer(bad))),
+    );
+    final detailBad = await run(
+      () => dio.get(detailPath, options: Options(headers: bearer(bad))),
+    );
+    final listCode = listBad.status;
+    final detailCode = detailBad.status;
+    final all401 = listCode == 401 && detailCode == 401;
+    results.add(
+      Result(
+        'T7',
+        'GET /orders (list + detail) with valid vs invalid bearer token',
+        'list: valid=${listValid.label}, invalid=${listCode ?? "ERR"}'
+            '${listBad.error != null ? ' (${listBad.error})' : ''}; '
+            'detail ($detailPath): valid=${detailValid.label}, '
+            'invalid=${detailCode ?? "ERR"}'
+            '${detailBad.error != null ? ' (${detailBad.error})' : ''}',
+        all401
+            ? 'INVALID TOKEN -> 401 ON BOTH (401 hook can be used)'
+            : 'INVALID TOKEN -> ${listCode ?? "ERR"}/${detailCode ?? "ERR"} '
+                '(not 401 on both - 401 hook incomplete)',
+      ),
+    );
+  } else {
+    results.add(Result('T7', '-', '-', 'SKIPPED (no valid login)'));
+  }
+
+  // T8 - JWT payload: claim NAMES only, exp/iat presence, lifetime.
+  // The token and any personal claim values are never printed.
+  if (token != null) {
+    final claims = decodeJwtPayload(token);
+    if (claims == null) {
+      results.add(
+        Result(
+          'T8',
+          'JWT payload decode (base64url, no verification)',
+          'payload not decodable',
+          'NO PAYLOAD - CANNOT ASSESS EXP',
+        ),
+      );
+    } else {
+      final names = (claims.keys.toList()..sort()).join(', ');
+      final hasExp = claims['exp'] is num;
+      final hasIat = claims['iat'] is num;
+      var lifetime = 'n/a';
+      if (hasExp && hasIat) {
+        final hours =
+            ((claims['exp'] as num) - (claims['iat'] as num)) / 3600.0;
+        lifetime = '${hours.toStringAsFixed(1)} h';
+      }
+      results.add(
+        Result(
+          'T8',
+          'JWT claims (names only, no values)',
+          'claims: $names; exp present: $hasExp; iat present: $hasIat; '
+              'lifetime: $lifetime',
+          hasExp
+              ? 'EXP PRESENT (client-side expiry usable)'
+              : 'NO EXP CLAIM - NEEDS DECISION',
+        ),
+      );
+    }
+  } else {
+    results.add(Result('T8', '-', '-', 'SKIPPED (no valid login)'));
+  }
+
   // T4 - guest header only, after the authenticated calls.
   if (probeProduct != null) {
     final t4Get = await run(
@@ -551,7 +654,7 @@ Future<void> main(List<String> args) async {
   );
   stdout.writeln('');
 
-  const order = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6a', 'T6b', 'T6c'];
+  const order = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6a', 'T6b', 'T6c', 'T7', 'T8'];
   results.sort((a, b) => order.indexOf(a.id).compareTo(order.indexOf(b.id)));
 
   stdout.writeln('| Test | Check | Observed | Verdict |');
