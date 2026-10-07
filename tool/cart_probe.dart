@@ -12,7 +12,7 @@
 /// Optional: ITSTORE_BASE_URL (defaults to ApiEndpoints.baseUrl),
 ///           ITSTORE_PRODUCT_ID (defaults to the first catalog product).
 ///
-/// T1/T4/T6a need no credentials; T6b needs only ITSTORE_TEST_EMAIL;
+/// T1/T4/T6a/T6c need no credentials; T6b needs only ITSTORE_TEST_EMAIL;
 /// T2/T3/T5 need a valid test login. The account cart is restored to its
 /// pre-probe state on exit.
 library;
@@ -441,6 +441,40 @@ Future<void> main(List<String> args) async {
     results.add(Result('T6b', '-', '-', 'SKIPPED (no ITSTORE_TEST_EMAIL)'));
   }
 
+  // T6c - invalid bearer + guest header (the combination the app really
+  // sends on every request).
+  if (probeProduct != null) {
+    final guestB = const Uuid().v4();
+    await run(
+      () => dio.post(
+        '/cart/items',
+        data: {'product_id': probeProduct, 'quantity': 1},
+        options: Options(headers: guest(guestB)),
+      ),
+    );
+    final t6c = await run(
+      () => dio.get(
+        '/cart',
+        options: Options(headers: {...bearer('invalid.token.value'), ...guest(guestB)}),
+      ),
+    );
+    final t6cQty = CartView.parse(t6c.body).qtyOf(pid!);
+    results.add(
+      Result(
+        'T6c',
+        'GET /cart with an invalid bearer token + X-Guest-Cart',
+        'status ${t6c.label}, guest qty($pid)=$t6cQty, body: ${safeBody(t6c.body)}',
+        t6c.status == 401
+            ? 'REJECTED 401'
+            : t6c.status == 200 && t6cQty >= 1
+                ? 'ACCEPTED 200 (bad token silently ignored, guest cart served)'
+                : 'OTHER ${t6c.status}',
+      ),
+    );
+  } else {
+    results.add(Result('T6c', '-', '-', 'SKIPPED (no catalog product)'));
+  }
+
   // T4 - guest header only, after the authenticated calls.
   if (probeProduct != null) {
     final t4Get = await run(
@@ -517,7 +551,7 @@ Future<void> main(List<String> args) async {
   );
   stdout.writeln('');
 
-  const order = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6a', 'T6b'];
+  const order = ['T1', 'T2', 'T3', 'T4', 'T5', 'T6a', 'T6b', 'T6c'];
   results.sort((a, b) => order.indexOf(a.id).compareTo(order.indexOf(b.id)));
 
   stdout.writeln('| Test | Check | Observed | Verdict |');
