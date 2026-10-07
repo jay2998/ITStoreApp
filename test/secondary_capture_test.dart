@@ -12,6 +12,7 @@ import 'package:e_commerce_app/screens/auth/signup_screen.dart';
 import 'package:e_commerce_app/screens/info/about_screen.dart';
 import 'package:e_commerce_app/screens/info/contact_screen.dart';
 import 'package:e_commerce_app/screens/main_navigation_screen.dart';
+import 'package:e_commerce_app/screens/orders/order_detail_screen.dart';
 import 'package:e_commerce_app/screens/orders/orders_screen.dart';
 import 'package:e_commerce_app/screens/splash/splash_screen.dart';
 
@@ -89,10 +90,10 @@ void main() {
         }
       }
 
-      // "Create Account" sits below the fold on a 390x844 viewport.
+      // "Create account" sits below the fold on a 390x844 viewport.
       await _scrollBy(tester, -400);
       await _settle(tester);
-      await _tapWhenVisible(tester, find.text('Create Account'));
+      await _tapWhenVisible(tester, find.text('Create account'));
       await _settle(tester);
       if (find.byType(SignupScreen).evaluate().isNotEmpty) {
         await shots.capture(tester, '33_signup');
@@ -135,6 +136,46 @@ void main() {
     if (find.byType(OrdersScreen).evaluate().isNotEmpty) {
       await shots.capture(tester, '30_orders_guest_gate');
     }
+    await _popRoute(tester);
+
+    // ---- Order detail: loading skeleton, then error state ----------------
+    // A delayed fixture freezes the shimmer skeleton long enough to grab it;
+    // an unparsable payload leaves the screen on its retryable error state.
+    installApiAdapter(<String, dynamic>{
+      ...AppFixtures.routes(),
+      '/cart': AppFixtures.emptyCartPayload(),
+      '/wishlist': <String, dynamic>{'success': true, 'data': <dynamic>[]},
+      '/orders/1042': () => Future<dynamic>.delayed(
+        const Duration(seconds: 3),
+        AppFixtures.orderDetailPayload,
+      ),
+    });
+
+    await _push(tester, const OrderDetailScreen(orderId: '1042'));
+    await tester.pump(const Duration(milliseconds: 200));
+    expect(find.text('Order'), findsOneWidget);
+    expect(find.text('Something went wrong'), findsNothing);
+    await shots.captureImmediately(tester, '37_order_detail_loading');
+    await tester.pump(const Duration(seconds: 4));
+    await _settle(tester);
+    expect(
+      find.textContaining('Order #'),
+      findsOneWidget,
+      reason: 'the delayed fixture must resolve to the loaded order',
+    );
+    await _popRoute(tester);
+
+    installApiAdapter(<String, dynamic>{
+      ...AppFixtures.routes(),
+      '/cart': AppFixtures.emptyCartPayload(),
+      '/wishlist': <String, dynamic>{'success': true, 'data': <dynamic>[]},
+      '/orders/9999': <String, dynamic>{'data': 'unavailable'},
+    });
+
+    await _push(tester, const OrderDetailScreen(orderId: '9999'));
+    await _settle(tester);
+    expect(find.text('Something went wrong'), findsOneWidget);
+    await shots.capture(tester, '38_order_detail_error');
     await _popRoute(tester);
 
     await ScreenshotApp.disposeTree(tester);

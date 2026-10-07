@@ -92,6 +92,13 @@ void main() {
     await _settle(tester);
     await shots.capture(tester, '10_product_detail_specs');
 
+    // ---- 10b Reviews tab --------------------------------------------------
+    await _tapWhenVisible(tester, find.text('Reviews'));
+    await _settle(tester);
+    expect(find.text('Write a review'), findsOneWidget);
+    expect(find.text('No reviews yet'), findsNothing);
+    await shots.capture(tester, '10b_product_detail_reviews');
+
     await _popRoute(tester);
 
     // ---- 11 Wishlist -----------------------------------------------------

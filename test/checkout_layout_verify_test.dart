@@ -87,7 +87,13 @@ void main() {
     WidgetController.hitTestWarningShouldBeFatal = true;
     SharedPreferences.setMockInitialValues(<String, Object>{});
     await StorageService.init();
-    await installFixtures();
+    // The hosts pump OrderDetailScreen with an `initialOrder`; a matching
+    // detail payload would overwrite it, so the fetch must come back empty.
+    await installFixtures(
+      routeOverrides: <String, dynamic>{
+        '/orders/:id': <String, dynamic>{'data': 'unavailable'},
+      },
+    );
   });
 
   for (final size in kTargets) {

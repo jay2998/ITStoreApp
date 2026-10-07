@@ -41,9 +41,13 @@ class FixtureApiAdapter implements HttpClientAdapter {
     final path = options.path;
     requestedPaths.add('${options.method} $path');
 
-    final body =
+    dynamic body =
         _resolve(path) ??
         <String, dynamic>{'success': true, 'data': <dynamic>[]};
+    // A route may serve a Future or a Future-returning closure so a capture
+    // can freeze a screen while the response is still in flight.
+    if (body is Function) body = body();
+    if (body is Future) body = await body;
     return ResponseBody.fromString(
       jsonEncode(body),
       200,
@@ -60,7 +64,12 @@ class FixtureApiAdapter implements HttpClientAdapter {
     for (final entry in _routes.entries) {
       final key = entry.key;
       if (!key.contains(':')) continue;
-      final pattern = '^${RegExp.escape(key).replaceAll(r'\:', '[^/]+')}\$';
+      // Build the pattern from the raw key: RegExp.escape leaves ':' alone
+      // (it is not a metacharacter), so segments are swapped first and the
+      // literal parts are escaped afterwards.
+      final pattern = '^'
+          '${key.split('/').map((seg) => seg.startsWith(':') ? '[^/]+' : RegExp.escape(seg)).join('/')}'
+          '\$';
       if (RegExp(pattern).hasMatch(withoutQuery)) return entry.value;
     }
     return null;
