@@ -11,6 +11,7 @@ import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../models/product_model.dart';
 import '../../models/review_model.dart';
 import '../../providers/auth_provider.dart';
@@ -49,6 +50,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   static const double _stepperVisual = 40;
   static const double _stepperHit = 48;
   static const double _stackStepperBreakpoint = 360;
+
+  /// Top hairline [_buildStickyBar] paints; it deflates the child layout by
+  /// the same amount, so the reserved scroll space has to include it too.
+  static const double _barBorderWidth = 1.0;
 
   late final PageController _pageController;
   late final TabController _tabController;
@@ -266,6 +271,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     );
   }
 
+  /// Height [_buildStickyBar] lays out to, so the scroll view can reserve
+  /// room for it plus [AppSpacing.base] of breathing space.
+  double _stickyBarHeight(BuildContext context) {
+    final stackStepper =
+        MediaQuery.sizeOf(context).width < _stackStepperBreakpoint;
+    final contentHeight = stackStepper
+        ? _barHeight + AppSpacing.sm + _barHeight
+        : _barHeight;
+    return _barBorderWidth +
+        AppSpacing.sm +
+        contentHeight +
+        AppSpacing.sm +
+        MediaQuery.paddingOf(context).bottom;
+  }
+
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
@@ -273,7 +293,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     return Scaffold(
       backgroundColor: AppColors.background,
       body: SingleChildScrollView(
-        padding: const EdgeInsets.only(bottom: AppSpacing.xl),
+        padding: EdgeInsets.only(
+          bottom: _stickyBarHeight(context) + AppSpacing.base,
+        ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -601,7 +623,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       children: [
         RatingStars(rating: product.rating, size: 16),
         Text(
-          '${product.rating.toStringAsFixed(1)} (${_reviews.length} reviews)',
+          '${product.rating.toStringAsFixed(1)} (${reviewCountLabel(_reviews.length)})',
           style: AppTypography.bodySmall.copyWith(
             color: AppColors.textSecondary,
             fontWeight: FontWeight.w600,
@@ -885,7 +907,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 RatingStars(rating: product.rating, size: 18),
                 const SizedBox(height: 2),
                 Text(
-                  '${_reviews.length} ${_reviews.length == 1 ? 'review' : 'reviews'}',
+                  reviewCountLabel(_reviews.length),
                   style: AppTypography.bodySmall,
                 ),
               ],
@@ -976,7 +998,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                '${review.createdAt.day}/${review.createdAt.month}/${review.createdAt.year}',
+                DateFormatter.display.format(review.createdAt),
                 style: AppTypography.bodySmall.copyWith(fontSize: 11),
               ),
             ],

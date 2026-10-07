@@ -1,11 +1,11 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/order_provider.dart';
@@ -233,12 +233,9 @@ class _OrderCard extends StatelessWidget {
 
   const _OrderCard({required this.order});
 
-  /// Built once: every card on screen shares the same pattern.
-  static final DateFormat _dateFormat = DateFormat('MMMM d, yyyy');
-
   @override
   Widget build(BuildContext context) {
-    final formattedDate = _dateFormat.format(order.date);
+    final formattedDate = DateFormatter.display.format(order.date);
     final items = order.items;
     final extra = items.length > 3 ? items.length - 3 : 0;
 

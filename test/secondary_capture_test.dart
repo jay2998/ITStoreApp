@@ -153,7 +153,7 @@ void main() {
 
     await _push(tester, const OrderDetailScreen(orderId: '1042'));
     await tester.pump(const Duration(milliseconds: 200));
-    expect(find.text('Order'), findsOneWidget);
+    expect(find.text('Order #1042'), findsOneWidget);
     expect(find.text('Something went wrong'), findsNothing);
     await shots.captureImmediately(tester, '37_order_detail_loading');
     await tester.pump(const Duration(seconds: 4));

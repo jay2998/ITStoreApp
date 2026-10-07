@@ -189,6 +189,64 @@ void main() {
     await ScreenshotApp.disposeTree(tester);
   });
 
+  testWidgets('reviews tab keeps the sticky bar clear at max scroll', (
+    tester,
+  ) async {
+    await _pump(tester, const Size(360, 640));
+
+    await tester.tap(find.text('Reviews'));
+    await _settle(tester);
+    expect(find.text('Write a review'), findsOneWidget);
+
+    // Measured, not recomputed: the scroll view must reserve exactly the bar
+    // it sits above plus 16dp of breathing space.
+    final scaffold = tester.widget<Scaffold>(
+      find.descendant(
+        of: find.byType(ProductDetailScreen),
+        matching: find.byType(Scaffold),
+      ),
+    );
+    final barRect = _rect(tester, find.byWidget(scaffold.bottomNavigationBar!));
+
+    final svFinder = find.descendant(
+      of: find.byType(ProductDetailScreen),
+      matching: find.byType(SingleChildScrollView),
+    );
+    final sv = tester.widget<SingleChildScrollView>(svFinder);
+    expect(
+      (sv.padding! as EdgeInsets).bottom,
+      closeTo(barRect.height + 16, 0.5),
+      reason: 'scroll padding must be sticky bar height + 16dp',
+    );
+
+    // Scroll to the very end and check the last review card still clears
+    // the bar by at least 16dp.
+    final position = tester
+        .state<ScrollableState>(
+          find.descendant(of: svFinder, matching: find.byType(Scrollable)),
+        )
+        .position;
+    expect(position.maxScrollExtent, greaterThan(0), reason: 'must scroll');
+    position.jumpTo(position.maxScrollExtent);
+    await _settle(tester);
+    expect(position.pixels, position.maxScrollExtent);
+
+    final lastCard = find
+        .ancestor(
+          of: find.text('Exactly as described, arrived a day early.'),
+          matching: find.byType(Container),
+        )
+        .first;
+    expect(
+      _rect(tester, lastCard).bottom,
+      lessThanOrEqualTo(barRect.top - 16),
+      reason: 'last review card must sit 16dp above the sticky bar',
+    );
+
+    expect(tester.takeException(), isNull);
+    await ScreenshotApp.disposeTree(tester);
+  });
+
   testWidgets('VIEW BAG pops the page and switches to the Bag tab', (
     tester,
   ) async {

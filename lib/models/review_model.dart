@@ -1,3 +1,6 @@
+String reviewCountLabel(int count) =>
+    '$count ${count == 1 ? 'review' : 'reviews'}';
+
 class ReviewModel {
   final dynamic id;
   final dynamic productId;

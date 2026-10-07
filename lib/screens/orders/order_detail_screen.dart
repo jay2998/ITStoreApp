@@ -1,13 +1,13 @@
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/utils/date_formatter.dart';
 import '../../models/order_model.dart';
 import '../../providers/order_provider.dart';
 import '../../theme/app_spacing.dart';
@@ -17,7 +17,15 @@ import '../../widgets/common/shimmer_loading.dart';
 import '../../widgets/common/skeleton_box.dart';
 
 /// Shimmer stand-in for the order detail layout while it loads.
+/// Mirrors the real order-detail stack (date line, tracker, courier card,
+/// items card) so the shimmer silhouette matches the content it replaces.
 class _OrderDetailSkeleton extends StatelessWidget {
+  static final BoxDecoration _cardDecoration = BoxDecoration(
+    color: AppColors.surface,
+    borderRadius: BorderRadius.circular(18),
+    border: Border.all(color: AppColors.border),
+  );
+
   @override
   Widget build(BuildContext context) {
     return ShimmerLoading(
@@ -25,36 +33,153 @@ class _OrderDetailSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const SkeletonBox(height: 12, width: 140, borderRadius: 6),
-          const SizedBox(height: 20),
-          _block(height: 132),
-          const SizedBox(height: 16),
-          _block(height: 120),
-          const SizedBox(height: 16),
-          _block(height: 190),
-          const SizedBox(height: 16),
-          _block(height: 160),
+          const SizedBox(height: AppSpacing.base),
+          _trackerCard(),
+          const SizedBox(height: AppSpacing.lg),
+          _courierCard(),
+          const SizedBox(height: AppSpacing.lg),
+          _itemsCard(),
         ],
       ),
     );
   }
 
-  Widget _block({required double height}) => Container(
-    height: height,
-    width: double.infinity,
-    decoration: BoxDecoration(
-      color: Colors.white,
-      borderRadius: BorderRadius.circular(18),
-      border: Border.all(color: AppColors.border),
+  Widget _trackerCard() => Container(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpacing.md,
+      AppSpacing.base,
+      AppSpacing.md,
+      AppSpacing.md,
     ),
+    decoration: _cardDecoration,
+    child: Column(
+      children: [
+        Row(
+          children: [
+            for (var i = 0; i < 4; i++)
+              Expanded(child: _trackerSegment(i)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.md),
+        const Row(
+          children: [
+            SkeletonBox(width: 16, height: 16, borderRadius: 8),
+            SizedBox(width: AppSpacing.sm),
+            Expanded(child: SkeletonBox(height: 12, borderRadius: 6)),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  Widget _trackerSegment(int index) {
+    const labelWidths = <double>[64, 52, 40, 48];
+
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Row(
+          children: [
+            if (index > 0)
+              const Expanded(child: SkeletonBox(height: 2, borderRadius: 1)),
+            const SkeletonBox(width: 34, height: 34, borderRadius: 17),
+            if (index < 3)
+              const Expanded(child: SkeletonBox(height: 2, borderRadius: 1)),
+          ],
+        ),
+        const SizedBox(height: 6),
+        SkeletonBox(height: 10, width: labelWidths[index], borderRadius: 5),
+      ],
+    );
+  }
+
+  Widget _courierCard() => Container(
     padding: const EdgeInsets.all(AppSpacing.base),
-    child: const Column(
+    decoration: _cardDecoration,
+    child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        SkeletonBox(height: 14, width: 130, borderRadius: 6),
-        SizedBox(height: 14),
-        SkeletonBox(height: 12, borderRadius: 6),
-        SizedBox(height: 8),
-        SkeletonBox(height: 12, borderRadius: 6),
+        const Row(
+          children: [
+            SkeletonBox(width: 36, height: 36, borderRadius: 10),
+            SizedBox(width: AppSpacing.sm),
+            Expanded(child: SkeletonBox(height: 14, borderRadius: 6)),
+          ],
+        ),
+        const SizedBox(height: AppSpacing.base),
+        Container(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.sm,
+            AppSpacing.xs,
+            AppSpacing.sm,
+          ),
+          decoration: BoxDecoration(
+            color: AppColors.background,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: const Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SkeletonBox(height: 10, width: 90, borderRadius: 5),
+                    SizedBox(height: 6),
+                    SkeletonBox(height: 12, width: 130, borderRadius: 6),
+                  ],
+                ),
+              ),
+              SizedBox(width: 48),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpacing.md),
+        const SkeletonBox(height: 48, width: double.infinity, borderRadius: 14),
+      ],
+    ),
+  );
+
+  Widget _itemsCard() => Container(
+    padding: const EdgeInsets.all(AppSpacing.base),
+    decoration: _cardDecoration,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const SkeletonBox(height: 14, width: 130, borderRadius: 6),
+        const SizedBox(height: AppSpacing.md),
+        _itemRow(0),
+        _itemRow(1),
+      ],
+    ),
+  );
+
+  Widget _itemRow(int index) => Padding(
+    padding: const EdgeInsets.only(bottom: AppSpacing.md),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const SkeletonBox(width: 56, height: 56, borderRadius: 12),
+        const SizedBox(width: AppSpacing.md),
+        const Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SkeletonBox(height: 12, width: double.infinity, borderRadius: 6),
+              SizedBox(height: 8),
+              SkeletonBox(height: 10, width: 90, borderRadius: 5),
+            ],
+          ),
+        ),
+        const SizedBox(width: AppSpacing.sm),
+        SkeletonBox(
+          height: 12,
+          width: index.isEven ? 56 : 48,
+          borderRadius: 6,
+        ),
       ],
     ),
   );
@@ -137,10 +262,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final appBarTitle =
+        widget.orderId == null ? 'Order' : 'Order #${widget.orderId}';
+
     if (_isLoading) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: _buildAppBar('Order'),
+        appBar: _buildAppBar(appBarTitle),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(AppSpacing.base),
           child: _OrderDetailSkeleton(),
@@ -152,7 +280,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (order == null) {
       return Scaffold(
         backgroundColor: AppColors.background,
-        appBar: _buildAppBar('Order'),
+        appBar: _buildAppBar(appBarTitle),
         body: ErrorState(
           message: 'We could not load this order. Please try again.',
           onRetry: _fetchDetails,
@@ -162,7 +290,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     final isCancelled = order.status.toLowerCase() == 'cancelled';
     final currentStage = _getCurrentStageIndex(order.status);
-    final formattedDate = DateFormat('MMMM d, yyyy').format(order.date);
+    final formattedDate = DateFormatter.display.format(order.date);
 
     return Scaffold(
       backgroundColor: AppColors.background,
