@@ -1,4 +1,5 @@
 import '../core/constants/app_assets.dart';
+import '../core/utils/image_url.dart';
 
 class CartItemModel {
   final dynamic id;
@@ -21,14 +22,10 @@ class CartItemModel {
     this.maxStock = 10,
   });
 
-  String get resolvedImage {
-    if (image != null && image!.isNotEmpty) {
-      if (image!.startsWith('http')) return image!;
-      final clean = image!.startsWith('/') ? image! : '/$image';
-      return 'https://api.itstore.alrehmaneyehospital.com$clean';
-    }
-    return AppAssets.fallbackProductImage;
-  }
+  String get resolvedImage => resolveImageUrl(
+    image,
+    fallback: AppAssets.fallbackProductImage,
+  );
 
   double get itemTotal => price * quantity;
 

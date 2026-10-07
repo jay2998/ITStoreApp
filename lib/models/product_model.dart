@@ -1,4 +1,5 @@
 import '../core/constants/app_assets.dart';
+import '../core/utils/image_url.dart';
 
 class ProductModel {
   final dynamic id;
@@ -52,13 +53,10 @@ class ProductModel {
 
   String get mainImage {
     if (image != null && image!.isNotEmpty) {
-      if (image!.startsWith('http')) return image!;
-      return 'https://api.itstore.alrehmaneyehospital.com${image!.startsWith('/') ? '' : '/'}$image';
+      return resolveImageUrl(image);
     }
     if (images.isNotEmpty) {
-      final first = images.first;
-      if (first.startsWith('http')) return first;
-      return 'https://api.itstore.alrehmaneyehospital.com${first.startsWith('/') ? '' : '/'}$first';
+      return resolveImageUrl(images.first);
     }
     return AppAssets.fallbackProductImage;
   }
@@ -67,9 +65,7 @@ class ProductModel {
     final list = <String>[];
     if (image != null && image!.isNotEmpty) list.add(mainImage);
     for (final img in images) {
-      final resolved = img.startsWith('http')
-          ? img
-          : 'https://api.itstore.alrehmaneyehospital.com${img.startsWith('/') ? '' : '/'}$img';
+      final resolved = resolveImageUrl(img);
       if (!list.contains(resolved)) {
         list.add(resolved);
       }

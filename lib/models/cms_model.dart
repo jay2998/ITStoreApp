@@ -1,18 +1,11 @@
 import '../core/constants/app_assets.dart';
+import '../core/utils/image_url.dart';
 
 /// Helper to resolve CMS image URLs consistently across the app.
 String resolveCmsImage(
   String? url, {
   String fallback = AppAssets.fallbackHeroImage,
-}) {
-  if (url == null || url.trim().isEmpty) return fallback;
-  final trimmed = url.trim();
-  if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
-    return trimmed;
-  }
-  final cleanPath = trimmed.startsWith('/') ? trimmed : '/$trimmed';
-  return 'https://api.itstore.alrehmaneyehospital.com$cleanPath';
-}
+}) => resolveImageUrl(url, fallback: fallback);
 
 /// Generic CMS Section representation
 class CmsSectionModel {
