@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:shared_preferences/shared_preferences.dart';
@@ -5,16 +6,61 @@ import 'package:uuid/uuid.dart';
 
 import 'secure_session_store.dart';
 
+/// A pending guest-cart merge: the guest cart that belonged to
+/// [oldGuestUuid] still needs to be added to user [userId]'s account.
+///
+/// [remaining] maps productId -> quantity and is persisted after
+/// every successful add so a retry never adds an item twice. Only
+/// non-sensitive data is stored: no tokens, no personal data.
+class PendingGuestMerge {
+  final dynamic userId;
+  final String oldGuestUuid;
+  final Map<String, int> remaining;
+
+  PendingGuestMerge({
+    required this.userId,
+    required this.oldGuestUuid,
+    required this.remaining,
+  });
+
+  bool get isEmpty => remaining.isEmpty;
+
+  Map<String, dynamic> toJson() => {
+        'userId': userId,
+        'oldGuestUuid': oldGuestUuid,
+        'remaining': remaining,
+      };
+
+  factory PendingGuestMerge.fromJson(Map<String, dynamic> json) {
+    final remainingRaw = json['remaining'];
+    final remaining = <String, int>{};
+    if (remainingRaw is Map) {
+      remainingRaw.forEach((key, value) {
+        final qty = int.tryParse(value?.toString() ?? '') ?? 0;
+        if (key != null && qty > 0) {
+          remaining[key.toString()] = qty;
+        }
+      });
+    }
+    return PendingGuestMerge(
+      userId: json['userId'],
+      oldGuestUuid: json['oldGuestUuid']?.toString() ?? '',
+      remaining: remaining,
+    );
+  }
+}
+
 /// Local session storage.
 ///
 /// The JWT token and user profile live in encrypted [SecureSessionStore]
-/// entries; only the non-sensitive guest-cart UUID stays in plain
-/// SharedPreferences. The plaintext copies written by older builds are moved
-/// over once by [_migrateLegacySession].
+/// entries; only the non-sensitive guest-cart UUID and pending-merge
+/// record stay in plain SharedPreferences. The plaintext copies written
+/// by older builds are moved over once by [_migrateLegacySession].
 class StorageService {
   static const String _keyToken = 'zeescents_token';
   static const String _keyGuestCart = 'zeescents_guest_cart';
   static const String _keyUser = 'zeescents_user';
+  static const String _keyPendingMerge = 'zeescents_pending_guest_merge';
 
   static SharedPreferences? _prefs;
   static SecureStore _secure = const SecureSessionStore();
@@ -58,12 +104,43 @@ class StorageService {
     return token;
   }
 
+  /// Replaces the stored guest-cart UUID with a fresh one and returns it.
+  /// Used after a merge so the next guest starts with an empty cart.
+  static String rotateGuestCartToken() {
+    final fresh = const Uuid().v4();
+    _prefs?.setString(_keyGuestCart, fresh);
+    return fresh;
+  }
+
   static Future<void> saveUserJson(String jsonStr) async {
     _userJson =
         await _writeConfirmed(_keyUser, jsonStr) == jsonStr ? jsonStr : null;
   }
 
   static String? getUserJson() => _userJson;
+
+  static Future<void> savePendingGuestMerge(PendingGuestMerge merge) async {
+    await _prefs?.setString(
+      _keyPendingMerge,
+      jsonEncode(merge.toJson()),
+    );
+  }
+
+  static PendingGuestMerge? getPendingGuestMerge() {
+    final raw = _prefs?.getString(_keyPendingMerge);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) {
+        return PendingGuestMerge.fromJson(decoded);
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> clearPendingGuestMerge() async {
+    await _prefs?.remove(_keyPendingMerge);
+  }
 
   static Future<void> clearSession() async {
     _token = null;

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
@@ -6,6 +7,7 @@ import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
 import '../core/services/storage_service.dart';
+import '../core/session/auth_cart_coordinator.dart';
 import '../core/session/session_events.dart';
 import '../core/session/session_expiry_ui.dart';
 import '../core/utils/jwt_expiry.dart';
@@ -17,6 +19,11 @@ class AuthProvider extends ChangeNotifier {
   UserModel? _user;
   bool _isLoading = false;
   String? _errorMessage;
+
+  /// Optional coordinator that merges the pre-login guest cart into
+  /// the signed-in user's account. Injected by the app shell so this
+  /// provider never depends on CartProvider/ProductProvider directly.
+  AuthCartCoordinator? cartCoordinator;
 
   UserModel? get user => _user;
   bool get isAuthenticated =>
@@ -106,6 +113,7 @@ class AuthProvider extends ChangeNotifier {
 
         _isLoading = false;
         notifyListeners();
+        _startGuestCartMerge();
         return true;
       } else {
         _errorMessage =
@@ -207,6 +215,7 @@ class AuthProvider extends ChangeNotifier {
 
         _isLoading = false;
         notifyListeners();
+        _startGuestCartMerge();
         return true;
       } else {
         _errorMessage =
@@ -291,6 +300,7 @@ class AuthProvider extends ChangeNotifier {
 
         _isLoading = false;
         notifyListeners();
+        _startGuestCartMerge();
         return true;
       }
       _isLoading = false;
@@ -307,8 +317,8 @@ class AuthProvider extends ChangeNotifier {
   }
 
   // 6. Fetch / Refresh Profile
-  Future<void> fetchProfile() async {
-    if (StorageService.getToken() == null) return;
+  Future<bool> fetchProfile() async {
+    if (StorageService.getToken() == null) return false;
     try {
       final response = await _api.get(ApiEndpoints.profile);
       dynamic data = response.data;
@@ -324,14 +334,51 @@ class AuthProvider extends ChangeNotifier {
         _user = UserModel.fromJson(userData);
         await StorageService.saveUserJson(_user!.toJsonString());
         notifyListeners();
+        return true;
       }
-    } catch (_) {}
+      return false;
+    } catch (_) {
+      return false;
+    }
   }
 
   // 7. Logout
   Future<void> logout() async {
+    final loggingOutUserId = _user?.id;
     _user = null;
     await StorageService.clearSession();
+    // Rotate the guest UUID so the next guest starts empty
+    // and never sees the previous user's items.
+    StorageService.rotateGuestCartToken();
+    // Clear the cart state in memory (and refetch the now
+    // empty guest cart) via the session-ended signal.
+    SessionEvents.instance.notifySessionEnded();
+    // Keep pending merge records for the same user only;
+    // delete any record tagged to a different user.
+    final pending = StorageService.getPendingGuestMerge();
+    if (pending != null && pending.userId != loggingOutUserId) {
+      await StorageService.clearPendingGuestMerge();
+    }
     notifyListeners();
+  }
+
+  /// Captures the current guest UUID, then fires the guest-cart
+  /// merge for the freshly signed-in user. Never blocks the
+  /// caller: the merge runs in the background and surfaces its
+  /// own snackbar when it finishes.
+  void _startGuestCartMerge() {
+    final coordinator = cartCoordinator;
+    final user = _user;
+    if (coordinator == null || user == null) return;
+
+    // Capture the guest UUID before the coordinator rotates it.
+    final oldUuid = StorageService.getOrCreateGuestCartToken();
+    // Skip when the guest cart is empty (nothing to merge).
+    if (oldUuid.isEmpty) return;
+
+    // Fire-and-forget: never block navigation or the auth flow.
+    unawaited(
+      coordinator.mergeForUser(userId: user.id, oldGuestUuid: oldUuid),
+    );
   }
 }
