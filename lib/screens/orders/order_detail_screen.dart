@@ -243,7 +243,31 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final fetched = await provider.fetchOrderDetail(widget.orderId);
     if (mounted) {
       setState(() {
-        if (fetched != null) _order = fetched;
+        if (fetched != null) {
+          // If the server omitted the total, fall back to the client value
+          // carried by initialOrder (the value the client calculated at
+          // checkout time).
+          final fallback = widget.initialOrder;
+          _order = (fetched.total == 0.0 &&
+                  (fallback?.total ?? 0.0) > 0.0)
+              ? OrderModel(
+                  id: fetched.id,
+                  date: fetched.date,
+                  status: fetched.status,
+                  total: fallback!.total,
+                  subtotal: fetched.subtotal,
+                  shippingFee: fetched.shippingFee,
+                  discount: fetched.discount,
+                  paymentMethod: fetched.paymentMethod,
+                  address: fetched.address ?? fallback.address,
+                  items: fetched.items.isEmpty ? fallback.items : fetched.items,
+                  shipment: fetched.shipment,
+                  confirmedAt: fetched.confirmedAt,
+                  shippedAt: fetched.shippedAt,
+                  deliveredAt: fetched.deliveredAt,
+                )
+              : fetched;
+        }
         _isLoading = false;
       });
     }

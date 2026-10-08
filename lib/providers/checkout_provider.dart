@@ -10,7 +10,7 @@ import '../models/order_model.dart';
 import 'cart_provider.dart';
 
 class CheckoutProvider extends ChangeNotifier {
-  final ApiClient _api = ApiClient();
+  final ApiClient _api;
 
   bool _isLoading = false;
   String? _errorMessage;
@@ -50,7 +50,7 @@ class CheckoutProvider extends ChangeNotifier {
   String get mobileNumber => _mobileNumber;
   String get cnicLast6 => _cnicLast6;
 
-  CheckoutProvider() {
+  CheckoutProvider({ApiClient? api}) : _api = api ?? ApiClient() {
     _initIdempotencyKey();
     checkPaymentAccounts();
   }
@@ -164,13 +164,36 @@ class CheckoutProvider extends ChangeNotifier {
       final rawOrder = data['data'] ?? data['order'] ?? data;
       final order = OrderModel.fromJson(rawOrder as Map<String, dynamic>);
 
+      // If the server didn't include a total, fall back to the client-calculated
+      // grand total (captured before the bag is cleared).
+      final clientTotal = cartProvider.grandTotal;
+      final OrderModel finalOrder = (rawOrder['total'] == null &&
+              order.total == 0.0)
+          ? OrderModel(
+              id: order.id,
+              date: order.date,
+              status: order.status,
+              total: clientTotal,
+              subtotal: order.subtotal,
+              shippingFee: order.shippingFee,
+              discount: order.discount,
+              paymentMethod: order.paymentMethod,
+              address: order.address,
+              items: order.items,
+              shipment: order.shipment,
+              confirmedAt: order.confirmedAt,
+              shippedAt: order.shippedAt,
+              deliveredAt: order.deliveredAt,
+            )
+          : order;
+
       // Clear local bag and generate a fresh key after successful order placement
       cartProvider.clearCartLocal();
       _initIdempotencyKey();
 
       _isLoading = false;
       notifyListeners();
-      return order;
+      return finalOrder;
     } catch (e) {
       _errorMessage = ApiErrorHandler.extractMessage(
         e,
