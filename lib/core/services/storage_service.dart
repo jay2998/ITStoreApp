@@ -9,36 +9,75 @@ import 'secure_session_store.dart';
 /// A pending guest-cart merge: the guest cart that belonged to
 /// [oldGuestUuid] still needs to be added to user [userId]'s account.
 ///
-/// [remaining] maps productId -> quantity and is persisted after
-/// every successful add so a retry never adds an item twice. Only
-/// non-sensitive data is stored: no tokens, no personal data.
+/// [remaining] maps productId -> quantity. It is `null` until the
+/// old guest cart has been read (crash-safe: the record is saved
+/// BEFORE the guest UUID is rotated, with `remaining == null`
+/// meaning "not read yet"). After each successful add the item is
+/// removed from [remaining] and persisted, so a retry never adds
+/// an item twice. [attempts] counts transient failures per item
+/// (see [itemAttempts]); after 3 transient failures the item is
+/// dropped. Only non-sensitive data is stored: no tokens, no
+/// personal data, no guest UUIDs in logs.
 class PendingGuestMerge {
   final dynamic userId;
   final String oldGuestUuid;
-  final Map<String, int> remaining;
+
+  /// `null` means the old guest cart has not been read yet.
+  final Map<String, int>? remaining;
+
+  /// Per-product transient-failure counters.
+  final Map<String, int> itemAttempts;
 
   PendingGuestMerge({
     required this.userId,
     required this.oldGuestUuid,
     required this.remaining,
+    this.itemAttempts = const {},
   });
 
-  bool get isEmpty => remaining.isEmpty;
+  bool get isRead => remaining != null;
+  bool get isEmpty => remaining == null || remaining!.isEmpty;
+
+  PendingGuestMerge copyWith({
+    dynamic userId,
+    String? oldGuestUuid,
+    Map<String, int>? Function()? remaining,
+    Map<String, int>? itemAttempts,
+  }) {
+    return PendingGuestMerge(
+      userId: userId ?? this.userId,
+      oldGuestUuid: oldGuestUuid ?? this.oldGuestUuid,
+      remaining: remaining != null ? remaining() : this.remaining,
+      itemAttempts: itemAttempts ?? this.itemAttempts,
+    );
+  }
 
   Map<String, dynamic> toJson() => {
         'userId': userId,
         'oldGuestUuid': oldGuestUuid,
         'remaining': remaining,
+        'itemAttempts': itemAttempts,
       };
 
   factory PendingGuestMerge.fromJson(Map<String, dynamic> json) {
     final remainingRaw = json['remaining'];
-    final remaining = <String, int>{};
+    Map<String, int>? remaining;
     if (remainingRaw is Map) {
+      remaining = <String, int>{};
       remainingRaw.forEach((key, value) {
         final qty = int.tryParse(value?.toString() ?? '') ?? 0;
         if (key != null && qty > 0) {
-          remaining[key.toString()] = qty;
+          remaining![key.toString()] = qty;
+        }
+      });
+    }
+    final attemptsRaw = json['itemAttempts'];
+    final itemAttempts = <String, int>{};
+    if (attemptsRaw is Map) {
+      attemptsRaw.forEach((key, value) {
+        final n = int.tryParse(value?.toString() ?? '') ?? 0;
+        if (key != null && n > 0) {
+          itemAttempts[key.toString()] = n;
         }
       });
     }
@@ -46,6 +85,7 @@ class PendingGuestMerge {
       userId: json['userId'],
       oldGuestUuid: json['oldGuestUuid']?.toString() ?? '',
       remaining: remaining,
+      itemAttempts: itemAttempts,
     );
   }
 }

@@ -127,6 +127,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final checkout = Provider.of<CheckoutProvider>(context);
     final cart = Provider.of<CartProvider>(context);
+    // While a guest-cart merge is running, the Continue /
+    // Place order buttons are disabled until it finishes.
+    final auth = Provider.of<AuthProvider>(context);
+    final mergeRunning = auth.cartCoordinator?.isRunning ?? false;
+    final primaryDisabled = checkout.isLoading || mergeRunning;
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -202,7 +207,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
           ),
-          _buildBottomBar(checkout, cart),
+           _buildBottomBar(checkout, cart, primaryDisabled),
         ],
       ),
     );
@@ -1043,7 +1048,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   // ─── Bottom bar ────────────────────────────────────────────────────────
 
-  Widget _buildBottomBar(CheckoutProvider checkout, CartProvider cart) {
+  Widget _buildBottomBar(
+    CheckoutProvider checkout,
+    CartProvider cart,
+    bool primaryDisabled,
+  ) {
     final String primaryLabel;
     switch (_step) {
       case 0:
@@ -1074,7 +1083,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               width: 104,
               height: 52,
               child: OutlinedButton(
-                onPressed: checkout.isLoading
+                onPressed: primaryDisabled
                     ? null
                     : () => _selectStep(_step - 1),
                 style: OutlinedButton.styleFrom(
@@ -1098,16 +1107,20 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ],
           Expanded(
             child: CustomButton(
-              text: primaryLabel,
+              text: primaryDisabled
+                  ? 'Updating bag…'
+                  : primaryLabel,
               height: 52,
-              isLoading: checkout.isLoading,
-              onPressed: () {
-                if (_step == 2) {
-                  _submitOrder();
-                } else {
-                  _selectStep(_step + 1);
-                }
-              },
+              isLoading: primaryDisabled,
+              onPressed: primaryDisabled
+                  ? null
+                  : () {
+                      if (_step == 2) {
+                        _submitOrder();
+                      } else {
+                        _selectStep(_step + 1);
+                      }
+                    },
             ),
           ),
         ],

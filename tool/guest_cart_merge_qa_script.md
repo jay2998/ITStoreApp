@@ -61,6 +61,34 @@ Prerequisites:
 3. Expected: the previous user's pending record is deleted,
    not merged into the new account.
 
+## Scenario F — server error (5xx) during merge: kept for retry
+
+1. Add **1 item** to the bag as a guest.
+2. Sign in with the QA account.
+3. **During the merge**, simulate a server-side error (500) on the
+   add-to-cart endpoint so the add fails.
+4. Expected: a snackbar reads
+   "Some items could not be added. They are saved so you can try again."
+   with a **Retry** action.
+5. The item is **kept** in the pending record (not dropped), because 5xx
+   is a transient failure.
+6. Restore connectivity and tap **Retry**.
+7. Expected: the item is added this time, the pending record is cleared,
+   and a success snackbar appears (e.g.
+   "We added 1 item from your bag to your account.").
+
+## Scenario G — product sells out during merge: dropped as unavailable
+
+1. Add **2 items** to the bag as a guest (items A and B).
+2. Before signing in, reduce item B's stock to 0 on the backend (or have
+   another user buy the last unit so item B becomes out of stock).
+3. Sign in with the QA account.
+4. Expected: item A is added; item B is dropped with no retry.
+5. A success snackbar appears (e.g.
+   "We added 1 item from your bag to your account. 1 item is no longer
+   available.").
+6. Open the bag: only item A is present.
+
 ## Notes for QA
 
 - The merge read (`GET /cart` for the old guest UUID) is

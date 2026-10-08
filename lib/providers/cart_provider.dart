@@ -91,7 +91,8 @@ class CartProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> addToCart(dynamic productId, {int quantity = 1}) async {
+  Future<bool> addToCart(dynamic productId,
+      {int quantity = 1, bool skipRefetch = false}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -104,12 +105,25 @@ class CartProvider extends ChangeNotifier {
       if (response.data['success'] == true ||
           response.statusCode == 200 ||
           response.statusCode == 201) {
+        if (skipRefetch) {
+          // Coordinator path: the caller does one fetchCart at the
+          // end instead of after every add.
+          _isLoading = false;
+          notifyListeners();
+          return true;
+        }
         await fetchCart();
         return true;
       }
       _isLoading = false;
       notifyListeners();
       return false;
+    } on DioException catch (_) {
+      _isLoading = false;
+      notifyListeners();
+      // Re-throw DioExceptions so the coordinator can classify
+      // transient (network/timeout/5xx) vs permanent (4xx).
+      rethrow;
     } catch (e) {
       _errorMessage = 'Could not add product to bag.';
       _isLoading = false;

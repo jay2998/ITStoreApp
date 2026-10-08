@@ -365,7 +365,9 @@ class AuthProvider extends ChangeNotifier {
   /// Captures the current guest UUID, then fires the guest-cart
   /// merge for the freshly signed-in user. Never blocks the
   /// caller: the merge runs in the background and surfaces its
-  /// own snackbar when it finishes.
+  /// own snackbar when it finishes. The fire-and-forget future
+  /// catches every error internally and never logs tokens or
+  /// guest UUIDs.
   void _startGuestCartMerge() {
     final coordinator = cartCoordinator;
     final user = _user;
@@ -377,8 +379,13 @@ class AuthProvider extends ChangeNotifier {
     if (oldUuid.isEmpty) return;
 
     // Fire-and-forget: never block navigation or the auth flow.
+    // The coordinator catches every error inside the merge; this
+    // outer catch is a final guard so the unawaited future can
+    // never throw an unhandled error.
     unawaited(
-      coordinator.mergeForUser(userId: user.id, oldGuestUuid: oldUuid),
+      coordinator
+          .mergeForUser(userId: user.id, oldGuestUuid: oldUuid)
+          .catchError((_) => null),
     );
   }
 }
