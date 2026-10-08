@@ -6,6 +6,7 @@ import 'package:uuid/uuid.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
+import '../core/services/storage_service.dart';
 import '../models/order_model.dart';
 import 'cart_provider.dart';
 
@@ -18,11 +19,9 @@ class CheckoutProvider extends ChangeNotifier {
   String _paymentMethod = 'cod'; // 'cod' or 'jazzcash'
   bool _jazzCashOnline = false;
 
-  // Wallet details for JazzCash
   String _mobileNumber = '';
   String _cnicLast6 = '';
 
-  // Form Fields
   String _fullName = '';
   String _phone = '';
   String _email = '';
@@ -31,14 +30,21 @@ class CheckoutProvider extends ChangeNotifier {
   String _postalCode = '';
   String _country = 'Pakistan';
 
-  // Current session idempotency key and payload hash tracking
-  late String _idempotencyKey;
-  int? _lastPayloadHash;
+  /// Current idempotency key sent with the checkout request.
+  /// It is computed in [placeOrder] based on a payload fingerprint
+  /// and persisted across app restarts for retry-safety.
+  String _idempotencyKey = const Uuid().v4();
+
+  /// True when the last [placeOrder] attempt failed with a transient
+  /// error (timeout, network, 5xx) so the UI can show a retry-friendly
+  /// message.
+  bool _orderTimeoutError = false;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   String get paymentMethod => _paymentMethod;
   bool get jazzCashOnline => _jazzCashOnline;
+  bool get orderTimeoutError => _orderTimeoutError;
 
   String get fullName => _fullName;
   String get phone => _phone;
@@ -51,22 +57,48 @@ class CheckoutProvider extends ChangeNotifier {
   String get cnicLast6 => _cnicLast6;
 
   CheckoutProvider({ApiClient? api}) : _api = api ?? ApiClient() {
-    _initIdempotencyKey();
+    _loadIdempotencyFromStorage();
     checkPaymentAccounts();
   }
 
-  void _initIdempotencyKey() {
-    _idempotencyKey = const Uuid().v4();
-    _lastPayloadHash = null;
+  static const int _keyTtlHours = 24;
+
+  /// Loads any persisted idempotency key that is still fresh (< 24 h).
+  /// Expired records are cleared so the next [placeOrder] starts clean.
+  Future<void> _loadIdempotencyFromStorage() async {
+    final record = StorageService.getCheckoutIdempotency();
+    if (record == null) return;
+    final ts = record['ts'] as int? ?? 0;
+    if (DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ts)).inHours >=
+        _keyTtlHours) {
+      await StorageService.clearCheckoutIdempotency();
+      return;
+    }
+    _idempotencyKey = record['key'] as String;
   }
 
-  void resetIdempotencyKey() {
-    _initIdempotencyKey();
+  Future<void> _persistIdempotency(String key, String fingerprint) {
+    return StorageService.saveCheckoutIdempotency(<String, dynamic>{
+      'key': key,
+      'fingerprint': fingerprint,
+      'ts': DateTime.now().millisecondsSinceEpoch,
+      'outcome': 'pending',
+    });
+  }
+
+  String _buildFingerprint(Map<String, dynamic> payload) {
+    final data = <String, dynamic>{
+      'items': payload['items'],
+      'shipping_address': payload['shipping_address'],
+      'payment_method': payload['payment_method'],
+      'email': payload['email'],
+      'promo_code': payload['promo_code'],
+    };
+    return jsonEncode(data);
   }
 
   void setPaymentMethod(String method) {
     _paymentMethod = method;
-    _initIdempotencyKey();
     notifyListeners();
   }
 
@@ -86,14 +118,12 @@ class CheckoutProvider extends ChangeNotifier {
     _city = city;
     _postalCode = postalCode;
     _country = country;
-    _initIdempotencyKey();
     notifyListeners();
   }
 
   void setWalletFields({required String mobile, required String cnic}) {
     _mobileNumber = mobile;
     _cnicLast6 = cnic;
-    _initIdempotencyKey();
     notifyListeners();
   }
 
@@ -115,12 +145,14 @@ class CheckoutProvider extends ChangeNotifier {
   Future<OrderModel?> placeOrder({required CartProvider cartProvider}) async {
     if (cartProvider.items.isEmpty) {
       _errorMessage = 'Your shopping bag is empty.';
+      _orderTimeoutError = false;
       notifyListeners();
       return null;
     }
 
     _isLoading = true;
     _errorMessage = null;
+    _orderTimeoutError = false;
     notifyListeners();
 
     try {
@@ -148,11 +180,29 @@ class CheckoutProvider extends ChangeNotifier {
         'promo_code': cartProvider.appliedPromo?.code,
       };
 
-      final payloadHash = jsonEncode(payload).hashCode;
-      if (_lastPayloadHash == null || _lastPayloadHash != payloadHash) {
+      final fingerprint = _buildFingerprint(payload);
+
+      // Decide whether to reuse or create a new idempotency key.
+      final record = StorageService.getCheckoutIdempotency();
+      final ts = record?['ts'] as int? ?? 0;
+      final outcome = record?['outcome'] as String? ?? 'unknown';
+      final withinTtl =
+          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ts)).inHours <
+          _keyTtlHours;
+
+      final shouldReuse = record != null &&
+          withinTtl &&
+          record['fingerprint'] == fingerprint &&
+          (outcome == 'pending' || outcome == 'unknown' || outcome == 'transient');
+
+      if (shouldReuse) {
+        _idempotencyKey = record['key'] as String;
+      } else {
         _idempotencyKey = const Uuid().v4();
-        _lastPayloadHash = payloadHash;
       }
+
+      // Persist BEFORE sending so a retry after app kill reuses the key.
+      await _persistIdempotency(_idempotencyKey, fingerprint);
 
       final response = await _api.post(
         ApiEndpoints.checkout,
@@ -187,18 +237,46 @@ class CheckoutProvider extends ChangeNotifier {
             )
           : order;
 
-      // Clear local bag and generate a fresh key after successful order placement
+      // Success: clear the persisted record and generate a fresh key.
+      await StorageService.clearCheckoutIdempotency();
+      _idempotencyKey = const Uuid().v4();
       cartProvider.clearCartLocal();
-      _initIdempotencyKey();
 
       _isLoading = false;
+      _orderTimeoutError = false;
       notifyListeners();
       return finalOrder;
     } catch (e) {
+      final isDio = e is DioException;
+      final status = isDio ? e.response?.statusCode : null;
+
       _errorMessage = ApiErrorHandler.extractMessage(
         e,
         defaultMessage: 'Could not complete order. Please try again.',
       );
+
+      // Transient: timeout, network error, or 5xx — keep the persisted
+      // record so a retry reuses the same key.
+      if (isDio &&
+          (e.type == DioExceptionType.connectionTimeout ||
+              e.type == DioExceptionType.receiveTimeout ||
+              e.type == DioExceptionType.sendTimeout ||
+              e.type == DioExceptionType.connectionError ||
+              (status != null && status >= 500))) {
+        await StorageService.saveCheckoutIdempotency(<String, dynamic>{
+          'key': _idempotencyKey,
+          'fingerprint': StorageService.getCheckoutIdempotency()?['fingerprint'] ?? '',
+          'ts': StorageService.getCheckoutIdempotency()?['ts'] ?? DateTime.now().millisecondsSinceEpoch,
+          'outcome': 'transient',
+        });
+        _orderTimeoutError = true;
+      } else if (isDio && status != null && status >= 400 && status < 500) {
+        // Definitive 4xx validation error — clear and force a new key next time.
+        await StorageService.clearCheckoutIdempotency();
+        _idempotencyKey = const Uuid().v4();
+      }
+      // Unknown error: leave the record as-is (outcome stays 'pending').
+
       _isLoading = false;
       notifyListeners();
       return null;

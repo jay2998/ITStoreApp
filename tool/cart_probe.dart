@@ -9,7 +9,7 @@
 ///   $env:ITSTORE_TEST_PASSWORD = '...'
 ///   dart run tool/cart_probe.dart
 ///
-/// Optional: ITSTORE_BASE_URL (defaults to ApiEndpoints.baseUrl),
+/// Optional: ITSTORE_BASE_URL (required — exits if unset),
 ///           ITSTORE_PRODUCT_ID (defaults to the first catalog product).
 ///
 /// T1/T4/T6a/T6c need no credentials; T6b needs only ITSTORE_TEST_EMAIL;
@@ -21,7 +21,6 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:dio/dio.dart';
-import 'package:e_commerce_app/core/api/api_endpoints.dart';
 import 'package:uuid/uuid.dart';
 
 class Result {
@@ -195,8 +194,21 @@ dynamic pickProductId(Object? raw, {Set<String> exclude = const {}}) {
 }
 
 Future<void> main(List<String> args) async {
-  final baseUrl =
-      Platform.environment['ITSTORE_BASE_URL'] ?? ApiEndpoints.baseUrl;
+  final baseUrl = Platform.environment['ITSTORE_BASE_URL'];
+
+  if (baseUrl == null || baseUrl.isEmpty) {
+    stdout.writeln(
+      'ITSTORE_BASE_URL is not set. '
+      'Set it to a staging or debug URL before running this probe. '
+      '(Production host is not accepted by default.)',
+    );
+    exit(1);
+  }
+
+  final isProduction = baseUrl.contains('api.itstore.alrehmaneyehospital.com');
+  final allowProduction =
+      Platform.environment['ITSTORE_ALLOW_PRODUCTION'] == '1';
+
   final email = Platform.environment['ITSTORE_TEST_EMAIL'] ?? '';
   final password = Platform.environment['ITSTORE_TEST_PASSWORD'] ?? '';
   final hasCreds = email.isNotEmpty && password.isNotEmpty;
@@ -218,14 +230,22 @@ Future<void> main(List<String> args) async {
   stdout.writeln(
     'account: ${hasCreds ? maskEmail(email) : '(none - T2/T3/T5 skipped)'}',
   );
-  stdout.writeln('');
+  if (isProduction && !allowProduction) {
+    stdout.writeln(
+      '⚠ Production host detected — write steps '
+      '(login, add-to-cart) are blocked. '
+      'Set ITSTORE_ALLOW_PRODUCTION=1 to override.',
+    );
+    stdout.writeln('');
+  }
+  final canWrite = !isProduction || allowProduction;
 
   final guestA = const Uuid().v4();
   final results = <Result>[];
   String? token;
   var baseline = CartView(const <CartItem>[]);
 
-  if (hasCreds) {
+  if (hasCreds && canWrite) {
     final login = await run(
       () => dio.post('/auth/login', data: {'email': email, 'password': password}),
     );
@@ -272,7 +292,7 @@ Future<void> main(List<String> args) async {
 
   // T1 - guest cart add, no auth.
   var t1Qty = 0;
-  if (probeProduct != null) {
+  if (probeProduct != null && canWrite) {
     final t1Add = await run(
       () => dio.post(
         '/cart/items',
@@ -300,7 +320,7 @@ Future<void> main(List<String> args) async {
   dynamic secondProduct;
   var t4Qty = 0;
 
-  final canMergeTests = token != null && probeProduct != null;
+  final canMergeTests = token != null && probeProduct != null && canWrite;
   if (!canMergeTests) {
     final reason = token == null ? 'no valid login' : 'no catalog product';
     for (final id in ['T2', 'T3', 'T5']) {
@@ -435,7 +455,7 @@ Future<void> main(List<String> args) async {
   );
 
   // T6b - login with a deliberately wrong password (email only).
-  if (email.isNotEmpty) {
+  if (email.isNotEmpty && canWrite) {
     final t6b = await run(
       () => dio.post(
         '/auth/login',
@@ -460,7 +480,7 @@ Future<void> main(List<String> args) async {
 
   // T6c - invalid bearer + guest header (the combination the app really
   // sends on every request).
-  if (probeProduct != null) {
+  if (probeProduct != null && canWrite) {
     final guestB = const Uuid().v4();
     await run(
       () => dio.post(

@@ -13,6 +13,8 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../screens/orders/orders_screen.dart';
+import '../../core/session/session_expiry_ui.dart';
 import 'order_success_screen.dart';
 
 /// Static suggestion chips for the free-text city field. Each chip only copies
@@ -92,6 +94,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final checkout = Provider.of<CheckoutProvider>(context, listen: false);
     final cart = Provider.of<CartProvider>(context, listen: false);
+    final auth = Provider.of<AuthProvider>(context, listen: false);
 
     checkout.setAddressFields(
       fullName: _nameController.text,
@@ -117,6 +120,30 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       Navigator.pushReplacement(
         context,
         MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
+      );
+    } else if (checkout.orderTimeoutError) {
+      final messenger = rootScaffoldMessengerKey.currentState;
+      final isSignedIn = auth.isAuthenticated;
+      messenger?.showSnackBar(
+        SnackBar(
+          content: const Text(
+            "We couldn't confirm your order. "
+            "Check My Orders before trying again.",
+          ),
+          action: isSignedIn
+              ? SnackBarAction(
+                  label: 'My Orders',
+                  onPressed: () {
+                    rootNavigatorKey.currentState?.push(
+                      MaterialPageRoute(
+                        builder: (_) => const OrdersScreen(),
+                      ),
+                    );
+                  },
+                )
+              : null,
+          duration: const Duration(seconds: 6),
+        ),
       );
     }
   }
