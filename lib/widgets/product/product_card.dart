@@ -418,6 +418,11 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
       _resetTimer = Timer(AppMotion.confirmation, () {
         if (mounted) setState(() => _justAdded = false);
       });
+    } else {
+      AppSnackbar.error(
+        context,
+        widget.cart.errorMessage ?? 'Could not add product to bag.',
+      );
     }
   }
 

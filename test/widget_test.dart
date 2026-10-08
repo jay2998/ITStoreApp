@@ -61,8 +61,12 @@ class _FakeCartProvider extends CartProvider {
   Future<void> fetchCart() async {}
 
   @override
-  Future<bool> addToCart(dynamic productId,
-      {int quantity = 1, bool skipRefetch = false}) async {
+  Future<bool> addToCart(
+    dynamic productId, {
+    int quantity = 1,
+    bool skipRefetch = false,
+    bool throwOnError = false,
+  }) async {
     addedProductId = productId;
     addedQuantity = quantity;
     return true;

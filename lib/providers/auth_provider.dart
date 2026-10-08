@@ -383,9 +383,15 @@ class AuthProvider extends ChangeNotifier {
     // outer catch is a final guard so the unawaited future can
     // never throw an unhandled error.
     unawaited(
-      coordinator
-          .mergeForUser(userId: user.id, oldGuestUuid: oldUuid)
-          .catchError((_) => null),
+      Future(() async {
+        try {
+          await coordinator.mergeForUser(userId: user.id, oldGuestUuid: oldUuid);
+        } catch (e) {
+          if (kDebugMode) {
+            debugPrint('${e.runtimeType}');
+          }
+        }
+      }),
     );
   }
 }

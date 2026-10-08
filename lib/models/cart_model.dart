@@ -10,6 +10,8 @@ class CartItemModel {
   final String? image;
   int quantity;
   final int maxStock;
+  final bool hasStockKey;
+  final int? stockValue;
 
   CartItemModel({
     required this.id,
@@ -20,6 +22,8 @@ class CartItemModel {
     this.image,
     required this.quantity,
     this.maxStock = 10,
+    required this.hasStockKey,
+    this.stockValue,
   });
 
   String get resolvedImage => resolveImageUrl(
@@ -52,6 +56,15 @@ class CartItemModel {
               : null);
     }
 
+    final hasStockKey =
+        json.containsKey('stock_quantity') ||
+        (json['product'] is Map &&
+            (json['product'] as Map).containsKey('stock_quantity'));
+    final stockRaw =
+        json['stock_quantity'] ?? json['product']?['stock_quantity'];
+    final parsedStock =
+        stockRaw != null ? int.tryParse(stockRaw.toString()) : null;
+
     return CartItemModel(
       id: json['id'],
       productId: json['product_id'] ?? json['productId'] ?? json['id'],
@@ -71,13 +84,9 @@ class CartItemModel {
           0.0,
       image: imgUrl,
       quantity: int.tryParse(json['quantity']?.toString() ?? '1') ?? 1,
-      maxStock:
-          int.tryParse(
-            json['stock_quantity']?.toString() ??
-                json['product']?['stock_quantity']?.toString() ??
-                '10',
-          ) ??
-          10,
+      maxStock: parsedStock ?? 10,
+      hasStockKey: hasStockKey,
+      stockValue: parsedStock,
     );
   }
 }

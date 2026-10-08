@@ -18,12 +18,12 @@ import '../../providers/product_provider.dart';
 class GuestMergeResult {
   final int addedCount;
   final int unavailableCount;
-  final bool allSucceeded;
+  final bool hasRetryableLeftovers;
 
   const GuestMergeResult({
     required this.addedCount,
     required this.unavailableCount,
-    required this.allSucceeded,
+    required this.hasRetryableLeftovers,
   });
 
   bool get hasUnavailable => unavailableCount > 0;
@@ -112,7 +112,7 @@ class AuthCartCoordinator {
       final read = await _readGuestCart(oldGuestUuid);
       if (read.error == _MergeFailure.transient) {
         // Keep the record with remaining == null; Retry re-reads it.
-        _showPartialFailure(userId);
+        _showRetryableFailure(userId);
         return null;
       }
       if (read.error == _MergeFailure.permanent) {
@@ -128,37 +128,47 @@ class AuthCartCoordinator {
         return null;
       }
 
-      // (d) Fill remaining and persist it.
+      // (d) Fill remaining and persist it along with stock limits.
       final remaining = <String, int>{};
+      final itemStock = <String, int?>{};
       for (final item in guestCart.items) {
         final pid = item.productId?.toString();
         if (pid == null || pid.isEmpty) continue;
         remaining[pid] = (remaining[pid] ?? 0) + item.quantity;
+        if (item.hasStockKey) {
+          itemStock[pid] = item.stockValue;
+        } else {
+          itemStock[pid] = null;
+        }
       }
       if (remaining.isEmpty) {
         await StorageService.clearPendingGuestMerge();
         return null;
       }
-      await _saveRemaining(userId, oldGuestUuid, remaining);
+      await _saveRemaining(
+        userId,
+        oldGuestUuid,
+        remaining,
+        itemStock: itemStock,
+      );
 
       // (e) Add each remaining item to the account cart.
       final result = await _processRemaining(userId);
 
-      // (f) When remaining is empty, delete the record, refetch once,
-      // and show the success message.
-      if (result.allSucceeded) {
+      // (f) Delete record if no retryable items left, refetch once,
+      // and show outcome message.
+      await _cart.fetchCart();
+      if (!result.hasRetryableLeftovers) {
         await StorageService.clearPendingGuestMerge();
-        await _cart.fetchCart();
-        _showSuccess(result);
+        _showFinalOutcome(result);
       } else {
-        await _cart.fetchCart();
-        _showPartialFailure(userId);
+        _showRetryableFailure(userId);
       }
       return result;
     } catch (_) {
       // The fire-and-forget merge must never throw. Keep the record
       // so a retry can finish it.
-      _showPartialFailure(userId);
+      _showRetryableFailure(userId);
       return null;
     } finally {
       _isRunning = false;
@@ -192,17 +202,16 @@ class AuthCartCoordinator {
     try {
       if (!_mayContinue(signedInUserId)) return null;
       final result = await _processRemaining(signedInUserId);
-      if (result.allSucceeded) {
+      await _cart.fetchCart();
+      if (!result.hasRetryableLeftovers) {
         await StorageService.clearPendingGuestMerge();
-        await _cart.fetchCart();
-        _showSuccess(result);
+        _showFinalOutcome(result);
       } else {
-        await _cart.fetchCart();
-        _showPartialFailure(signedInUserId);
+        _showRetryableFailure(signedInUserId);
       }
       return result;
     } catch (_) {
-      _showPartialFailure(signedInUserId);
+      _showRetryableFailure(signedInUserId);
       return null;
     } finally {
       _isRunning = false;
@@ -223,7 +232,7 @@ class AuthCartCoordinator {
 
       final read = await _readGuestCart(record.oldGuestUuid);
       if (read.error == _MergeFailure.transient) {
-        _showPartialFailure(signedInUserId);
+        _showRetryableFailure(signedInUserId);
         return null;
       }
       if (read.error == _MergeFailure.permanent) {
@@ -236,10 +245,16 @@ class AuthCartCoordinator {
         return null;
       }
       final remaining = <String, int>{};
+      final itemStock = <String, int?>{};
       for (final item in guestCart.items) {
         final pid = item.productId?.toString();
         if (pid == null || pid.isEmpty) continue;
         remaining[pid] = (remaining[pid] ?? 0) + item.quantity;
+        if (item.hasStockKey) {
+          itemStock[pid] = item.stockValue;
+        } else {
+          itemStock[pid] = null;
+        }
       }
       if (remaining.isEmpty) {
         await StorageService.clearPendingGuestMerge();
@@ -249,20 +264,20 @@ class AuthCartCoordinator {
         signedInUserId,
         record.oldGuestUuid,
         remaining,
+        itemStock: itemStock,
       );
 
       final result = await _processRemaining(signedInUserId);
-      if (result.allSucceeded) {
+      await _cart.fetchCart();
+      if (!result.hasRetryableLeftovers) {
         await StorageService.clearPendingGuestMerge();
-        await _cart.fetchCart();
-        _showSuccess(result);
+        _showFinalOutcome(result);
       } else {
-        await _cart.fetchCart();
-        _showPartialFailure(signedInUserId);
+        _showRetryableFailure(signedInUserId);
       }
       return result;
     } catch (_) {
-      _showPartialFailure(signedInUserId);
+      _showRetryableFailure(signedInUserId);
       return null;
     } finally {
       _isRunning = false;
@@ -306,23 +321,34 @@ class AuthCartCoordinator {
   bool _mayContinue(dynamic userId) {
     final record = StorageService.getPendingGuestMerge();
     if (record == null || record.userId != userId) return false;
+
+    final userJson = StorageService.getUserJson();
+    if (userJson == null || userJson.isEmpty) return false;
+    dynamic currentUserId;
+    try {
+      currentUserId = UserModel.fromJsonString(userJson).id;
+    } catch (_) {
+      return false;
+    }
+    if (currentUserId == null || currentUserId != userId) return false;
+
     final token = StorageService.getToken();
     if (token == null || token.isEmpty) return false;
     if (JwtExpiry.isExpired(token) == true) return false;
+
     return true;
   }
 
   Future<GuestMergeResult> _processRemaining(dynamic userId) async {
     var addedCount = 0;
     var unavailableCount = 0;
-    var allSucceeded = true;
 
     final record = StorageService.getPendingGuestMerge();
     if (record == null || !record.isRead) {
       return GuestMergeResult(
         addedCount: 0,
         unavailableCount: 0,
-        allSucceeded: true,
+        hasRetryableLeftovers: false,
       );
     }
 
@@ -332,17 +358,62 @@ class AuthCartCoordinator {
     for (final entry in entries) {
       // Cancellation check before every add.
       if (!_mayContinue(userId)) {
-        allSucceeded = false;
         break;
       }
 
       final productId = entry.key;
       final guestQty = entry.value;
 
-      // Look up the product to check stock and availability.
-      final product = await _findProduct(productId);
-      if (product == null || product.isSoldOut) {
-        // Product gone or out of stock: permanent, drop and count.
+      final hasStockEntry = record.itemStock.containsKey(productId);
+      final stockVal = hasStockEntry ? record.itemStock[productId] : null;
+
+      if (!hasStockEntry || stockVal == null) {
+        // Stock key missing or null: do NOT cap and do NOT look the product up,
+        // try the add directly and let the server decide.
+        final outcome = await _addWithFailureClass(
+          productId,
+          guestQty,
+          productId,
+        );
+        if (outcome == _MergeFailure.none) {
+          addedCount += guestQty;
+          await _removeFromRemaining(productId);
+        } else if (outcome == _MergeFailure.permanent) {
+          unavailableCount++;
+          await _removeFromRemaining(productId);
+        } else {
+          final attempts = (record.itemAttempts[productId] ?? 0) + 1;
+          if (attempts >= 3) {
+            unavailableCount++;
+            await _removeFromRemaining(productId);
+          } else {
+            await _bumpAttempt(productId, attempts);
+          }
+        }
+        continue;
+      }
+
+      // Otherwise, stock info is present: look up or use stock info & cap
+      final lookup = await _findProductWithResult(productId);
+      if (lookup.failure == _MergeFailure.permanent) {
+        unavailableCount++;
+        await _removeFromRemaining(productId);
+        continue;
+      }
+      if (lookup.failure == _MergeFailure.transient) {
+        final attempts = (record.itemAttempts[productId] ?? 0) + 1;
+        if (attempts >= 3) {
+          unavailableCount++;
+          await _removeFromRemaining(productId);
+        } else {
+          await _bumpAttempt(productId, attempts);
+        }
+        continue;
+      }
+
+      final product = lookup.product!;
+      if (product.isSoldOut || product.stockQuantity <= 0) {
+        // Product sold out: permanent, drop and count.
         unavailableCount++;
         await _removeFromRemaining(productId);
         continue;
@@ -372,11 +443,9 @@ class AuthCartCoordinator {
         // 4xx (out of stock, product removed, validation): drop,
         // count as unavailable, never retry.
         unavailableCount++;
-        allSucceeded = false;
         await _removeFromRemaining(productId);
       } else {
         // Transient (network/timeout/5xx): keep and count attempts.
-        allSucceeded = false;
         final attempts =
             (record.itemAttempts[productId] ?? 0) + 1;
         if (attempts >= 3) {
@@ -389,10 +458,15 @@ class AuthCartCoordinator {
       }
     }
 
+    final updatedRecord = StorageService.getPendingGuestMerge();
+    final hasLeftovers = updatedRecord != null &&
+        updatedRecord.remaining != null &&
+        updatedRecord.remaining!.isNotEmpty;
+
     return GuestMergeResult(
       addedCount: addedCount,
       unavailableCount: unavailableCount,
-      allSucceeded: allSucceeded,
+      hasRetryableLeftovers: hasLeftovers,
     );
   }
 
@@ -407,6 +481,7 @@ class AuthCartCoordinator {
         productId,
         quantity: quantity,
         skipRefetch: true,
+        throwOnError: true,
       );
       if (ok) return _MergeFailure.none;
       // addToCart returned false without a DioException: treat as
@@ -433,39 +508,76 @@ class AuthCartCoordinator {
     return total;
   }
 
-  Future<ProductModel?> _findProduct(String productId) async {
-    // Search the loaded catalog first, then fetch on demand.
+  Future<({ProductModel? product, _MergeFailure failure})> _findProductWithResult(
+    String productId,
+  ) async {
+    // 1. Search the loaded catalog first.
     final existing = _products.allProducts.firstWhere(
-          (p) => p.id?.toString() == productId,
-          orElse: () => ProductModel(
-            id: productId,
-            title: '',
-            slug: productId,
-            price: 0.0,
-          ),
-        );
+      (p) => p.id?.toString() == productId,
+      orElse: () => ProductModel(
+        id: productId,
+        title: '',
+        slug: productId,
+        price: 0.0,
+      ),
+    );
     if (existing.id?.toString() == productId && existing.title.isNotEmpty) {
-      return existing;
+      return (product: existing, failure: _MergeFailure.none);
     }
 
+    // 2. Check stock saved from the guest cart response.
+    final record = StorageService.getPendingGuestMerge();
+    if (record != null &&
+        record.itemStock.containsKey(productId) &&
+        record.itemStock[productId] != null) {
+      final stock = record.itemStock[productId]!;
+      return (
+        product: ProductModel(
+          id: productId,
+          title: 'Product $productId',
+          slug: productId,
+          price: 0.0,
+          stockQuantity: stock,
+        ),
+        failure: _MergeFailure.none,
+      );
+    }
+
+    // 3. Fallback to network lookup if not found above.
     try {
       final response = await _api.get(
         ApiEndpoints.productBySlug(productId),
         options: Options(extra: {'skipAuth': true}),
       );
+      final status = response.statusCode ?? 200;
+      if (status >= 500) {
+        return (product: null, failure: _MergeFailure.transient);
+      }
+      if (status >= 400) {
+        return (product: null, failure: _MergeFailure.permanent);
+      }
       final data = response.data;
       if (data is Map<String, dynamic>) {
-        return ProductModel.fromJson(data);
+        return (product: ProductModel.fromJson(data), failure: _MergeFailure.none);
       }
-    } catch (_) {}
-    return null;
+      return (product: null, failure: _MergeFailure.permanent);
+    } on DioException catch (e) {
+      final status = e.response?.statusCode;
+      if (status != null && status >= 400 && status < 500) {
+        return (product: null, failure: _MergeFailure.permanent);
+      }
+      return (product: null, failure: _MergeFailure.transient);
+    } catch (_) {
+      return (product: null, failure: _MergeFailure.transient);
+    }
   }
 
   Future<void> _saveRemaining(
     dynamic userId,
     String oldGuestUuid,
-    Map<String, int> remaining,
-  ) async {
+    Map<String, int> remaining, {
+    Map<String, int?>? itemStock,
+  }) async {
     final record = StorageService.getPendingGuestMerge();
     await StorageService.savePendingGuestMerge(
       PendingGuestMerge(
@@ -473,6 +585,7 @@ class AuthCartCoordinator {
         oldGuestUuid: oldGuestUuid,
         remaining: remaining,
         itemAttempts: record?.itemAttempts ?? const {},
+        itemStock: itemStock ?? record?.itemStock ?? const {},
       ),
     );
   }
@@ -491,6 +604,7 @@ class AuthCartCoordinator {
           oldGuestUuid: record.oldGuestUuid,
           remaining: remaining,
           itemAttempts: record.itemAttempts,
+          itemStock: record.itemStock,
         ),
       );
     }
@@ -507,33 +621,45 @@ class AuthCartCoordinator {
         oldGuestUuid: record.oldGuestUuid,
         remaining: record.remaining,
         itemAttempts: itemAttempts,
+        itemStock: record.itemStock,
       ),
     );
   }
 
-  void _showSuccess(GuestMergeResult result) {
+  void _showFinalOutcome(GuestMergeResult result) {
     final messenger = rootScaffoldMessengerKey.currentState;
     if (messenger == null) return;
-    final buffer = StringBuffer('We added ${result.addedCount} item');
-    if (result.addedCount != 1) buffer.write('s');
-    buffer.write(' from your bag to your account.');
-    if (result.hasUnavailable) {
-      buffer.write(' ${result.unavailableCount} item');
-      if (result.unavailableCount != 1) buffer.write('s');
-      buffer.write(' are no longer available.');
+
+    final added = result.addedCount;
+    final unavail = result.unavailableCount;
+
+    String text;
+    if (unavail == 0) {
+      final nStr = added == 1 ? '1 item' : '$added items';
+      text = 'We added $nStr from your bag to your account.';
+    } else {
+      final mStr = unavail == 1 ? '1 item' : '$unavail items';
+      final mVerb = unavail == 1 ? 'is' : 'are';
+      if (added > 0) {
+        final nStr = added == 1 ? '1 item' : '$added items';
+        text = 'We added $nStr. $mStr $mVerb no longer available.';
+      } else {
+        text = '$mStr from your bag $mVerb no longer available.';
+      }
     }
+
     messenger.hideCurrentSnackBar();
     messenger.showSnackBar(
       SnackBar(
         behavior: SnackBarBehavior.floating,
-        content: Text(buffer.toString()),
+        content: Text(text),
         duration: const Duration(seconds: 6),
       ),
     );
   }
 
   /// Shows the retry snackbar at most once per record per app start.
-  void _showPartialFailure(dynamic userId) {
+  void _showRetryableFailure(dynamic userId) {
     final record = StorageService.getPendingGuestMerge();
     if (record == null) return;
     // One failure message per record per app start.

@@ -28,11 +28,15 @@ class PendingGuestMerge {
   /// Per-product transient-failure counters.
   final Map<String, int> itemAttempts;
 
+  /// Per-product stock limits captured from the guest cart response (null means stock key missing/null).
+  final Map<String, int?> itemStock;
+
   PendingGuestMerge({
     required this.userId,
     required this.oldGuestUuid,
     required this.remaining,
     this.itemAttempts = const {},
+    this.itemStock = const {},
   });
 
   bool get isRead => remaining != null;
@@ -43,12 +47,14 @@ class PendingGuestMerge {
     String? oldGuestUuid,
     Map<String, int>? Function()? remaining,
     Map<String, int>? itemAttempts,
+    Map<String, int?>? itemStock,
   }) {
     return PendingGuestMerge(
       userId: userId ?? this.userId,
       oldGuestUuid: oldGuestUuid ?? this.oldGuestUuid,
       remaining: remaining != null ? remaining() : this.remaining,
       itemAttempts: itemAttempts ?? this.itemAttempts,
+      itemStock: itemStock ?? this.itemStock,
     );
   }
 
@@ -57,6 +63,7 @@ class PendingGuestMerge {
         'oldGuestUuid': oldGuestUuid,
         'remaining': remaining,
         'itemAttempts': itemAttempts,
+        'itemStock': itemStock,
       };
 
   factory PendingGuestMerge.fromJson(Map<String, dynamic> json) {
@@ -81,11 +88,28 @@ class PendingGuestMerge {
         }
       });
     }
+    final stockRaw = json['itemStock'];
+    final itemStock = <String, int?>{};
+    if (stockRaw is Map) {
+      stockRaw.forEach((key, value) {
+        if (key != null) {
+          if (value == null) {
+            itemStock[key.toString()] = null;
+          } else {
+            final n = int.tryParse(value.toString());
+            if (n != null && n >= 0) {
+              itemStock[key.toString()] = n;
+            }
+          }
+        }
+      });
+    }
     return PendingGuestMerge(
       userId: json['userId'],
       oldGuestUuid: json['oldGuestUuid']?.toString() ?? '',
       remaining: remaining,
       itemAttempts: itemAttempts,
+      itemStock: itemStock,
     );
   }
 }

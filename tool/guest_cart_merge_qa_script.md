@@ -61,7 +61,20 @@ Prerequisites:
 3. Expected: the previous user's pending record is deleted,
    not merged into the new account.
 
-## Scenario F — server error (5xx) during merge: kept for retry
+## Scenario F — network off right when tapping Sign in, then online and reopen the app: items arrive once
+
+1. Add **2 items** to the bag as a guest.
+2. Turn off network / enable airplane mode, then tap **Sign in**.
+3. Re-enable network and reopen the app (or relaunch).
+4. Expected: the pending merge runs automatically on startup, adding the items **exactly once** to the signed-in account.
+
+## Scenario G — sign out while the merge is running on a slow connection: no items appear in the guest bag
+
+1. Add items as a guest and initiate sign in on a slow connection.
+2. Immediately tap **Sign Out** in profile while the merge is still in flight.
+3. Expected: the LIVE session check (`_mayContinue`) stops the merge immediately. No items appear in the new guest bag, and no remaining items are added.
+
+## Scenario H — server error (5xx) during merge: kept for retry
 
 1. Add **1 item** to the bag as a guest.
 2. Sign in with the QA account.
@@ -77,7 +90,7 @@ Prerequisites:
    and a success snackbar appears (e.g.
    "We added 1 item from your bag to your account.").
 
-## Scenario G — product sells out during merge: dropped as unavailable
+## Scenario I — product sells out during merge: dropped as unavailable
 
 1. Add **2 items** to the bag as a guest (items A and B).
 2. Before signing in, reduce item B's stock to 0 on the backend (or have
