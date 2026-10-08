@@ -193,8 +193,8 @@ void main() {
         await _settle(tester);
       }
 
-      // Total is only in the sticky bar.
-      expect(find.text('Total'), findsOneWidget);
+      // Estimated total is only in the sticky bar.
+      expect(find.text('Estimated total'), findsOneWidget);
       expect(find.text('Discount'), findsNothing);
 
       expect(tester.takeException(), isNull);

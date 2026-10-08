@@ -277,6 +277,45 @@ void main() {
         'custom-guest-uuid',
       );
     });
+
+    test('default request still carries Authorization and stored guest UUID',
+        () async {
+      await StorageService.setToken('user-token');
+      final storedGuest = StorageService.getOrCreateGuestCartToken();
+      adapter.requests.clear();
+
+      await api.get(ApiEndpoints.cart);
+
+      expect(adapter.requests, hasLength(1));
+      expect(
+        adapter.requests.single.headers.containsKey('Authorization'),
+        isTrue,
+      );
+      expect(
+        adapter.requests.single.headers['X-Guest-Cart'],
+        storedGuest,
+      );
+    });
+
+    test('the merge\'s read of the old guest cart sends no Authorization header', () async {
+      await StorageService.setToken('user-token');
+      adapter.requests.clear();
+
+      await api.get(
+        ApiEndpoints.cart,
+        options: Options(
+          extra: {'skipAuth': true, 'guestUuid': 'old-guest-uuid'},
+        ),
+      );
+
+      expect(adapter.requests, hasLength(1));
+      expect(
+        adapter.requests.single.headers.containsKey('Authorization'),
+        isFalse,
+        reason: 'the guest-cart merge read must not carry auth',
+      );
+      expect(adapter.requests.single.headers['X-Guest-Cart'], 'old-guest-uuid');
+    });
   });
 
   // ─── PendingGuestMerge persistence ─────────────────────────────
@@ -313,6 +352,20 @@ void main() {
       );
       await StorageService.clearPendingGuestMerge();
       expect(StorageService.getPendingGuestMerge(), isNull);
+    });
+
+    test('rotateGuestCartToken returns a fresh UUID', () async {
+      final first = StorageService.getOrCreateGuestCartToken();
+      final rotated = StorageService.rotateGuestCartToken();
+      expect(rotated, isNot(equals(first)));
+      expect(StorageService.getOrCreateGuestCartToken(), rotated);
+    });
+
+    test('rotateGuestCartToken changes the stored UUID', () async {
+      final before = StorageService.getOrCreateGuestCartToken();
+      StorageService.rotateGuestCartToken();
+      final after = StorageService.getOrCreateGuestCartToken();
+      expect(after, isNot(equals(before)));
     });
   });
 

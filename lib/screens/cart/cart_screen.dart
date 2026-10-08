@@ -363,7 +363,7 @@ class _CartScreenState extends State<CartScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Total', style: AppTypography.bodySmall),
+                  Text('Estimated total', style: AppTypography.bodySmall),
                   const SizedBox(height: 2),
                   Text(
                     CurrencyFormatter.format(cart.grandTotal),

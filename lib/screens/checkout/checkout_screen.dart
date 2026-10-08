@@ -873,7 +873,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           ),
           const Divider(height: AppSpacing.xl, color: AppColors.border),
           _summaryRow(
-            'Payable total',
+            'Estimated total',
             CurrencyFormatter.format(cart.grandTotal),
             isTotal: true,
           ),

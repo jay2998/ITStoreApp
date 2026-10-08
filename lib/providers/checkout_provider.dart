@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
@@ -30,8 +31,9 @@ class CheckoutProvider extends ChangeNotifier {
   String _postalCode = '';
   String _country = 'Pakistan';
 
-  // Current session idempotency key
+  // Current session idempotency key and payload hash tracking
   late String _idempotencyKey;
+  int? _lastPayloadHash;
 
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -55,6 +57,7 @@ class CheckoutProvider extends ChangeNotifier {
 
   void _initIdempotencyKey() {
     _idempotencyKey = const Uuid().v4();
+    _lastPayloadHash = null;
   }
 
   void resetIdempotencyKey() {
@@ -63,6 +66,7 @@ class CheckoutProvider extends ChangeNotifier {
 
   void setPaymentMethod(String method) {
     _paymentMethod = method;
+    _initIdempotencyKey();
     notifyListeners();
   }
 
@@ -82,12 +86,14 @@ class CheckoutProvider extends ChangeNotifier {
     _city = city;
     _postalCode = postalCode;
     _country = country;
+    _initIdempotencyKey();
     notifyListeners();
   }
 
   void setWalletFields({required String mobile, required String cnic}) {
     _mobileNumber = mobile;
     _cnicLast6 = cnic;
+    _initIdempotencyKey();
     notifyListeners();
   }
 
@@ -142,6 +148,12 @@ class CheckoutProvider extends ChangeNotifier {
         'promo_code': cartProvider.appliedPromo?.code,
       };
 
+      final payloadHash = jsonEncode(payload).hashCode;
+      if (_lastPayloadHash == null || _lastPayloadHash != payloadHash) {
+        _idempotencyKey = const Uuid().v4();
+        _lastPayloadHash = payloadHash;
+      }
+
       final response = await _api.post(
         ApiEndpoints.checkout,
         data: payload,
@@ -152,9 +164,9 @@ class CheckoutProvider extends ChangeNotifier {
       final rawOrder = data['data'] ?? data['order'] ?? data;
       final order = OrderModel.fromJson(rawOrder as Map<String, dynamic>);
 
-      // Clear local bag upon successful order placement
+      // Clear local bag and generate a fresh key after successful order placement
       cartProvider.clearCartLocal();
-      _initIdempotencyKey(); // fresh key for subsequent orders
+      _initIdempotencyKey();
 
       _isLoading = false;
       notifyListeners();

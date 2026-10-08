@@ -18,7 +18,9 @@ class CartProvider extends ChangeNotifier {
   String? _promoError;
   bool _isCheckingPromo = false;
 
+  // must match the server
   final double _freeShippingThreshold = 3000.0;
+  // must match the server
   final double _standardShippingFee = 250.0;
 
   CartModel get cart => _cart;
