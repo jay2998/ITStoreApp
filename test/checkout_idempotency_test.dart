@@ -1,4 +1,3 @@
-import 'dart:async';
 import 'dart:convert';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
@@ -29,8 +28,9 @@ String _validToken() {
 }
 
 class _IdempotencyAdapter implements HttpClientAdapter {
-  final List<RequestOptions> requests = [];
+  final List<RequestOptions> requests = <RequestOptions>[];
   bool shouldFail = false;
+  int? failStatus;
   String? responseOverride;
 
   @override
@@ -47,17 +47,33 @@ class _IdempotencyAdapter implements HttpClientAdapter {
         error: 'Connection Timeout',
       );
     }
+    if (failStatus != null && options.path.contains('checkout')) {
+      return ResponseBody.fromString(
+        '{"success": false}',
+        failStatus!,
+        headers: <String, List<String>>{
+          Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+        },
+      );
+    }
     final body = responseOverride ??
         '{"success": true, "data": {"id": 1, "total": 1000, "subtotal": 1000, "status": "pending", "payment_method": "cod", "items": []}}';
     return ResponseBody.fromString(
       body,
       200,
-      headers: {Headers.contentTypeHeader: [Headers.jsonContentType]},
+      headers: <String, List<String>>{
+        Headers.contentTypeHeader: <String>[Headers.jsonContentType],
+      },
     );
   }
 
   @override
   void close({bool force = false}) {}
+}
+
+class _TestCartProvider extends CartProvider {
+  @override
+  Future<void> fetchCart() async {}
 }
 
 void main() {
@@ -69,18 +85,18 @@ void main() {
 
   setUp(() async {
     SharedPreferences.resetStatic();
-    SharedPreferences.setMockInitialValues({});
+    SharedPreferences.setMockInitialValues(<String, Object>{});
     await StorageService.init();
     await StorageService.setToken(_validToken());
 
     adapter = _IdempotencyAdapter();
     ApiClient().dio.httpClientAdapter = adapter;
-    ApiClient().dio.options.validateStatus = (status) => status != null && status < 500;
+    ApiClient().dio.options.validateStatus = (status) => status != null && status >= 200 && status < 300;
 
     checkout = CheckoutProvider();
     adapter.requests.clear();
 
-    cart = CartProvider();
+    cart = _TestCartProvider();
     cart.items.clear();
     cart.items.add(
       CartItemModel(
@@ -95,16 +111,26 @@ void main() {
     );
   });
 
+  String? lastKey() {
+    final reqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+    if (reqs.isEmpty) return null;
+    return reqs.last.headers['Idempotency-Key'] as String?;
+  }
+
+  void setupAddress(CheckoutProvider c) {
+    c.setAddressFields(
+      fullName: 'John Doe',
+      phone: '03001234567',
+      email: 'john@example.com',
+      street: '123 St',
+      city: 'Lahore',
+      postalCode: '54000',
+    );
+  }
+
   group('CheckoutProvider Idempotency-Key tests', () {
     test('two different orders in one session send two different keys', () async {
-      checkout.setAddressFields(
-        fullName: 'John Doe',
-        phone: '03001234567',
-        email: 'john@example.com',
-        street: '123 St',
-        city: 'Lahore',
-        postalCode: '54000',
-      );
+      setupAddress(checkout);
 
       await checkout.placeOrder(cartProvider: cart);
       var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
@@ -132,33 +158,13 @@ void main() {
     });
 
     test('a retry of the same payload after a timeout sends the same key', () async {
-      checkout.setAddressFields(
-        fullName: 'John Doe',
-        phone: '03001234567',
-        email: 'john@example.com',
-        street: '123 St',
-        city: 'Lahore',
-        postalCode: '54000',
-      );
+      setupAddress(checkout);
 
       adapter.shouldFail = true;
       await checkout.placeOrder(cartProvider: cart); // Timeout/failure
       var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
       expect(checkoutReqs, hasLength(1));
       final key1 = checkoutReqs[0].headers['Idempotency-Key'];
-
-      // Re-add item because on timeout failure cart items might need to remain
-      cart.items.add(
-        CartItemModel(
-          id: 1,
-          productId: 101,
-          title: 'Test Product',
-          price: 500,
-          quantity: 2,
-          hasStockKey: true,
-          stockValue: 10,
-        ),
-      );
 
       adapter.shouldFail = false;
       await checkout.placeOrder(cartProvider: cart); // Retry same payload successfully
@@ -170,14 +176,7 @@ void main() {
     });
 
     test('changing a quantity, address, promo code or payment method between attempts sends a new key', () async {
-      checkout.setAddressFields(
-        fullName: 'John Doe',
-        phone: '03001234567',
-        email: 'john@example.com',
-        street: '123 St',
-        city: 'Lahore',
-        postalCode: '54000',
-      );
+      setupAddress(checkout);
 
       await checkout.placeOrder(cartProvider: cart);
       var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
@@ -210,6 +209,7 @@ void main() {
           stockValue: 10,
         ),
       );
+      setupAddress(checkout);
       checkout.setAddressFields(
         fullName: 'Jane Doe',
         phone: '03001234567',
@@ -242,14 +242,7 @@ void main() {
     });
 
     test('after a successful order the next order sends a new key', () async {
-      checkout.setAddressFields(
-        fullName: 'John Doe',
-        phone: '03001234567',
-        email: 'john@example.com',
-        street: '123 St',
-        city: 'Lahore',
-        postalCode: '54000',
-      );
+      setupAddress(checkout);
 
       await checkout.placeOrder(cartProvider: cart);
       var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
@@ -273,18 +266,214 @@ void main() {
 
       expect(key2, isNot(equals(key1)));
     });
+
+    // ── R5-8 requirement-8 scenario tests ─────────────────────────────
+
+    test('timeout then retry with no change sends the same key', () async {
+      setupAddress(checkout);
+
+      adapter.shouldFail = true;
+      await checkout.placeOrder(cartProvider: cart); // Timeout
+      final key1 = lastKey();
+      expect(StorageService.getCheckoutIdempotency(), isNotNull);
+
+      adapter.shouldFail = false;
+      await checkout.placeOrder(cartProvider: cart); // Retry, no change
+      final key2 = lastKey();
+
+      expect(key2, equals(key1));
+      expect(StorageService.getCheckoutIdempotency(), isNull); // Cleared on success
+    });
+
+    test('quantity change between attempts sends a new key', () async {
+      setupAddress(checkout);
+
+      adapter.shouldFail = true;
+      await checkout.placeOrder(cartProvider: cart); // Timeout
+      final key1 = lastKey();
+
+      adapter.shouldFail = false;
+      cart.items[0].quantity = 3; // Change quantity from 2 to 3
+      await checkout.placeOrder(cartProvider: cart); // Retry with changed payload
+      final key2 = lastKey();
+
+      expect(key2, isNot(equals(key1)));
+    });
+
+    test('promo code or payment method change sends a new key', () async {
+      setupAddress(checkout);
+
+      adapter.shouldFail = true;
+      await checkout.placeOrder(cartProvider: cart); // Timeout
+      final key1 = lastKey();
+
+      adapter.shouldFail = false;
+      checkout.setPaymentMethod('jazzcash'); // Change payment method
+      await checkout.placeOrder(cartProvider: cart);
+      final key2 = lastKey();
+
+      expect(key2, isNot(equals(key1)));
+    });
+
+    test('422 validation error clears record and uses new key next attempt', () async {
+      setupAddress(checkout);
+
+      adapter.failStatus = 422;
+      await checkout.placeOrder(cartProvider: cart); // 422
+      final key1 = lastKey();
+
+      // 422 is definitive — record should be cleared
+      expect(StorageService.getCheckoutIdempotency(), isNull);
+
+      adapter.failStatus = null;
+      await checkout.placeOrder(cartProvider: cart); // Retry, same payload
+      final key2 = lastKey();
+
+      expect(key2, isNot(equals(key1)));
+    });
+
+    test('409 conflict keeps the same key for retry', () async {
+      setupAddress(checkout);
+
+      adapter.failStatus = 409;
+      await checkout.placeOrder(cartProvider: cart); // 409
+      final key1 = lastKey();
+
+      // 409 is transient — record should be kept
+      expect(StorageService.getCheckoutIdempotency(), isNotNull);
+
+      adapter.failStatus = null;
+      await checkout.placeOrder(cartProvider: cart); // Retry, same payload
+      final key2 = lastKey();
+
+      expect(key2, equals(key1));
+    });
+
+    test('429 too many requests keeps the same key for retry', () async {
+      setupAddress(checkout);
+
+      adapter.failStatus = 429;
+      await checkout.placeOrder(cartProvider: cart); // 429
+      final key1 = lastKey();
+
+      // 429 is transient — record should be kept
+      expect(StorageService.getCheckoutIdempotency(), isNotNull);
+
+      adapter.failStatus = null;
+      await checkout.placeOrder(cartProvider: cart); // Retry, same payload
+      final key2 = lastKey();
+
+      expect(key2, equals(key1));
+    });
+
+    test('success then an identical order uses a new key', () async {
+      setupAddress(checkout);
+
+      await checkout.placeOrder(cartProvider: cart); // Success → cart cleared
+      final key1 = lastKey();
+      expect(StorageService.getCheckoutIdempotency(), isNull);
+
+      // Re-add the same item (cart was cleared on success)
+      cart.items.add(
+        CartItemModel(
+          id: 1,
+          productId: 101,
+          title: 'Test Product',
+          price: 500,
+          quantity: 2,
+          hasStockKey: true,
+          stockValue: 10,
+        ),
+      );
+
+      await checkout.placeOrder(cartProvider: cart); // Identical order
+      final key2 = lastKey();
+
+      expect(key2, isNot(equals(key1)));
+    });
+
+    test('record older than 24 hours forces a new key', () async {
+      final oldTs = DateTime.now().subtract(Duration(hours: 25)).millisecondsSinceEpoch;
+      await StorageService.saveCheckoutIdempotency(<String, dynamic>{
+        'key': 'expired-key',
+        'fingerprint': 'old-fingerprint',
+        'ts': oldTs,
+        'outcome': 'pending',
+      });
+
+      // New provider should detect expiry and clear the record
+      final expiredCheckout = CheckoutProvider();
+      await Future.delayed(Duration(milliseconds: 50));
+      expect(StorageService.getCheckoutIdempotency(), isNull);
+
+      setupAddress(expiredCheckout);
+      await expiredCheckout.placeOrder(cartProvider: cart);
+      final key = lastKey();
+
+      expect(key, isNot(equals('expired-key')));
+    });
+
+    test('the same payload gives the same fingerprint across two provider instances', () async {
+      setupAddress(checkout);
+
+      adapter.shouldFail = true;
+      await checkout.placeOrder(cartProvider: cart); // Timeout
+      final key1 = lastKey();
+
+      // Saved record has fingerprint F1
+      expect(StorageService.getCheckoutIdempotency(), isNotNull);
+
+      // Recreate provider — should load key K1 from storage
+      final checkout2 = CheckoutProvider();
+      await Future.delayed(Duration(milliseconds: 50));
+      expect(checkout2.idempotencyKey, equals(key1));
+
+      // Same address fields → same fingerprint
+      setupAddress(checkout2);
+
+      adapter.shouldFail = false;
+      await checkout2.placeOrder(cartProvider: cart); // Retry
+      final key2 = lastKey();
+
+      // Fingerprint matched → key reused
+      expect(key2, equals(key1));
+    });
+
+    test('setPaymentMethod setAddressFields and setWalletFields never change the key', () async {
+      final keyBefore = checkout.idempotencyKey;
+
+      checkout.setPaymentMethod('jazzcash');
+      expect(checkout.idempotencyKey, equals(keyBefore));
+
+      setupAddress(checkout);
+      expect(checkout.idempotencyKey, equals(keyBefore));
+
+      checkout.setWalletFields(mobile: '03001234567', cnic: '123456');
+      expect(checkout.idempotencyKey, equals(keyBefore));
+    });
+
+    test('200 with an unparsable body keeps the record and shows confirmation error', () async {
+      setupAddress(checkout);
+
+      adapter.responseOverride = '[]';
+      await checkout.placeOrder(cartProvider: cart); // 200 but body is a JSON array
+
+      // Record should be kept (server may have created the order)
+      expect(StorageService.getCheckoutIdempotency(), isNotNull);
+
+      // User-facing message
+      expect(
+        checkout.errorMessage,
+        "We couldn't confirm your order. Check My Orders before trying again.",
+      );
+
+      adapter.responseOverride = null;
+    });
   });
 
   group('Order total display tests', () {
     setUp(() {
-      checkout.setAddressFields(
-        fullName: 'John Doe',
-        phone: '03001234567',
-        email: 'john@example.com',
-        street: '123 St',
-        city: 'Lahore',
-        postalCode: '54000',
-      );
+      setupAddress(checkout);
     });
 
     test('placeOrder returns server total when response includes one', () async {
@@ -301,10 +490,10 @@ void main() {
       adapter.responseOverride =
           '{"success": true, "data": {"id": 2, "subtotal": 1000, "status": "pending", "payment_method": "cod", "items": []}}';
 
+      final expectedTotal = cart.grandTotal;
       final order = await checkout.placeOrder(cartProvider: cart);
       expect(order, isNotNull);
-      // Client total: 2 items at 500 each → subtotal 1000, no shipping/discount.
-      expect(order!.total, closeTo(cart.grandTotal, 0.01));
+      expect(order!.total, closeTo(expectedTotal, 0.01));
       expect(order.paymentMethod, 'cod');
     });
 
