@@ -13,7 +13,7 @@ class ApiEndpoints {
   static const String forgotPassword = '/auth/forgot-password';
   static const String resetPassword = '/auth/reset-password';
   static const String googleExchange = '/auth/google/exchange';
-  static const String profile = '/auth/profile';
+  static const String profile = '/auth/me';
 
   // Catalog
   static const String products = '/products';
