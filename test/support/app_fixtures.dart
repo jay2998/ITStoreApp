@@ -582,6 +582,7 @@ class AppFixtures {
       },
       '/auth/google/exchange': loginPayload(),
       '/auth/profile': profilePayload(),
+      '/auth/me': profilePayload(),
       '/auth/logout': <String, dynamic>{'success': true},
       '/reviews': <String, dynamic>{
         'success': true,
