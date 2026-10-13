@@ -59,12 +59,12 @@ class PendingGuestMerge {
   }
 
   Map<String, dynamic> toJson() => {
-    'userId': userId,
-    'oldGuestUuid': oldGuestUuid,
-    'remaining': remaining,
-    'itemAttempts': itemAttempts,
-    'itemStock': itemStock,
-  };
+        'userId': userId,
+        'oldGuestUuid': oldGuestUuid,
+        'remaining': remaining,
+        'itemAttempts': itemAttempts,
+        'itemStock': itemStock,
+      };
 
   factory PendingGuestMerge.fromJson(Map<String, dynamic> json) {
     final remainingRaw = json['remaining'];
@@ -142,8 +142,9 @@ class StorageService {
     _userJson = await _read(_keyUser);
   }
 
-  static SecureStore _defaultStore() =>
-      Platform.environment.containsKey('FLUTTER_TEST')
+  static SecureStore _defaultStore() => Platform.environment.containsKey(
+        'FLUTTER_TEST',
+      )
       ? InMemorySecureStore()
       : const SecureSessionStore();
 
@@ -176,15 +177,17 @@ class StorageService {
   }
 
   static Future<void> saveUserJson(String jsonStr) async {
-    _userJson = await _writeConfirmed(_keyUser, jsonStr) == jsonStr
-        ? jsonStr
-        : null;
+    _userJson =
+        await _writeConfirmed(_keyUser, jsonStr) == jsonStr ? jsonStr : null;
   }
 
   static String? getUserJson() => _userJson;
 
   static Future<void> savePendingGuestMerge(PendingGuestMerge merge) async {
-    await _prefs?.setString(_keyPendingMerge, jsonEncode(merge.toJson()));
+    await _prefs?.setString(
+      _keyPendingMerge,
+      jsonEncode(merge.toJson()),
+    );
   }
 
   static PendingGuestMerge? getPendingGuestMerge() {
@@ -205,8 +208,7 @@ class StorageService {
 
   // -- checkout idempotency record ---------------------------------------
 
-  static const String _keyCheckoutIdempotency =
-      'zeescents_checkout_idempotency';
+  static const String _keyCheckoutIdempotency = 'zeescents_checkout_idempotency';
 
   /// Persisted snapshot of the last checkout attempt so that a retry
   /// (after app kill, network timeout, 5xx, etc.) reuses the same
@@ -214,9 +216,7 @@ class StorageService {
   ///
   /// Stores only: {key, fingerprint, ts, outcome}
   /// Never stores wallet fields, addresses, tokens or personal data.
-  static Future<void> saveCheckoutIdempotency(
-    Map<String, dynamic> record,
-  ) async {
+  static Future<void> saveCheckoutIdempotency(Map<String, dynamic> record) async {
     await _prefs?.setString(_keyCheckoutIdempotency, jsonEncode(record));
   }
 

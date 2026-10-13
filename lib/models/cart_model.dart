@@ -26,8 +26,10 @@ class CartItemModel {
     this.stockValue,
   });
 
-  String get resolvedImage =>
-      resolveImageUrl(image, fallback: AppAssets.fallbackProductImage);
+  String get resolvedImage => resolveImageUrl(
+    image,
+    fallback: AppAssets.fallbackProductImage,
+  );
 
   double get itemTotal => price * quantity;
 
@@ -60,9 +62,8 @@ class CartItemModel {
             (json['product'] as Map).containsKey('stock_quantity'));
     final stockRaw =
         json['stock_quantity'] ?? json['product']?['stock_quantity'];
-    final parsedStock = stockRaw != null
-        ? int.tryParse(stockRaw.toString())
-        : null;
+    final parsedStock =
+        stockRaw != null ? int.tryParse(stockRaw.toString()) : null;
 
     return CartItemModel(
       id: json['id'],

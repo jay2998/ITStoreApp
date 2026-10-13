@@ -20,7 +20,10 @@ void showSessionExpiredSnack() {
       behavior: SnackBarBehavior.floating,
       content: Text('Your session expired. Sign in to continue.'),
       duration: Duration(seconds: 6),
-      action: SnackBarAction(label: 'Sign in', onPressed: _openLoginScreen),
+      action: SnackBarAction(
+        label: 'Sign in',
+        onPressed: _openLoginScreen,
+      ),
     ),
   );
 }

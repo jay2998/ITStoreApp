@@ -7,7 +7,7 @@ class AppAssets {
   /// (Flutter cannot render SVG without flutter_svg).
   static const String logoSvg = 'assets/images/ITStoreLogo.svg';
 
-  /// Rasterised [logoSvg] — icon + "IT / STORE" wordmark, @3x (435x192).
+  /// Rasterised [logoSvg] — icon + "IT / STORE" wordmark, @3x (780x192).
   static const String brandLockup = 'assets/images/it_store_lockup.png';
 
   /// Launcher icon source (1024x1024).
@@ -19,7 +19,6 @@ class AppAssets {
 
   /// Decorative tech product photo used as the splash backdrop.
   static const String splashTech = 'assets/images/splash_tech.jpg';
-
   /// Local fallback art — bundled in the APK, never fetched over the network.
   /// Regenerate with `python tool/make_placeholders.py`.
   static const String placeholderProduct =

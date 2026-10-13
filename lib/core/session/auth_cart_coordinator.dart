@@ -72,11 +72,11 @@ class AuthCartCoordinator {
     ApiClient? api,
     required CartProvider cart,
     required ProductProvider products,
-  }) : _api = api ?? ApiClient(),
-       // ignore: prefer_initializing_formals
-       _cart = cart,
-       // ignore: prefer_initializing_formals
-       _products = products;
+  })  : _api = api ?? ApiClient(),
+        // ignore: prefer_initializing_formals
+        _cart = cart,
+        // ignore: prefer_initializing_formals
+        _products = products;
 
   bool get isRunning => _isRunning;
 
@@ -220,15 +220,12 @@ class AuthCartCoordinator {
 
   /// Processes the pending merge at app start for the signed-in user.
   Future<GuestMergeResult?> processPendingAtStartup(
-    dynamic signedInUserId,
-  ) async {
+      dynamic signedInUserId) async {
     return retryForSignedInUser(signedInUserId);
   }
 
   Future<GuestMergeResult?> _retryUnreadRecord(
-    PendingGuestMerge record,
-    dynamic signedInUserId,
-  ) async {
+      PendingGuestMerge record, dynamic signedInUserId) async {
     _isRunning = true;
     try {
       if (!_mayContinue(signedInUserId)) return null;
@@ -291,12 +288,13 @@ class AuthCartCoordinator {
   /// (network/timeout/5xx -> keep and retry) or permanent (4xx ->
   /// drop). Never throws.
   Future<({CartModel cart, _MergeFailure error})> _readGuestCart(
-    String guestUuid,
-  ) async {
+      String guestUuid) async {
     try {
       final response = await _api.get(
         ApiEndpoints.cart,
-        options: Options(extra: {'skipAuth': true, 'guestUuid': guestUuid}),
+        options: Options(
+          extra: {'skipAuth': true, 'guestUuid': guestUuid},
+        ),
       );
       final status = response.statusCode ?? 200;
       if (status >= 500) {
@@ -305,10 +303,7 @@ class AuthCartCoordinator {
       if (status >= 400) {
         return (cart: CartModel(items: []), error: _MergeFailure.permanent);
       }
-      return (
-        cart: CartModel.fromJson(response.data),
-        error: _MergeFailure.none,
-      );
+      return (cart: CartModel.fromJson(response.data), error: _MergeFailure.none);
     } on DioException catch (e) {
       final status = e.response?.statusCode;
       if (status != null && status >= 400 && status < 500) {
@@ -435,7 +430,11 @@ class AuthCartCoordinator {
       }
       final addQty = guestQty < allowed ? guestQty : allowed;
 
-      final outcome = await _addWithFailureClass(product.id, addQty, productId);
+      final outcome = await _addWithFailureClass(
+        product.id,
+        addQty,
+        productId,
+      );
       if (outcome == _MergeFailure.none) {
         // Success: remove from remaining and persist.
         addedCount += addQty;
@@ -447,7 +446,8 @@ class AuthCartCoordinator {
         await _removeFromRemaining(productId);
       } else {
         // Transient (network/timeout/5xx): keep and count attempts.
-        final attempts = (record.itemAttempts[productId] ?? 0) + 1;
+        final attempts =
+            (record.itemAttempts[productId] ?? 0) + 1;
         if (attempts >= 3) {
           // After 3 transient failures drop the item.
           unavailableCount++;
@@ -459,8 +459,7 @@ class AuthCartCoordinator {
     }
 
     final updatedRecord = StorageService.getPendingGuestMerge();
-    final hasLeftovers =
-        updatedRecord != null &&
+    final hasLeftovers = updatedRecord != null &&
         updatedRecord.remaining != null &&
         updatedRecord.remaining!.isNotEmpty;
 
@@ -509,13 +508,18 @@ class AuthCartCoordinator {
     return total;
   }
 
-  Future<({ProductModel? product, _MergeFailure failure})>
-  _findProductWithResult(String productId) async {
+  Future<({ProductModel? product, _MergeFailure failure})> _findProductWithResult(
+    String productId,
+  ) async {
     // 1. Search the loaded catalog first.
     final existing = _products.allProducts.firstWhere(
       (p) => p.id?.toString() == productId,
-      orElse: () =>
-          ProductModel(id: productId, title: '', slug: productId, price: 0.0),
+      orElse: () => ProductModel(
+        id: productId,
+        title: '',
+        slug: productId,
+        price: 0.0,
+      ),
     );
     if (existing.id?.toString() == productId && existing.title.isNotEmpty) {
       return (product: existing, failure: _MergeFailure.none);
@@ -554,10 +558,7 @@ class AuthCartCoordinator {
       }
       final data = response.data;
       if (data is Map<String, dynamic>) {
-        return (
-          product: ProductModel.fromJson(data),
-          failure: _MergeFailure.none,
-        );
+        return (product: ProductModel.fromJson(data), failure: _MergeFailure.none);
       }
       return (product: null, failure: _MergeFailure.permanent);
     } on DioException catch (e) {
@@ -675,7 +676,10 @@ class AuthCartCoordinator {
           'Some items could not be added. They are saved so you can try again.',
         ),
         duration: const Duration(seconds: 6),
-        action: SnackBarAction(label: 'Retry', onPressed: _retryFromSnackbar),
+        action: SnackBarAction(
+          label: 'Retry',
+          onPressed: _retryFromSnackbar,
+        ),
       ),
     );
   }

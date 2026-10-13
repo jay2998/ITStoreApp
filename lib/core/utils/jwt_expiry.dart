@@ -42,7 +42,9 @@ class JwtExpiry {
         payload += '=' * (4 - remainder);
       }
       final normalized = payload.replaceAll('-', '+').replaceAll('_', '/');
-      final decoded = jsonDecode(utf8.decode(base64.decode(normalized)));
+      final decoded = jsonDecode(
+        utf8.decode(base64.decode(normalized)),
+      );
       if (decoded is! Map<String, dynamic>) return null;
 
       final exp = decoded['exp'];

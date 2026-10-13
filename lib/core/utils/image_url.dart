@@ -5,8 +5,11 @@ import '../api/api_endpoints.dart';
 final String _apiHost = Uri.parse(ApiEndpoints.baseUrl).host;
 
 /// Origin (scheme + host) of the API, used to prefix relative image paths.
-final Uri _apiOrigin = Uri.parse(ApiEndpoints.baseUrl)
-    .replace(path: '', query: null, fragment: null);
+final Uri _apiOrigin = Uri.parse(ApiEndpoints.baseUrl).replace(
+  path: '',
+  query: null,
+  fragment: null,
+);
 
 /// Resolves an image URL coming from API data into a loadable URL.
 ///

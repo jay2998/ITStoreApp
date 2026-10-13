@@ -385,10 +385,7 @@ class AuthProvider extends ChangeNotifier {
     unawaited(
       Future(() async {
         try {
-          await coordinator.mergeForUser(
-            userId: user.id,
-            oldGuestUuid: oldUuid,
-          );
+          await coordinator.mergeForUser(userId: user.id, oldGuestUuid: oldUuid);
         } catch (e) {
           if (kDebugMode) {
             debugPrint('${e.runtimeType}');
