@@ -3,11 +3,12 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../models/product_model.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/curved_bottom_nav.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/product/product_card.dart';
@@ -113,7 +114,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
       ),
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -170,7 +171,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
               : () => _moveToBag(product, wishlist, cart),
           style: ElevatedButton.styleFrom(
             backgroundColor: AppColors.primary,
-            foregroundColor: Colors.white,
+            foregroundColor: AppColors.onPrimary,
             disabledBackgroundColor: AppColors.surfaceMuted,
             disabledForegroundColor: AppColors.textMuted,
             elevation: 0,
@@ -183,7 +184,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                   ),
                 )
               : Row(
@@ -198,7 +199,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: AppTypography.button.copyWith(
-                          color: Colors.white,
+                          color: AppColors.onPrimary,
                         ),
                       ),
                     ),
@@ -221,7 +222,6 @@ class _WishlistScreenState extends State<WishlistScreen> {
         scrolledUnder: _scrolledUnder,
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
       ),
       body: TopBarScrollSync(
         notifier: _scrolledUnder,
@@ -231,7 +231,7 @@ class _WishlistScreenState extends State<WishlistScreen> {
             Expanded(
               child: RefreshIndicator(
                 color: AppColors.primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.onPrimary,
                 onRefresh: () => wishlist.fetchWishlist(),
                 child:
                     (_isScreenEntering || (wishlist.isLoading && items.isEmpty))
@@ -245,7 +245,9 @@ class _WishlistScreenState extends State<WishlistScreen> {
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 2,
-                                  mainAxisExtent: cardWidth + 176,
+                                  mainAxisExtent:
+                                      cardWidth / ProductCard.imageAspectRatio +
+                                      ProductCard.gridDetailsExtent,
                                   crossAxisSpacing: AppSpacing.md,
                                   mainAxisSpacing: AppSpacing.md,
                                 ),
@@ -280,13 +282,16 @@ class _WishlistScreenState extends State<WishlistScreen> {
                               16,
                               16,
                               16,
-                              16 + CurvedBottomNav.contentPadding(context),
+                              16 + AppNavBar.contentPadding(context),
                             ),
                             itemCount: items.length,
                             gridDelegate:
                                 SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 2,
-                                  mainAxisExtent: cardWidth + 176 + 60,
+                                  mainAxisExtent:
+                                      cardWidth / ProductCard.imageAspectRatio +
+                                      ProductCard.gridDetailsExtent +
+                                      60,
                                   crossAxisSpacing: AppSpacing.md,
                                   mainAxisSpacing: AppSpacing.md,
                                 ),

@@ -7,7 +7,7 @@ import 'package:e_commerce_app/screens/cart/cart_screen.dart';
 import 'package:e_commerce_app/theme/app_spacing.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
 import 'package:e_commerce_app/widgets/cart/cart_item_tile.dart';
-import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
+import 'package:e_commerce_app/widgets/navigation/app_nav_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -22,7 +22,7 @@ Future<void> _settle(WidgetTester tester, {int rounds = 16}) async {
 }
 
 Rect _rect(WidgetTester tester, Finder f) {
-  final box = tester.renderObject<RenderBox>(f);
+  final box = tester.renderObject<RenderBox>(f.first);
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
@@ -52,31 +52,31 @@ Widget _host() => MultiProvider(
     home: Scaffold(
       extendBody: true,
       body: CartScreen(onNavigateToShop: () {}, onNavigateTab: (_) {}),
-      bottomNavigationBar: CurvedBottomNav(
+      bottomNavigationBar: AppNavBar(
         currentIndex: 3,
         onTap: (_) {},
         items: const [
-          CurvedNavItem(
+          AppNavItem(
             icon: Icons.home_outlined,
             activeIcon: Icons.home_rounded,
             label: 'Home',
           ),
-          CurvedNavItem(
+          AppNavItem(
             icon: Icons.storefront_outlined,
             activeIcon: Icons.storefront,
             label: 'Shop',
           ),
-          CurvedNavItem(
+          AppNavItem(
             icon: Icons.favorite_border_rounded,
             activeIcon: Icons.favorite_rounded,
             label: 'Wishlist',
           ),
-          CurvedNavItem(
+          AppNavItem(
             icon: Icons.shopping_bag_outlined,
             activeIcon: Icons.shopping_bag_rounded,
             label: 'Bag',
           ),
-          CurvedNavItem(
+          AppNavItem(
             icon: Icons.person_outline_rounded,
             activeIcon: Icons.person_rounded,
             label: 'Profile',
@@ -118,7 +118,7 @@ void main() {
     ) async {
       await _pump(tester, size);
 
-      final navRect = _rect(tester, find.byType(CurvedBottomNav));
+      final navRect = _rect(tester, find.byType(AppNavBar).first);
       final barRect = _rect(tester, _checkoutBar());
       final viewportFinder = find.byType(Scrollable).first;
       final viewport = _rect(tester, viewportFinder);

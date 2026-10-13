@@ -67,7 +67,8 @@ class FixtureApiAdapter implements HttpClientAdapter {
       // Build the pattern from the raw key: RegExp.escape leaves ':' alone
       // (it is not a metacharacter), so segments are swapped first and the
       // literal parts are escaped afterwards.
-      final pattern = '^'
+      final pattern =
+          '^'
           '${key.split('/').map((seg) => seg.startsWith(':') ? '[^/]+' : RegExp.escape(seg)).join('/')}'
           '\$';
       if (RegExp(pattern).hasMatch(withoutQuery)) return entry.value;
@@ -133,10 +134,8 @@ class ScreenshotWriter {
     await tester.pump(const Duration(milliseconds: 150));
 
     final bytes = await tester.runAsync(() async {
-      final ui.Image image = await (boundary.debugLayer! as OffsetLayer).toImage(
-        local,
-        pixelRatio: zoom,
-      );
+      final ui.Image image = await (boundary.debugLayer! as OffsetLayer)
+          .toImage(local, pixelRatio: zoom);
       final ByteData? data = await image.toByteData(
         format: ui.ImageByteFormat.png,
       );

@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../theme/app_spacing.dart';
 import '../common/shimmer_loading.dart';
+import 'product_card.dart';
 
+/// Loading placeholder that mirrors [ProductCard]'s grid layout: a pulsing
+/// image tile on top and a fixed-height body of text bars below.
 class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({super.key});
 
@@ -20,38 +22,30 @@ class ProductCardSkeleton extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           AspectRatio(
-            aspectRatio: 1,
+            aspectRatio: ProductCard.imageAspectRatio,
             child: Builder(
               builder: (context) => Container(color: ShimmerPulse.of(context)),
             ),
           ),
           Expanded(
             child: Padding(
-              padding: const EdgeInsets.all(AppSpacing.md),
+              padding: const EdgeInsets.fromLTRB(8, 6, 8, 6),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const ShimmerBox(width: 72, height: 10, borderRadius: 4),
-                  const SizedBox(height: AppSpacing.sm),
                   const ShimmerBox(
                     width: double.infinity,
-                    height: 14,
+                    height: 12,
                     borderRadius: 4,
                   ),
-                  const SizedBox(height: 5),
-                  const ShimmerBox(width: 90, height: 14, borderRadius: 4),
+                  const SizedBox(height: 4),
+                  const ShimmerBox(width: 80, height: 12, borderRadius: 4),
                   const Spacer(),
                   Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: const [
-                      Expanded(
-                        child: ShimmerBox(
-                          width: 80,
-                          height: 20,
-                          borderRadius: 4,
-                        ),
-                      ),
-                      SizedBox(width: AppSpacing.sm),
-                      ShimmerBox(width: 48, height: 48, borderRadius: 24),
+                      ShimmerBox(width: 60, height: 14, borderRadius: 4),
+                      ShimmerBox(width: 32, height: 14, borderRadius: 8),
                     ],
                   ),
                 ],

@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter/foundation.dart';
 import 'package:dio/dio.dart';
 import 'package:uuid/uuid.dart';
@@ -8,6 +9,7 @@ import '../core/api/api_endpoints.dart';
 import '../core/api/api_error_handler.dart';
 import '../core/services/storage_service.dart';
 import '../models/order_model.dart';
+import '../models/cart_model.dart';
 import 'cart_provider.dart';
 
 /// FNV-1a 64-bit hash of [input].  Returns an unsigned 64-bit integer.
@@ -46,6 +48,7 @@ class CheckoutProvider extends ChangeNotifier {
 
   String _paymentMethod = 'cod'; // 'cod' or 'jazzcash'
   bool _jazzCashOnline = false;
+  bool _jazzCashDemo = false;
 
   String _mobileNumber = '';
   String _cnicLast6 = '';
@@ -72,6 +75,8 @@ class CheckoutProvider extends ChangeNotifier {
   String? get errorMessage => _errorMessage;
   String get paymentMethod => _paymentMethod;
   bool get jazzCashOnline => _jazzCashOnline;
+  bool get jazzCashDemo => _jazzCashDemo;
+  bool get isJazzCashDemo => _paymentMethod == 'jazzcash' && _jazzCashDemo;
   bool get orderTimeoutError => _orderTimeoutError;
   String get idempotencyKey => _idempotencyKey;
 
@@ -98,7 +103,9 @@ class CheckoutProvider extends ChangeNotifier {
     final record = StorageService.getCheckoutIdempotency();
     if (record == null) return;
     final ts = record['ts'] as int? ?? 0;
-    if (DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(ts)).inHours >=
+    if (DateTime.now()
+            .difference(DateTime.fromMillisecondsSinceEpoch(ts))
+            .inHours >=
         _keyTtlHours) {
       await StorageService.clearCheckoutIdempotency();
       return;
@@ -163,12 +170,51 @@ class CheckoutProvider extends ChangeNotifier {
       if (data is Map && data['data'] != null) {
         final accounts = data['data'];
         _jazzCashOnline = accounts['jazzcash']?['online'] == true;
+        _jazzCashDemo = accounts['jazzcash']?['demo'] == true;
       }
       notifyListeners();
     } catch (_) {
       _jazzCashOnline = false;
+      _jazzCashDemo = false;
       notifyListeners();
     }
+  }
+
+  /// JazzCash demo flow: makes zero network calls and leaves the stored
+  /// checkout idempotency record completely unchanged.
+  OrderModel? completeJazzCashDemo({required CartProvider cartProvider}) {
+    if (cartProvider.items.isEmpty) {
+      _errorMessage = 'Your shopping bag is empty.';
+      _orderTimeoutError = false;
+      notifyListeners();
+      return null;
+    }
+
+    _isLoading = false;
+    _errorMessage = null;
+    _orderTimeoutError = false;
+    cartProvider.clearCartLocal();
+    notifyListeners();
+
+    return OrderModel(
+      id: 'DEMO-${DateTime.now().millisecondsSinceEpoch}',
+      date: DateTime.now(),
+      status: 'completed',
+      total: cartProvider.grandTotal,
+      subtotal: cartProvider.subtotal,
+      shippingFee: cartProvider.shippingFee,
+      discount: cartProvider.discount,
+      paymentMethod: 'jazzcash',
+      address: OrderAddress(
+        fullName: _fullName.trim(),
+        phone: _phone.trim(),
+        street: _street.trim(),
+        city: _city.trim(),
+        postalCode: _postalCode.trim(),
+        country: _country,
+      ),
+      items: List<CartItemModel>.from(cartProvider.items),
+    );
   }
 
   Future<OrderModel?> placeOrder({required CartProvider cartProvider}) async {
@@ -222,13 +268,18 @@ class CheckoutProvider extends ChangeNotifier {
       recordTs = record?['ts'] as int? ?? 0;
       final outcome = record?['outcome'] as String? ?? 'unknown';
       final withinTtl =
-          DateTime.now().difference(DateTime.fromMillisecondsSinceEpoch(recordTs)).inHours <
+          DateTime.now()
+              .difference(DateTime.fromMillisecondsSinceEpoch(recordTs))
+              .inHours <
           _keyTtlHours;
 
-      final shouldReuse = record != null &&
+      final shouldReuse =
+          record != null &&
           withinTtl &&
           record['fingerprint'] == fingerprint &&
-          (outcome == 'pending' || outcome == 'unknown' || outcome == 'transient');
+          (outcome == 'pending' ||
+              outcome == 'unknown' ||
+              outcome == 'transient');
 
       if (shouldReuse) {
         _idempotencyKey = record['key'] as String;
@@ -253,8 +304,8 @@ class CheckoutProvider extends ChangeNotifier {
       // If the server didn't include a total, fall back to the client-calculated
       // grand total (captured before the bag is cleared).
       final clientTotal = cartProvider.grandTotal;
-      final OrderModel finalOrder = (rawOrder['total'] == null &&
-              order.total == 0.0)
+      final OrderModel finalOrder =
+          (rawOrder['total'] == null && order.total == 0.0)
           ? OrderModel(
               id: order.id,
               date: order.date,
@@ -273,8 +324,8 @@ class CheckoutProvider extends ChangeNotifier {
             )
           : order;
 
-       // Success: clear the persisted record and generate a fresh key.
-       await StorageService.clearCheckoutIdempotency();
+      // Success: clear the persisted record and generate a fresh key.
+      await StorageService.clearCheckoutIdempotency();
       _idempotencyKey = const Uuid().v4();
       cartProvider.clearCartLocal();
 
@@ -307,7 +358,8 @@ class CheckoutProvider extends ChangeNotifier {
       // Transient: timeout, network error, 5xx, or specific 4xx codes
       // (408, 409, 425, 429) — keep the persisted record so a retry
       // reuses the same key.
-      final isTransient4xx = status == 408 || status == 409 || status == 425 || status == 429;
+      final isTransient4xx =
+          status == 408 || status == 409 || status == 425 || status == 429;
       if (isDio &&
           (e.type == DioExceptionType.connectionTimeout ||
               e.type == DioExceptionType.receiveTimeout ||

@@ -1,7 +1,8 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/ui_flags.dart';
@@ -9,6 +10,8 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../models/product_model.dart';
@@ -16,6 +19,7 @@ import '../../models/review_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
+import '../../theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/custom_button.dart';
@@ -51,12 +55,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   static const double _stepperHit = 48;
   static const double _stackStepperBreakpoint = 360;
 
-  /// Top hairline [_buildStickyBar] paints; it deflates the child layout by
-  /// the same amount, so the reserved scroll space has to include it too.
+  /// Top hairline [_buildStickyBar] paints.
   static const double _barBorderWidth = 1.0;
 
   late final PageController _pageController;
-  late final TabController _tabController;
 
   int _selectedImageIndex = 0;
   int _selectedTab = 0;
@@ -75,14 +77,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   void initState() {
     super.initState();
     _pageController = PageController();
-    _tabController = TabController(length: 2, vsync: this);
     _fetchReviews();
   }
 
   @override
   void dispose() {
     _pageController.dispose();
-    _tabController.dispose();
     _commentController.dispose();
     super.dispose();
   }
@@ -181,6 +181,26 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     widget.onNavigateTab?.call(AppTab.bag);
   }
 
+  void _showFlyToBagAnimation() {
+    final overlay = Overlay.of(context);
+    final renderBox = context.findRenderObject() as RenderBox?;
+    if (renderBox == null) return;
+    final size = renderBox.size;
+
+    final entry = OverlayEntry(
+      builder: (context) => _FlyToBagOverlay(
+        imageUrl: widget.product.mainImage,
+        startPosition: Offset(size.width / 2 - 30, size.height * 0.25),
+        endPosition: Offset(size.width - 60, size.height - 50),
+      ),
+    );
+
+    overlay.insert(entry);
+    Future.delayed(const Duration(milliseconds: 600), () {
+      entry.remove();
+    });
+  }
+
   void _handleAddToBag() async {
     if (widget.product.isSoldOut) return;
 
@@ -196,15 +216,25 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     setState(() => _isAddingToBag = false);
 
     if (success) {
+      _showFlyToBagAnimation();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
             '${widget.product.title} ($_quantity) added to your bag.',
+            style: const TextStyle(
+              color: AppColors.onPrimary,
+              fontWeight: FontWeight.w600,
+            ),
           ),
-          backgroundColor: AppColors.primary,
+          backgroundColor: AppColors.navy,
+          behavior: SnackBarBehavior.floating,
+          margin: EdgeInsets.fromLTRB(16, 0, 16, _stickyBarHeight(context) + 8),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           action: SnackBarAction(
             label: 'VIEW BAG',
-            textColor: AppColors.tint,
+            textColor: AppColors.blueLight,
             onPressed: _goToBag,
           ),
         ),
@@ -271,8 +301,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     );
   }
 
-  /// Height [_buildStickyBar] lays out to, so the scroll view can reserve
-  /// room for it plus [AppSpacing.base] of breathing space.
   double _stickyBarHeight(BuildContext context) {
     final stackStepper =
         MediaQuery.sizeOf(context).width < _stackStepperBreakpoint;
@@ -302,7 +330,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             _buildGallery(context, product),
             _buildThumbnails(context, product.allImages),
             _buildInfoBlock(context, product),
-            _buildTabBar(context),
+            _buildSegmentedControl(context),
             AnimatedSize(
               duration: const Duration(milliseconds: 220),
               curve: Curves.easeOutCubic,
@@ -320,7 +348,6 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
 
   Widget _buildGallery(BuildContext context, ProductModel product) {
     final images = product.allImages;
-    final hasMultiple = images.length > 1;
     final galleryHeight = math.min(
       MediaQuery.sizeOf(context).height * 0.38,
       320.0,
@@ -352,26 +379,23 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => _openImageViewer(images),
-                  child: hasMultiple
-                      ? PageView.builder(
-                          controller: _pageController,
-                          itemCount: images.length,
-                          onPageChanged: (i) =>
-                              setState(() => _selectedImageIndex = i),
-                          itemBuilder: (context, index) =>
-                              _buildGalleryImage(context, images[index]),
-                        )
-                      : _buildGalleryImage(context, images.first),
+                  child: PageView.builder(
+                    controller: _pageController,
+                    itemCount: images.length,
+                    onPageChanged: (i) =>
+                        setState(() => _selectedImageIndex = i),
+                    itemBuilder: (context, index) =>
+                        _buildGalleryImage(context, images[index]),
+                  ),
                 ),
               ),
             ),
-            if (hasMultiple)
-              Positioned(
-                left: 0,
-                right: 0,
-                bottom: AppSpacing.base,
-                child: Center(child: _buildPageDots(images.length)),
-              ),
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: AppSpacing.base,
+              child: Center(child: _buildPageDots(images.length)),
+            ),
             Positioned(
               top: MediaQuery.paddingOf(context).top + AppSpacing.sm,
               left: AppSpacing.base,
@@ -421,7 +445,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
 
   Widget _buildGalleryImage(BuildContext context, String url) => Padding(
     padding: const EdgeInsets.all(AppSpacing.lg),
-                  child: AppImage(
+    child: AppImage(
       imageUrl: url,
       fit: BoxFit.contain,
       memCacheWidth: 1200,
@@ -510,7 +534,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(10),
-    child: AppImage(
+                        child: AppImage(
                           imageUrl: images[i],
                           fit: BoxFit.contain,
                           memCacheWidth: 180,
@@ -551,26 +575,34 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Wrap(
-            spacing: AppSpacing.sm,
-            runSpacing: AppSpacing.sm,
-            crossAxisAlignment: WrapCrossAlignment.center,
+          Row(
             children: [
               if (showProductCategoryLabel && category.isNotEmpty)
                 TechTag(
                   label: category.toUpperCase(),
                   variant: TechTagVariant.neutral,
                 ),
-              if (product.isSoldOut)
-                const TechTag(
-                  label: 'SOLD OUT',
-                  variant: TechTagVariant.neutral,
-                )
-              else
-                const TechTag(
-                  label: 'IN STOCK',
-                  variant: TechTagVariant.success,
+              if (showProductCategoryLabel && category.isNotEmpty)
+                const SizedBox(width: AppSpacing.sm),
+              product.isSoldOut
+                  ? const TechTag(
+                      label: 'SOLD OUT',
+                      variant: TechTagVariant.neutral,
+                    )
+                  : const TechTag(
+                      label: 'IN STOCK',
+                      variant: TechTagVariant.success,
+                    ),
+              const Spacer(),
+              RatingStars(rating: product.rating, size: 14),
+              const SizedBox(width: 4),
+              Text(
+                product.rating.toStringAsFixed(1),
+                style: AppTypography.bodySmall.copyWith(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy,
                 ),
+              ),
             ],
           ),
           const SizedBox(height: AppSpacing.md),
@@ -578,58 +610,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             product.title,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 22,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
-              height: 1.25,
-            ),
+            style: AppTextStyles.h1.copyWith(height: 1.25),
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _buildRatingRow(context, product),
-          const SizedBox(height: AppSpacing.base),
+          const SizedBox(height: AppSpacing.md),
           _buildPriceRow(context, product),
-          const SizedBox(height: AppSpacing.base),
+          const SizedBox(height: AppSpacing.sm),
         ],
       ),
-    );
-  }
-
-  Widget _buildRatingRow(BuildContext context, ProductModel product) {
-    if (_reviews.isEmpty) {
-      return Row(
-        children: [
-          const Icon(
-            Icons.rate_review_outlined,
-            size: 18,
-            color: AppColors.textMuted,
-          ),
-          const SizedBox(width: 6),
-          Text(
-            'No reviews yet',
-            style: AppTypography.bodySmall.copyWith(
-              color: AppColors.textSecondary,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      );
-    }
-
-    return Wrap(
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.xs,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        RatingStars(rating: product.rating, size: 16),
-        Text(
-          '${product.rating.toStringAsFixed(1)} (${reviewCountLabel(_reviews.length)})',
-          style: AppTypography.bodySmall.copyWith(
-            color: AppColors.textSecondary,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ],
     );
   }
 
@@ -640,23 +627,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     children: [
       Text(
         CurrencyFormatter.format(product.price),
-        style: GoogleFonts.spaceGrotesk(
-          fontSize: 24,
-          fontWeight: FontWeight.w700,
-          color: AppColors.navy,
-          fontFeatures: const [FontFeature.tabularFigures()],
-        ),
+        style: AppTextStyles.priceLarge,
       ),
       if (product.hasDiscount)
         Text(
           CurrencyFormatter.format(product.originalPrice),
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 14,
-            fontWeight: FontWeight.w500,
-            color: AppColors.textMuted,
-            decoration: TextDecoration.lineThrough,
-            fontFeatures: const [FontFeature.tabularFigures()],
-          ),
+          style: AppTextStyles.priceOriginal.copyWith(fontSize: 14),
         ),
       if (product.hasDiscount)
         TechTag(
@@ -666,32 +642,51 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     ],
   );
 
-  Widget _buildTabBar(BuildContext context) {
-    return Container(
-      margin: const EdgeInsets.only(top: 8),
-      decoration: const BoxDecoration(
-        border: Border(bottom: BorderSide(color: AppColors.border, width: 1)),
+  Widget _buildSegmentedControl(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.base,
+        vertical: AppSpacing.sm,
       ),
-      child: TabBar(
-        controller: _tabController,
-        onTap: (index) => setState(() => _selectedTab = index),
-        labelColor: AppColors.primary,
-        unselectedLabelColor: AppColors.textMuted,
-        indicatorColor: AppColors.primary,
-        indicatorWeight: 2,
-        indicatorSize: TabBarIndicatorSize.tab,
-        labelStyle: GoogleFonts.spaceGrotesk(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
+      child: Container(
+        height: 44,
+        padding: const EdgeInsets.all(4),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceMuted,
+          borderRadius: AppRadius.pillBorder,
         ),
-        unselectedLabelStyle: GoogleFonts.spaceGrotesk(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
+        child: Row(
+          children: [
+            Expanded(child: _segmentButton(0, 'Overview')),
+            Expanded(child: _segmentButton(1, 'Reviews (${_reviews.length})')),
+          ],
         ),
-        tabs: const [
-          Tab(height: 48, text: 'Overview'),
-          Tab(height: 48, text: 'Reviews'),
-        ],
+      ),
+    );
+  }
+
+  Widget _segmentButton(int index, String label) {
+    final isSelected = _selectedTab == index;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedTab = index),
+      behavior: HitTestBehavior.opaque,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        curve: Curves.easeOutCubic,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: isSelected ? AppColors.surface : Colors.transparent,
+          borderRadius: AppRadius.pillBorder,
+          boxShadow: isSelected ? AppColors.softShadow : null,
+        ),
+        child: Text(
+          label,
+          style: AppTextStyles.button.copyWith(
+            fontSize: 13,
+            color: isSelected ? AppColors.primary : AppColors.textMuted,
+            fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
       ),
     );
   }
@@ -721,14 +716,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               ),
             )
           else
-            Text(
-              description,
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-                height: 1.7,
-                fontSize: 15,
-              ),
-            ),
+            _CollapsibleDescription(text: description),
         ],
       ),
     );
@@ -779,9 +767,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
           textAlign: TextAlign.center,
           maxLines: 2,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
+          style: AppTextStyles.navLabel.copyWith(
             color: AppColors.navy,
             height: 1.2,
           ),
@@ -842,8 +828,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               child: Container(
                 padding: const EdgeInsets.all(AppSpacing.base),
                 decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(16),
+                  color: AppColors.onPrimary,
+                  borderRadius: AppRadius.lgBorder,
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
@@ -889,7 +875,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       padding: const EdgeInsets.all(AppSpacing.base),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
       child: Row(
@@ -923,31 +909,38 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       width: double.infinity,
       padding: const EdgeInsets.symmetric(
         horizontal: AppSpacing.base,
-        vertical: AppSpacing.xl,
+        vertical: AppSpacing.md,
       ),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
-      child: Column(
+      child: Row(
         children: [
           const Icon(
             Icons.reviews_outlined,
-            size: 40,
+            size: 28,
             color: AppColors.textMuted,
           ),
-          const SizedBox(height: AppSpacing.md),
-          Text(
-            'No reviews yet',
-            style: AppTypography.headingMedium,
-            textAlign: TextAlign.center,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'Be the first to share your experience with this product.',
-            style: AppTypography.bodySmall,
-            textAlign: TextAlign.center,
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'No reviews yet',
+                  style: AppTypography.bodyMedium.copyWith(
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  'Be the first to share your experience.',
+                  style: AppTypography.bodySmall,
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -962,7 +955,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       padding: const EdgeInsets.all(AppSpacing.base),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
@@ -1023,7 +1016,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     padding: const EdgeInsets.symmetric(horizontal: 4),
     decoration: BoxDecoration(
       color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillBorder,
     ),
     child: Row(
       mainAxisSize: MainAxisSize.min,
@@ -1039,12 +1032,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             '$_quantity',
             textAlign: TextAlign.center,
             maxLines: 1,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: 14,
-              fontWeight: FontWeight.w700,
-              color: AppColors.navy,
-              fontFeatures: const [FontFeature.tabularFigures()],
-            ),
+            style: AppTextStyles.price.copyWith(fontSize: 14),
           ),
         ),
         _buildStepperButton(
@@ -1130,7 +1118,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                   child: Text(
                     soldOut ? 'Sold out' : 'Add to bag',
                     maxLines: 1,
-                    style: GoogleFonts.spaceGrotesk(
+                    style: AppTextStyles.button.copyWith(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                       color: AppColors.onPrimary,
@@ -1143,7 +1131,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     child: Text(
                       totalStr,
                       maxLines: 1,
-                      style: GoogleFonts.spaceGrotesk(
+                      style: AppTextStyles.price.copyWith(
                         fontSize: 11,
                         fontWeight: FontWeight.w500,
                         color: AppColors.onPrimary,
@@ -1182,7 +1170,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
           child: Text(
             'Buy now',
             maxLines: 1,
-            style: GoogleFonts.spaceGrotesk(
+            style: AppTextStyles.button.copyWith(
               fontSize: 12,
               fontWeight: FontWeight.w700,
               color: AppColors.primary,
@@ -1249,6 +1237,54 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   }
 }
 
+class _CollapsibleDescription extends StatefulWidget {
+  final String text;
+
+  const _CollapsibleDescription({required this.text});
+
+  @override
+  State<_CollapsibleDescription> createState() =>
+      _CollapsibleDescriptionState();
+}
+
+class _CollapsibleDescriptionState extends State<_CollapsibleDescription> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          widget.text,
+          maxLines: _expanded ? null : 3,
+          overflow: _expanded ? TextOverflow.visible : TextOverflow.ellipsis,
+          style: AppTypography.bodyMedium.copyWith(
+            color: AppColors.textSecondary,
+            height: 1.6,
+            fontSize: 14.5,
+          ),
+        ),
+        const SizedBox(height: 4),
+        GestureDetector(
+          onTap: () => setState(() => _expanded = !_expanded),
+          behavior: HitTestBehavior.opaque,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Text(
+              _expanded ? 'Show less' : 'Read more',
+              style: AppTypography.bodySmall.copyWith(
+                fontWeight: FontWeight.w700,
+                color: AppColors.primary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _CircleIconButton extends StatelessWidget {
   final IconData icon;
   final String tooltip;
@@ -1277,20 +1313,111 @@ class _CircleIconButton extends StatelessWidget {
             width: 48,
             height: 48,
             child: Center(
-              child: Container(
-                width: 40,
-                height: 40,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.surface,
-                  shape: BoxShape.circle,
+              child: ClipOval(
+                child: BackdropFilter(
+                  filter: ImageFilter.blur(sigmaX: 12, sigmaY: 12),
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      color: AppColors.surface.withValues(alpha: 0.75),
+                      shape: BoxShape.circle,
+                    ),
+                    child: Icon(
+                      icon,
+                      size: 20,
+                      color: iconColor ?? AppColors.navy,
+                    ),
+                  ),
                 ),
-                child: Icon(icon, size: 20, color: iconColor ?? AppColors.navy),
               ),
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _FlyToBagOverlay extends StatefulWidget {
+  final String imageUrl;
+  final Offset startPosition;
+  final Offset endPosition;
+
+  const _FlyToBagOverlay({
+    required this.imageUrl,
+    required this.startPosition,
+    required this.endPosition,
+  });
+
+  @override
+  State<_FlyToBagOverlay> createState() => _FlyToBagOverlayState();
+}
+
+class _FlyToBagOverlayState extends State<_FlyToBagOverlay>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 550),
+  );
+
+  late final Animation<Offset> _position = Tween<Offset>(
+    begin: widget.startPosition,
+    end: widget.endPosition,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeInOutCubic));
+
+  late final Animation<double> _scale = Tween<double>(
+    begin: 1.0,
+    end: 0.2,
+  ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
+
+  @override
+  void initState() {
+    super.initState();
+    if (appAnimationsEnabled(context)) {
+      _controller.forward();
+    } else {
+      _controller.value = 1.0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, child) {
+        final pos = _position.value;
+        final s = _scale.value;
+        return Positioned(
+          left: pos.dx,
+          top: pos.dy,
+          child: Transform.scale(
+            scale: s,
+            child: Material(
+              elevation: 8,
+              borderRadius: BorderRadius.circular(16),
+              child: SizedBox(
+                width: 60,
+                height: 60,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(16),
+                  child: AppImage(
+                    imageUrl: widget.imageUrl,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -1338,7 +1465,7 @@ class _ProductImageViewerState extends State<_ProductImageViewer> {
               minScale: 1,
               maxScale: 4,
               child: Center(
-                          child: AppImage(
+                child: AppImage(
                   imageUrl: widget.images[index],
                   fit: BoxFit.contain,
                   placeholder: (context, url) => const SizedBox(
@@ -1383,12 +1510,12 @@ class _ProductImageViewerState extends State<_ProductImageViewer> {
                   ),
                   decoration: BoxDecoration(
                     color: AppColors.navy.withValues(alpha: 0.7),
-                    borderRadius: BorderRadius.circular(999),
+                    borderRadius: AppRadius.pillBorder,
                   ),
                   child: Text(
                     '${_index + 1} / ${widget.images.length}',
                     style: AppTypography.bodySmall.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                     ),
                   ),
                 ),

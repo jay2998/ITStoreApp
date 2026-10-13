@@ -1,21 +1,25 @@
+import 'dart:async';
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
-import '../../widgets/curved_bottom_nav.dart';
-import '../../providers/product_provider.dart';
 import '../../providers/cms_provider.dart';
+import '../../providers/product_provider.dart';
+import '../../theme/app_motion.dart';
 import '../../widgets/common/app_top_bar.dart';
-import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/skeleton_box.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
+import '../../widgets/navigation/app_tabs.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
-import '../../widgets/navigation/app_tabs.dart';
 import 'product_detail_screen.dart';
 
 class ShopScreen extends StatefulWidget {
@@ -32,6 +36,9 @@ class _ShopScreenState extends State<ShopScreen> {
   late final ScrollController _scrollController;
   bool _isScreenEntering = true;
   bool _isGridView = true;
+
+  /// Focuses the header search field when the top-bar search action is tapped.
+  final FocusNode _searchFocusNode = FocusNode();
 
   /// Drives the top bar's bottom border.
   final ValueNotifier<bool> _scrolledUnder = ValueNotifier<bool>(false);
@@ -64,6 +71,7 @@ class _ShopScreenState extends State<ShopScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
+    _searchFocusNode.dispose();
     _scrolledUnder.dispose();
     super.dispose();
   }
@@ -98,7 +106,7 @@ class _ShopScreenState extends State<ShopScreen> {
   void _showSortModal(BuildContext context, ProductProvider provider) {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.onPrimary,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
@@ -153,11 +161,17 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  static const double _cardDetailsExtent = 135;
+  /// Label for the "no category filter" chip.
+  static const String _allCategoryLabel = 'All';
+
+  /// Height of the fixed info block under each grid image.
+  static const double _cardDetailsExtent = ProductCard.gridDetailsExtent;
 
   double _productCardAspectRatio(double maxWidth) {
     final cardWidth = (maxWidth - 32 - 12) / 2;
-    return cardWidth / (cardWidth + _cardDetailsExtent);
+    final cardHeight =
+        cardWidth / ProductCard.imageAspectRatio + _cardDetailsExtent;
+    return cardWidth / cardHeight;
   }
 
   @override
@@ -165,15 +179,15 @@ class _ShopScreenState extends State<ShopScreen> {
     final productProvider = Provider.of<ProductProvider>(context);
     final products = productProvider.paginatedProducts;
     final categories = [
-      'All Products',
-      ...productProvider.categories.map((c) => c.name),
+      _allCategoryLabel,
+      ...productProvider.catalogueCategories,
     ];
 
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.onPrimary,
       body: Column(
         children: [
-          // Fixed header block: top bar + search, on a solid white background
+          // Sticky header block: top bar, search, merged category chips, active filter chips
           Container(
             color: AppColors.surface,
             child: Column(
@@ -183,12 +197,16 @@ class _ShopScreenState extends State<ShopScreen> {
                   bar: AppTopBar(
                     showLogo: true,
                     showDrawerButton: true,
-                    onNavigateTab: widget.onNavigateTab,
+                    showSearch: true,
+                    onSearch: _searchFocusNode.requestFocus,
                     scrolledUnder: _scrolledUnder,
                   ),
                 ),
                 _buildScreenHeading(),
                 _buildSearchBlock(productProvider),
+                _buildCategoryChips(categories, productProvider),
+                _buildActiveFiltersRow(context, productProvider),
+                _buildDeliveryNotice(context),
               ],
             ),
           ),
@@ -197,16 +215,12 @@ class _ShopScreenState extends State<ShopScreen> {
               notifier: _scrolledUnder,
               child: RefreshIndicator(
                 color: AppColors.primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.onPrimary,
                 onRefresh: _handleRefresh,
                 child: CustomScrollView(
                   controller: _scrollController,
                   physics: const AlwaysScrollableScrollPhysics(),
                   slivers: [
-                    SliverToBoxAdapter(
-                      child: _buildCategoryChips(categories, productProvider),
-                    ),
-                    SliverToBoxAdapter(child: _buildDeliveryNotice(context)),
                     SliverToBoxAdapter(
                       child: _buildToolbar(context, productProvider),
                     ),
@@ -218,20 +232,13 @@ class _ShopScreenState extends State<ShopScreen> {
                     else if (products.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
-                        child: EmptyState(
-                          icon: Icons.search_off_rounded,
-                          title: 'No products found',
-                          subtitle:
-                              'Try adjusting your search or category filter',
-                          buttonText: 'Clear filters',
-                          onPressed: productProvider.clearFilters,
-                        ),
+                        child: _buildEmptyState(context, productProvider),
                       )
                     else ...[
                       if (_isGridView)
                         SliverLayoutBuilder(
                           builder: (context, constraints) => SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                             sliver: SliverGrid(
                               gridDelegate:
                                   SliverGridDelegateWithFixedCrossAxisCount(
@@ -247,14 +254,17 @@ class _ShopScreenState extends State<ShopScreen> {
                                 index,
                               ) {
                                 final product = products[index];
-                                return _buildProductCard(product);
+                                return _StaggeredCard(
+                                  index: index,
+                                  child: _buildProductCard(product),
+                                );
                               }, childCount: products.length),
                             ),
                           ),
                         )
                       else
                         SliverPadding(
-                          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+                          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
                           sliver: SliverList(
                             delegate: SliverChildBuilderDelegate((
                               context,
@@ -263,9 +273,12 @@ class _ShopScreenState extends State<ShopScreen> {
                               final product = products[index];
                               return Padding(
                                 padding: const EdgeInsets.only(bottom: 12),
-                                child: _buildProductCard(
-                                  product,
-                                  isListLayout: true,
+                                child: _StaggeredCard(
+                                  index: index,
+                                  child: _buildProductCard(
+                                    product,
+                                    isListLayout: true,
+                                  ),
                                 ),
                               );
                             }, childCount: products.length),
@@ -289,7 +302,7 @@ class _ShopScreenState extends State<ShopScreen> {
                         ),
                       SliverToBoxAdapter(
                         child: SizedBox(
-                          height: CurvedBottomNav.contentPadding(context),
+                          height: AppNavBar.contentPadding(context),
                         ),
                       ),
                     ],
@@ -311,20 +324,16 @@ class _ShopScreenState extends State<ShopScreen> {
         'All Products',
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.spaceGrotesk(
-          fontSize: 16,
-          fontWeight: FontWeight.w700,
-          height: 1.2,
-          color: AppColors.navy,
-        ),
+        style: AppTextStyles.price.copyWith(fontSize: 16, height: 1.2),
       ),
     ),
   );
 
   /// Search field pinned directly beneath the top bar as part of the fixed header block.
   Widget _buildSearchBlock(ProductProvider provider) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 8, 16, 8),
+    padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
     child: TextField(
+      focusNode: _searchFocusNode,
       onChanged: provider.setSearchQuery,
       style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
       decoration: InputDecoration(
@@ -349,7 +358,7 @@ class _ShopScreenState extends State<ShopScreen> {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 16,
-          vertical: 14,
+          vertical: 12,
         ),
         border: const OutlineInputBorder(
           borderRadius: BorderRadius.all(Radius.circular(999)),
@@ -367,14 +376,14 @@ class _ShopScreenState extends State<ShopScreen> {
     ),
   );
 
-  /// Category chips: primary when selected, surfaceMuted otherwise.
+  /// Merged horizontally scrollable category chip row.
   Widget _buildCategoryChips(
     List<String> categories,
     ProductProvider productProvider,
   ) => Padding(
-    padding: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.only(top: 2, bottom: 4),
     child: SizedBox(
-      height: 44,
+      height: 38,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -382,33 +391,35 @@ class _ShopScreenState extends State<ShopScreen> {
         separatorBuilder: (context, index) => const SizedBox(width: 8),
         itemBuilder: (context, index) {
           final category = categories[index];
-          final isSelected =
-              productProvider.selectedCategory.toLowerCase() ==
-                  category.toLowerCase() ||
-              (category == 'All Products' &&
-                  productProvider.selectedCategory.toLowerCase() == 'all');
+          final isAll = category == _allCategoryLabel;
+          final selectedCategory = productProvider.selectedCategory
+              .toLowerCase();
+          final isSelected = isAll
+              ? (selectedCategory == 'all' ||
+                    selectedCategory == 'all products')
+              : selectedCategory == category.toLowerCase();
 
           return Material(
             color: isSelected ? AppColors.primary : AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pillBorder,
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
                 productProvider.setSearchQuery('');
-                productProvider.setSelectedCategory(category);
+                productProvider.setSelectedCategory(
+                  isAll ? 'All Products' : category,
+                );
               },
               child: Container(
-                constraints: const BoxConstraints(minHeight: 44),
                 alignment: Alignment.center,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
                   category,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.spaceGrotesk(
-                    fontSize: 13,
-                    color: isSelected ? Colors.white : AppColors.navy,
-                    fontWeight: FontWeight.w600,
+                  style: AppTextStyles.button.copyWith(
+                    fontSize: 12.5,
+                    color: isSelected ? AppColors.onPrimary : AppColors.navy,
                   ),
                 ),
               ),
@@ -419,7 +430,73 @@ class _ShopScreenState extends State<ShopScreen> {
     ),
   );
 
-  /// Small muted TechTag line under chips for free delivery note.
+  /// Active filter chips with removable 'x' icon and 'Clear all' action.
+  Widget _buildActiveFiltersRow(
+    BuildContext context,
+    ProductProvider provider,
+  ) {
+    final hasCategoryFilter =
+        provider.selectedCategory.toLowerCase() != 'all' &&
+        provider.selectedCategory.toLowerCase() != 'all products';
+    final hasSearchFilter = provider.searchQuery.isNotEmpty;
+    final hasSortFilter = provider.selectedSort != SortOption.featured;
+
+    if (!hasCategoryFilter && !hasSearchFilter && !hasSortFilter) {
+      return const SizedBox.shrink();
+    }
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 6),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          children: [
+            Text(
+              'Active:',
+              style: AppTypography.bodySmall.copyWith(
+                fontSize: 11,
+                fontWeight: FontWeight.w600,
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(width: 8),
+            if (hasCategoryFilter)
+              _ActiveFilterChip(
+                label: provider.selectedCategory,
+                onRemove: () => provider.setSelectedCategory('All Products'),
+              ),
+            if (hasSearchFilter)
+              _ActiveFilterChip(
+                label: '"${provider.searchQuery}"',
+                onRemove: () => provider.setSearchQuery(''),
+              ),
+            if (hasSortFilter)
+              _ActiveFilterChip(
+                label: provider.selectedSort.label,
+                onRemove: () => provider.setSelectedSort(SortOption.featured),
+              ),
+            const SizedBox(width: 4),
+            InkWell(
+              onTap: provider.clearFilters,
+              borderRadius: BorderRadius.circular(12),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                child: Text(
+                  'Clear all',
+                  style: AppTypography.bodySmall.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.primary,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildDeliveryNotice(BuildContext context) {
     final threshold = Provider.of<CartProvider>(
       context,
@@ -427,12 +504,12 @@ class _ShopScreenState extends State<ShopScreen> {
     ).freeShippingThreshold;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+      padding: const EdgeInsets.fromLTRB(16, 2, 16, 4),
       child: Row(
         children: [
           const Icon(
             Icons.local_shipping_outlined,
-            size: 14,
+            size: 13,
             color: AppColors.textMuted,
           ),
           const SizedBox(width: 4),
@@ -452,10 +529,10 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  /// ONE row: "X results" on left; Sort (outlined pill) and grid/list toggle on right.
+  /// ONE compact row: "X results" on left; Sort button & Grid/List toggle on right.
   Widget _buildToolbar(BuildContext context, ProductProvider provider) =>
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 4),
+        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
         child: Row(
           children: [
             Expanded(
@@ -463,9 +540,8 @@ class _ShopScreenState extends State<ShopScreen> {
                 '${provider.filteredProducts.length} results',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.spaceGrotesk(
+                style: AppTextStyles.button.copyWith(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
                   color: AppColors.textMuted,
                 ),
               ),
@@ -480,10 +556,9 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
               label: Text(
                 'Sort',
-                style: GoogleFonts.spaceGrotesk(
-                  color: AppColors.primary,
+                style: AppTextStyles.button.copyWith(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  color: AppColors.primary,
                 ),
               ),
               style: OutlinedButton.styleFrom(
@@ -498,7 +573,7 @@ class _ShopScreenState extends State<ShopScreen> {
               height: 48,
               decoration: BoxDecoration(
                 color: AppColors.surfaceMuted,
-                borderRadius: BorderRadius.circular(999),
+                borderRadius: AppRadius.pillBorder,
               ),
               child: Row(
                 mainAxisSize: MainAxisSize.min,
@@ -553,11 +628,98 @@ class _ShopScreenState extends State<ShopScreen> {
                 child: Icon(
                   icon,
                   size: 18,
-                  color: isSelected ? Colors.white : AppColors.textMuted,
+                  color: isSelected ? AppColors.onPrimary : AppColors.textMuted,
                 ),
               ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildEmptyState(BuildContext context, ProductProvider provider) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            SizedBox(
+              width: 120,
+              height: 120,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  Container(
+                    width: 100,
+                    height: 100,
+                    decoration: BoxDecoration(
+                      color: AppColors.tint,
+                      shape: BoxShape.circle,
+                      boxShadow: AppColors.glow(
+                        color: AppColors.blueLight,
+                        blur: 24,
+                        opacity: 0.25,
+                      ),
+                    ),
+                  ),
+                  const Icon(
+                    Icons.search_off_rounded,
+                    size: 48,
+                    color: AppColors.primary,
+                  ),
+                  Positioned(
+                    top: 8,
+                    right: 12,
+                    child: Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: const BoxDecoration(
+                        color: AppColors.surface,
+                        shape: BoxShape.circle,
+                        boxShadow: AppColors.softShadow,
+                      ),
+                      child: const Icon(
+                        Icons.filter_alt_off_rounded,
+                        size: 18,
+                        color: AppColors.navy,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'No products match your filters',
+              textAlign: TextAlign.center,
+              style: AppTextStyles.h2.copyWith(color: AppColors.navy),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Try a different category or clear search terms to see everything.',
+              textAlign: TextAlign.center,
+              style: AppTypography.bodyMedium.copyWith(
+                color: AppColors.textMuted,
+              ),
+            ),
+            const SizedBox(height: 24),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton.icon(
+                onPressed: provider.clearFilters,
+                icon: const Icon(Icons.refresh_rounded, size: 18),
+                label: const Text('Clear filters'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppColors.primary,
+                  foregroundColor: AppColors.onPrimary,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(horizontal: 24),
+                  shape: const StadiumBorder(),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );
@@ -582,9 +744,9 @@ class _ShopScreenState extends State<ShopScreen> {
       );
 
   Widget _buildListSkeleton() => Container(
-    height: 192,
+    height: 116,
     margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(12),
+    padding: const EdgeInsets.all(10),
     decoration: BoxDecoration(
       color: AppColors.surface,
       borderRadius: BorderRadius.circular(20),
@@ -592,19 +754,18 @@ class _ShopScreenState extends State<ShopScreen> {
     ),
     child: Row(
       children: [
-        const SkeletonBox(width: 128, height: 160, borderRadius: 14),
+        const SkeletonBox(width: 96, height: 96, borderRadius: 16),
         const SizedBox(width: 12),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const SkeletonBox(width: 72, height: 10),
-              const SizedBox(height: 8),
-              const SkeletonBox(width: double.infinity, height: 14),
-              const SizedBox(height: 4),
-              const SkeletonBox(width: 90, height: 14),
-              const Spacer(),
-              const SkeletonBox(width: 100, height: 20),
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: const [
+              SkeletonBox(width: double.infinity, height: 12),
+              SizedBox(height: 6),
+              SkeletonBox(width: 90, height: 12),
+              SizedBox(height: 8),
+              SkeletonBox(width: 48, height: 16, borderRadius: 8),
             ],
           ),
         ),
@@ -616,7 +777,7 @@ class _ShopScreenState extends State<ShopScreen> {
     if (!_isGridView) {
       return <Widget>[
         SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           sliver: SliverList(
             delegate: SliverChildBuilderDelegate(
               (context, index) => _buildListSkeleton(),
@@ -625,7 +786,7 @@ class _ShopScreenState extends State<ShopScreen> {
           ),
         ),
         SliverToBoxAdapter(
-          child: SizedBox(height: CurvedBottomNav.contentPadding(context)),
+          child: SizedBox(height: AppNavBar.contentPadding(context)),
         ),
       ];
     }
@@ -633,7 +794,7 @@ class _ShopScreenState extends State<ShopScreen> {
     return <Widget>[
       SliverLayoutBuilder(
         builder: (context, constraints) => SliverPadding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+          padding: const EdgeInsets.fromLTRB(16, 4, 16, 16),
           sliver: SliverGrid(
             gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
@@ -651,8 +812,114 @@ class _ShopScreenState extends State<ShopScreen> {
         ),
       ),
       SliverToBoxAdapter(
-        child: SizedBox(height: CurvedBottomNav.contentPadding(context)),
+        child: SizedBox(height: AppNavBar.contentPadding(context)),
       ),
     ];
+  }
+}
+
+class _StaggeredCard extends StatefulWidget {
+  final int index;
+  final Widget child;
+
+  const _StaggeredCard({required this.index, required this.child});
+
+  @override
+  State<_StaggeredCard> createState() => _StaggeredCardState();
+}
+
+class _StaggeredCardState extends State<_StaggeredCard>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+  late final Animation<double> _opacity;
+  late final Animation<Offset> _offset;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 300),
+    );
+
+    _opacity = CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic);
+
+    _offset = Tween<Offset>(
+      begin: const Offset(0, 0.08),
+      end: Offset.zero,
+    ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeOutCubic));
+
+    final delayMs = math.min(widget.index, 7) * 40;
+    _timer = Timer(Duration(milliseconds: delayMs), () {
+      if (mounted) {
+        if (appAnimationsEnabled(context)) {
+          _controller.forward();
+        } else {
+          _controller.value = 1.0;
+        }
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!appAnimationsEnabled(context)) {
+      return widget.child;
+    }
+    return FadeTransition(
+      opacity: _opacity,
+      child: SlideTransition(position: _offset, child: widget.child),
+    );
+  }
+}
+
+class _ActiveFilterChip extends StatelessWidget {
+  final String label;
+  final VoidCallback onRemove;
+
+  const _ActiveFilterChip({required this.label, required this.onRemove});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(right: 6),
+      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+      decoration: BoxDecoration(
+        color: AppColors.tint,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            label,
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+              color: AppColors.primary,
+            ),
+          ),
+          const SizedBox(width: 4),
+          GestureDetector(
+            onTap: onRemove,
+            behavior: HitTestBehavior.opaque,
+            child: const Icon(
+              Icons.close_rounded,
+              size: 14,
+              color: AppColors.primary,
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }

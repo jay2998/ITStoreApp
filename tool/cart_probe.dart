@@ -247,7 +247,8 @@ Future<void> main(List<String> args) async {
 
   if (hasCreds && canWrite) {
     final login = await run(
-      () => dio.post('/auth/login', data: {'email': email, 'password': password}),
+      () =>
+          dio.post('/auth/login', data: {'email': email, 'password': password}),
     );
     final loginBody = asJson(login.body);
     token = loginBody is Map ? loginBody['token']?.toString() : null;
@@ -279,8 +280,10 @@ Future<void> main(List<String> args) async {
   }
   final pid = probeProduct?.toString();
   if (probeProduct == null) {
-    stderr.writeln('WARN: no catalog product available - '
-        'T1/T4/T5 cannot run');
+    stderr.writeln(
+      'WARN: no catalog product available - '
+      'T1/T4/T5 cannot run',
+    );
     stderr.writeln('');
     for (final id in ['T1', 'T4', 'T5']) {
       results.add(Result(id, '-', '-', 'SKIPPED (no catalog product)'));
@@ -349,8 +352,8 @@ Future<void> main(List<String> args) async {
             'baseline lines kept: $baselineIdsKept',
         mergedQty >= t1Qty && t1Qty > 0
             ? (baselineIdsKept
-                ? 'MERGED (guest visible, baseline kept)'
-                : 'MERGED (but baseline lines lost)')
+                  ? 'MERGED (guest visible, baseline kept)'
+                  : 'MERGED (but baseline lines lost)')
             : 'NOT MERGED (guest items invisible to account)',
       ),
     );
@@ -415,16 +418,16 @@ Future<void> main(List<String> args) async {
       verdict = q1 == 1 && q2 == 2
           ? 'ADDITIVE (1 + 1 = 2)'
           : q1 == 1 && q2 == 1
-              ? 'REPLACE (second add kept qty at 1)'
-              : 'UNEXPECTED (q1=$q1, q2=$q2)';
+          ? 'REPLACE (second add kept qty at 1)'
+          : 'UNEXPECTED (q1=$q1, q2=$q2)';
     } else {
       verdict = q2 == startQty + 2
           ? 'ADDITIVE (existing qty += 1 each add)'
           : q2 == startQty + 1
-              ? 'SECOND ADD IGNORED (qty + 1 total)'
-              : q2 == 1
-                  ? 'REPLACE (qty reset to request qty)'
-                  : 'UNEXPECTED (start=$startQty, q1=$q1, q2=$q2)';
+          ? 'SECOND ADD IGNORED (qty + 1 total)'
+          : q2 == 1
+          ? 'REPLACE (qty reset to request qty)'
+          : 'UNEXPECTED (start=$startQty, q1=$q1, q2=$q2)';
     }
     results.add(
       Result(
@@ -439,7 +442,10 @@ Future<void> main(List<String> args) async {
 
   // T6a - invalid bearer token (no credentials needed).
   final t6a = await run(
-    () => dio.get('/cart', options: Options(headers: bearer('invalid.token.value'))),
+    () => dio.get(
+      '/cart',
+      options: Options(headers: bearer('invalid.token.value')),
+    ),
   );
   results.add(
     Result(
@@ -449,8 +455,8 @@ Future<void> main(List<String> args) async {
       t6a.status == 401
           ? 'REJECTED 401'
           : t6a.status == 200
-              ? 'ACCEPTED 200 (bad token treated as guest?)'
-              : 'OTHER ${t6a.status}',
+          ? 'ACCEPTED 200 (bad token treated as guest?)'
+          : 'OTHER ${t6a.status}',
     ),
   );
 
@@ -470,8 +476,8 @@ Future<void> main(List<String> args) async {
         t6b.status == 400 || t6b.status == 401 || t6b.status == 403
             ? 'REJECTED ${t6b.status}'
             : t6b.status == 200
-                ? 'ACCEPTED 200 (must not happen)'
-                : 'OTHER ${t6b.status}',
+            ? 'ACCEPTED 200 (must not happen)'
+            : 'OTHER ${t6b.status}',
       ),
     );
   } else {
@@ -492,7 +498,9 @@ Future<void> main(List<String> args) async {
     final t6c = await run(
       () => dio.get(
         '/cart',
-        options: Options(headers: {...bearer('invalid.token.value'), ...guest(guestB)}),
+        options: Options(
+          headers: {...bearer('invalid.token.value'), ...guest(guestB)},
+        ),
       ),
     );
     final t6cQty = CartView.parse(t6c.body).qtyOf(pid!);
@@ -504,8 +512,8 @@ Future<void> main(List<String> args) async {
         t6c.status == 401
             ? 'REJECTED 401'
             : t6c.status == 200 && t6cQty >= 1
-                ? 'ACCEPTED 200 (bad token silently ignored, guest cart served)'
-                : 'OTHER ${t6c.status}',
+            ? 'ACCEPTED 200 (bad token silently ignored, guest cart served)'
+            : 'OTHER ${t6c.status}',
       ),
     );
   } else {
@@ -552,7 +560,7 @@ Future<void> main(List<String> args) async {
         all401
             ? 'INVALID TOKEN -> 401 ON BOTH (401 hook can be used)'
             : 'INVALID TOKEN -> ${listCode ?? "ERR"}/${detailCode ?? "ERR"} '
-                '(not 401 on both - 401 hook incomplete)',
+                  '(not 401 on both - 401 hook incomplete)',
       ),
     );
   } else {
@@ -612,11 +620,11 @@ Future<void> main(List<String> args) async {
         'status ${t4Get.label}, guest qty($pid)=$t4Qty (was $t1Qty)',
         token == null
             ? (t4Qty == t1Qty
-                ? 'PASS (guest cart intact)'
-                : 'FAIL (guest cart lost)')
+                  ? 'PASS (guest cart intact)'
+                  : 'FAIL (guest cart lost)')
             : t4Qty >= t1Qty
-                ? 'GUEST CART SURVIVES (still shows items)'
-                : 'GUEST CART CONSUMED/CLEARED by merge',
+            ? 'GUEST CART SURVIVES (still shows items)'
+            : 'GUEST CART CONSUMED/CLEARED by merge',
       ),
     );
   }
@@ -625,8 +633,7 @@ Future<void> main(List<String> args) async {
     final now = CartView.parse(
       (await run(
         () => dio.get('/cart', options: Options(headers: bearer(token!))),
-      ))
-          .body,
+      )).body,
     );
     var restored = 0;
     var deleted = 0;
@@ -669,7 +676,7 @@ Future<void> main(List<String> args) async {
   stdout.writeln(
     pid != null
         ? 'guest cart A uses a throwaway UUID (qty($pid)=$t4Qty after the '
-            'probe); no customer data was touched'
+              'probe); no customer data was touched'
         : 'guest cart A uses a throwaway UUID; no customer data was touched',
   );
   stdout.writeln('');

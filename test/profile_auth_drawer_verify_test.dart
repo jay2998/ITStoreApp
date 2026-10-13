@@ -515,134 +515,131 @@ void main() {
     });
   }
 
-  testWidgets(
-    'pixel check: auth heading line 1 stroke is thinner than line 2',
-    (tester) async {
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: AppTheme.light,
-          home: Scaffold(
-            backgroundColor: Colors.white,
-            body: Center(
-              child: RepaintBoundary(
-                key: key,
-                child: Container(
-                  color: Colors.white,
-                  padding: const EdgeInsets.all(20),
-                  child: const AuthScaffold(
-                    titleLead: 'WELCOME BACK',
-                    titleTrail: 'WELCOME BACK',
-                    subtitle: 'Please sign in to continue',
-                    child: SizedBox(),
-                  ),
+  testWidgets('pixel check: auth heading line 1 stroke is thinner than line 2', (
+    tester,
+  ) async {
+    final key = GlobalKey();
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          backgroundColor: Colors.white,
+          body: Center(
+            child: RepaintBoundary(
+              key: key,
+              child: Container(
+                color: Colors.white,
+                padding: const EdgeInsets.all(20),
+                child: const AuthScaffold(
+                  titleLead: 'WELCOME BACK',
+                  titleTrail: 'WELCOME BACK',
+                  subtitle: 'Please sign in to continue',
+                  child: SizedBox(),
                 ),
               ),
             ),
           ),
         ),
+      ),
+    );
+    await _settle(tester);
+
+    final headingFinder = find.byWidgetPredicate(
+      (w) =>
+          w is Text &&
+          w.textSpan != null &&
+          w.textSpan!.toPlainText().startsWith('WELCOME BACK'),
+      description: 'auth heading',
+    );
+    expect(headingFinder, findsOneWidget);
+
+    const pixelRatio = 2.0;
+    final boundary =
+        key.currentContext!.findRenderObject() as RenderRepaintBoundary;
+    final boundaryTopLeft = _rect(tester, find.byKey(key)).topLeft;
+    // Heading box in the boundary's own pixel space.
+    final headingRect = _rect(tester, headingFinder).shift(-boundaryTopLeft);
+    final heading = Rect.fromLTWH(
+      headingRect.left * pixelRatio,
+      headingRect.top * pixelRatio,
+      headingRect.width * pixelRatio,
+      headingRect.height * pixelRatio,
+    );
+
+    // `toImage` is a real engine call and must run outside the fake-async zone.
+    final capture = await tester.runAsync(() async {
+      final image = await boundary.toImage(pixelRatio: pixelRatio);
+      final byteData = await image.toByteData(format: ImageByteFormat.rawRgba);
+      final bytes = byteData!.buffer.asUint8List(
+        byteData.offsetInBytes,
+        byteData.lengthInBytes,
       );
-      await _settle(tester);
+      final size = Size(image.width.toDouble(), image.height.toDouble());
+      image.dispose();
+      return (bytes, size);
+    });
+    expect(capture, isNotNull, reason: 'heading capture produced an image');
+    final (bytes, size) = capture!;
 
-      final headingFinder = find.byWidgetPredicate(
-        (w) =>
-            w is Text &&
-            w.textSpan != null &&
-            w.textSpan!.toPlainText().startsWith('WELCOME BACK'),
-        description: 'auth heading',
-      );
-      expect(headingFinder, findsOneWidget);
+    final left = heading.left.floor().clamp(0, size.width.floor());
+    final right = heading.right.ceil().clamp(0, size.width.floor());
+    final top = heading.top.floor().clamp(0, size.height.floor());
+    final bottom = heading.bottom.ceil().clamp(0, size.height.floor());
+    final width = size.width.floor();
 
-      const pixelRatio = 2.0;
-      final boundary =
-          key.currentContext!.findRenderObject() as RenderRepaintBoundary;
-      final boundaryTopLeft = _rect(tester, find.byKey(key)).topLeft;
-      // Heading box in the boundary's own pixel space.
-      final headingRect = _rect(tester, headingFinder).shift(-boundaryTopLeft);
-      final heading = Rect.fromLTWH(
-        headingRect.left * pixelRatio,
-        headingRect.top * pixelRatio,
-        headingRect.width * pixelRatio,
-        headingRect.height * pixelRatio,
-      );
-
-      // `toImage` is a real engine call and must run outside the fake-async zone.
-      final capture = await tester.runAsync(() async {
-        final image = await boundary.toImage(pixelRatio: pixelRatio);
-        final byteData = await image.toByteData(
-          format: ImageByteFormat.rawRgba,
-        );
-        final bytes = byteData!.buffer.asUint8List(
-          byteData.offsetInBytes,
-          byteData.lengthInBytes,
-        );
-        final size = Size(image.width.toDouble(), image.height.toDouble());
-        image.dispose();
-        return (bytes, size);
-      });
-      expect(capture, isNotNull, reason: 'heading capture produced an image');
-      final (bytes, size) = capture!;
-
-      final left = heading.left.floor().clamp(0, size.width.floor());
-      final right = heading.right.ceil().clamp(0, size.width.floor());
-      final top = heading.top.floor().clamp(0, size.height.floor());
-      final bottom = heading.bottom.ceil().clamp(0, size.height.floor());
-      final width = size.width.floor();
-
-      // Dark pixels per row, restricted to the heading's own columns/rows so
-      // the wordmark, subtitle and back button cannot skew the comparison.
-      final rowCounts = List<int>.filled(bottom - top, 0);
-      for (var y = top; y < bottom; y++) {
-        var count = 0;
-        for (var x = left; x < right; x++) {
-          final index = (y * width + x) * 4;
-          final r = bytes[index];
-          final g = bytes[index + 1];
-          final b = bytes[index + 2];
-          final a = bytes[index + 3];
-          if (a > 50 && (r < 200 || g < 200 || b < 200)) count++;
-        }
-        rowCounts[y - top] = count;
+    // Dark pixels per row, restricted to the heading's own columns/rows so
+    // the wordmark, subtitle and back button cannot skew the comparison.
+    final rowCounts = List<int>.filled(bottom - top, 0);
+    for (var y = top; y < bottom; y++) {
+      var count = 0;
+      for (var x = left; x < right; x++) {
+        final index = (y * width + x) * 4;
+        final r = bytes[index];
+        final g = bytes[index + 1];
+        final b = bytes[index + 2];
+        final a = bytes[index + 3];
+        if (a > 50 && (r < 200 || g < 200 || b < 200)) count++;
       }
+      rowCounts[y - top] = count;
+    }
 
-      final firstRow = rowCounts.indexWhere((c) => c > 0);
-      final lastRow = rowCounts.lastIndexWhere((c) => c > 0);
-      expect(firstRow, greaterThanOrEqualTo(0), reason: 'heading renders');
-      expect(lastRow, greaterThan(firstRow), reason: 'heading has two rows');
+    final firstRow = rowCounts.indexWhere((c) => c > 0);
+    final lastRow = rowCounts.lastIndexWhere((c) => c > 0);
+    expect(firstRow, greaterThanOrEqualTo(0), reason: 'heading renders');
+    expect(lastRow, greaterThan(firstRow), reason: 'heading has two rows');
 
-      // Split the two heading lines at the widest empty band between them.
-      var split = -1;
-      var bestGap = 0;
-      var gapStart = -1;
-      for (var i = firstRow; i <= lastRow; i++) {
-        if (rowCounts[i] == 0) {
-          if (gapStart < 0) gapStart = i;
-          if (i - gapStart + 1 > bestGap) {
-            bestGap = i - gapStart + 1;
-            split = gapStart;
-          }
-        } else {
-          gapStart = -1;
+    // Split the two heading lines at the widest empty band between them.
+    var split = -1;
+    var bestGap = 0;
+    var gapStart = -1;
+    for (var i = firstRow; i <= lastRow; i++) {
+      if (rowCounts[i] == 0) {
+        if (gapStart < 0) gapStart = i;
+        if (i - gapStart + 1 > bestGap) {
+          bestGap = i - gapStart + 1;
+          split = gapStart;
         }
+      } else {
+        gapStart = -1;
       }
-      expect(split, greaterThan(firstRow), reason: 'two heading lines visible');
+    }
+    expect(split, greaterThan(firstRow), reason: 'two heading lines visible');
 
-      final line1 = rowCounts
-          .sublist(firstRow, split)
-          .fold<int>(0, (sum, c) => sum + c);
-      final line2 = rowCounts
-          .sublist(split, lastRow + 1)
-          .fold<int>(0, (sum, c) => sum + c);
+    final line1 = rowCounts
+        .sublist(firstRow, split)
+        .fold<int>(0, (sum, c) => sum + c);
+    final line2 = rowCounts
+        .sublist(split, lastRow + 1)
+        .fold<int>(0, (sum, c) => sum + c);
 
-      expect(line1, greaterThan(0), reason: 'Line 1 text renders pixels');
-      expect(line2, greaterThan(0), reason: 'Line 2 text renders pixels');
-      expect(
-        line1,
-        lessThan(line2),
-        reason:
-            'First line stroke (w300) must be thinner / have fewer dark pixels '
-            'than second line (w700): $line1 vs $line2',
-      );
-    },
-  );
+    expect(line1, greaterThan(0), reason: 'Line 1 text renders pixels');
+    expect(line2, greaterThan(0), reason: 'Line 2 text renders pixels');
+    expect(
+      line1,
+      lessThan(line2),
+      reason:
+          'First line stroke (w300) must be thinner / have fewer dark pixels '
+          'than second line (w700): $line1 vs $line2',
+    );
+  });
 }

@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/cart_model.dart';
 import '../../theme/app_spacing.dart';
@@ -50,9 +51,8 @@ class CartItemTile extends StatelessWidget {
                         item.title,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: GoogleFonts.spaceGrotesk(
+                        style: AppTextStyles.button.copyWith(
                           fontSize: 14,
-                          fontWeight: FontWeight.w600,
                           color: AppColors.navy,
                           height: 1.3,
                         ),
@@ -61,11 +61,9 @@ class CartItemTile extends StatelessWidget {
                     const SizedBox(height: AppSpacing.xs),
                     Text(
                       CurrencyFormatter.format(item.price),
-                      style: GoogleFonts.spaceGrotesk(
+                      style: AppTextStyles.priceOriginal.copyWith(
                         fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
-                        fontFeatures: const [FontFeature.tabularFigures()],
+                        decoration: TextDecoration.none,
                       ),
                     ),
                     const SizedBox(height: AppSpacing.sm),
@@ -79,14 +77,7 @@ class CartItemTile extends StatelessWidget {
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.right,
-                            style: GoogleFonts.spaceGrotesk(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                              color: AppColors.navy,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
+                            style: AppTextStyles.price.copyWith(fontSize: 14),
                           ),
                         ),
                       ],
@@ -156,7 +147,7 @@ class CartItemTile extends StatelessWidget {
       height: 44,
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillBorder,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -174,12 +165,7 @@ class CartItemTile extends StatelessWidget {
             child: Text(
               '${item.quantity}',
               textAlign: TextAlign.center,
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-                color: AppColors.navy,
-                fontFeatures: const [FontFeature.tabularFigures()],
-              ),
+              style: AppTextStyles.price.copyWith(fontSize: 13),
             ),
           ),
           _stepperControl(

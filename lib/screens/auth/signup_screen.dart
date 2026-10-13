@@ -63,6 +63,63 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
+  int _calculatePasswordStrength(String password) {
+    if (password.isEmpty) return 0;
+    int strength = 0;
+    if (password.length >= 8) strength++;
+    if (password.contains(RegExp(r'[A-Z]'))) strength++;
+    if (password.contains(RegExp(r'[0-9]'))) strength++;
+    if (password.contains(RegExp(r'[!@#$%^&*(),.?":{}|<>]'))) strength++;
+    return strength;
+  }
+
+  Widget _buildPasswordStrengthIndicator() {
+    final strength = _calculatePasswordStrength(_passwordController.text);
+    const labels = <String>['Weak', 'Fair', 'Good', 'Strong'];
+    const colors = <Color>[
+      AppColors.border,
+      AppColors.error,
+      AppColors.blueLight,
+      AppColors.success,
+    ];
+    final color = strength > 0 ? colors[strength] : AppColors.border;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8, bottom: 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              for (var i = 1; i <= 4; i++)
+                Expanded(
+                  child: Container(
+                    height: 4,
+                    margin: EdgeInsets.only(right: i < 4 ? 4 : 0),
+                    decoration: BoxDecoration(
+                      color: i <= strength ? color : AppColors.border,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            strength > 0
+                ? 'Strength: ${labels[strength - 1]}'
+                : 'Password strength',
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 11,
+              color: strength > 0 ? color : AppColors.textMuted,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   void _handleRequestCode() async {
     if (!_formKey.currentState!.validate()) return;
 
@@ -217,30 +274,29 @@ class _SignupScreenState extends State<SignupScreen> {
                 size: 20,
                 color: AppColors.textMuted,
               ),
+              onChanged: (_) => setState(() {}),
               suffixIcon: IconButton(
                 tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                 onPressed: () =>
                     setState(() => _obscurePassword = !_obscurePassword),
-                icon: Icon(
-                  _obscurePassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 20,
-                  color: AppColors.textMuted,
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    _obscurePassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    key: ValueKey<bool>(_obscurePassword),
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
               onFieldSubmitted: (_) => FocusScope.of(context).nextFocus(),
               validator: Validators.validatePassword,
             ),
-            // Visual hint only; matches Validators.validatePassword (min 8).
-            const SizedBox(height: AppSpacing.xs),
-            Text(
-              'Use at least 8 characters.',
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11,
-                color: AppColors.textMuted,
-              ),
-            ),
+            _buildPasswordStrengthIndicator(),
             const SizedBox(height: AppSpacing.base),
 
             CustomTextField(
@@ -261,12 +317,18 @@ class _SignupScreenState extends State<SignupScreen> {
                 onPressed: () => setState(
                   () => _obscureConfirmPassword = !_obscureConfirmPassword,
                 ),
-                icon: Icon(
-                  _obscureConfirmPassword
-                      ? Icons.visibility_off_outlined
-                      : Icons.visibility_outlined,
-                  size: 20,
-                  color: AppColors.textMuted,
+                icon: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  transitionBuilder: (child, animation) =>
+                      ScaleTransition(scale: animation, child: child),
+                  child: Icon(
+                    _obscureConfirmPassword
+                        ? Icons.visibility_off_outlined
+                        : Icons.visibility_outlined,
+                    key: ValueKey<bool>(_obscureConfirmPassword),
+                    size: 20,
+                    color: AppColors.textMuted,
+                  ),
                 ),
               ),
               textInputAction: TextInputAction.done,

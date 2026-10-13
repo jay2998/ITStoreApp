@@ -69,6 +69,13 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
     final uri = Uri.tryParse(urlString);
     if (uri == null) return false;
 
+    final expectedHost = Uri.parse(ApiEndpoints.baseUrl).host;
+    if (uri.host != expectedHost &&
+        !uri.host.endsWith('itstore.alrehmaneyehospital.com') &&
+        !uri.host.contains('accounts.google.com')) {
+      return false;
+    }
+
     // Intercept redirect to callback
     if (uri.path.contains('/auth/google/callback')) {
       final code = uri.queryParameters['code'];
@@ -121,9 +128,9 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.onPrimary,
       appBar: AppBar(
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.onPrimary,
         elevation: 0,
         centerTitle: true,
         title: Text(
@@ -185,7 +192,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.primary,
-                        foregroundColor: Colors.white,
+                        foregroundColor: AppColors.onPrimary,
                         padding: const EdgeInsets.symmetric(
                           horizontal: 24,
                           vertical: 12,
@@ -203,7 +210,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
 
           if (_isLoading)
             Container(
-              color: Colors.white.withValues(alpha: 0.85),
+              color: AppColors.onPrimary.withValues(alpha: 0.85),
               child: Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,

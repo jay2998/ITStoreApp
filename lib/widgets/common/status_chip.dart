@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 
 enum StatusChipTone { neutral, sale, success, danger }
@@ -38,7 +39,7 @@ class StatusChip extends StatelessWidget {
     ),
     decoration: BoxDecoration(
       color: _background,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillBorder,
     ),
     child: Text(
       label,

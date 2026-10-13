@@ -6,6 +6,7 @@ import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/cms_provider.dart';
 import '../../theme/app_spacing.dart';
@@ -109,7 +110,7 @@ class _ContactScreenState extends State<ContactScreen> {
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.onPrimary,
         onRefresh: () => cms.loadCmsData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -233,7 +234,7 @@ class _ContactScreenState extends State<ContactScreen> {
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surfaceMuted,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: AppRadius.mdBorder,
                   border: Border.all(color: AppColors.border),
                 ),
                 child: Text(
@@ -425,7 +426,7 @@ class _FaqTile extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
       clipBehavior: Clip.antiAlias,

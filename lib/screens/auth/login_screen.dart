@@ -114,12 +114,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   onPressed: () =>
                       setState(() => _obscurePassword = !_obscurePassword),
-                  icon: Icon(
-                    _obscurePassword
-                        ? Icons.visibility_off_outlined
-                        : Icons.visibility_outlined,
-                    size: 20,
-                    color: AppColors.textMuted,
+                  icon: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      _obscurePassword
+                          ? Icons.visibility_off_outlined
+                          : Icons.visibility_outlined,
+                      key: ValueKey<bool>(_obscurePassword),
+                      size: 20,
+                      color: AppColors.textMuted,
+                    ),
                   ),
                 ),
                 textInputAction: TextInputAction.done,

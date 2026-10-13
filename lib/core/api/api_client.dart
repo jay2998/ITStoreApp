@@ -44,39 +44,39 @@ class ApiClient {
       ),
     );
 
-      dio.interceptors.add(
-        InterceptorsWrapper(
-          onRequest: (options, handler) {
-            // Auto-inject X-Guest-Cart header
-            final guestToken = StorageService.getOrCreateGuestCartToken();
-            options.headers['X-Guest-Cart'] = guestToken;
+    dio.interceptors.add(
+      InterceptorsWrapper(
+        onRequest: (options, handler) {
+          // Auto-inject X-Guest-Cart header
+          final guestToken = StorageService.getOrCreateGuestCartToken();
+          options.headers['X-Guest-Cart'] = guestToken;
 
-            // Auto-inject Bearer Token if authenticated - but never send a
-            // token whose exp claim has passed: the server silently ignores
-            // an invalid token on /cart (probe T6c), so an expired session
-            // must be ended here instead of masking as a guest cart.
-            final userToken = StorageService.getToken();
-            final skipAuth = options.extra['skipAuth'] == true;
-            if (userToken != null && userToken.isNotEmpty && !skipAuth) {
-              if (JwtExpiry.isExpired(userToken) == true) {
-                if (!_isAuthRoute(options.path)) {
-                  _signalSessionExpired();
-                }
-              } else {
-                options.headers['Authorization'] = 'Bearer $userToken';
+          // Auto-inject Bearer Token if authenticated - but never send a
+          // token whose exp claim has passed: the server silently ignores
+          // an invalid token on /cart (probe T6c), so an expired session
+          // must be ended here instead of masking as a guest cart.
+          final userToken = StorageService.getToken();
+          final skipAuth = options.extra['skipAuth'] == true;
+          if (userToken != null && userToken.isNotEmpty && !skipAuth) {
+            if (JwtExpiry.isExpired(userToken) == true) {
+              if (!_isAuthRoute(options.path)) {
+                _signalSessionExpired();
               }
+            } else {
+              options.headers['Authorization'] = 'Bearer $userToken';
             }
+          }
 
-            // Override the guest-cart UUID for this request only, so a
-            // caller can read a specific guest cart (e.g. the pre-login
-            // guest cart during a merge) without disturbing the stored one.
-            final guestUuid = options.extra['guestUuid'] as String?;
-            if (guestUuid != null && guestUuid.isNotEmpty) {
-              options.headers['X-Guest-Cart'] = guestUuid;
-            }
+          // Override the guest-cart UUID for this request only, so a
+          // caller can read a specific guest cart (e.g. the pre-login
+          // guest cart during a merge) without disturbing the stored one.
+          final guestUuid = options.extra['guestUuid'] as String?;
+          if (guestUuid != null && guestUuid.isNotEmpty) {
+            options.headers['X-Guest-Cart'] = guestUuid;
+          }
 
-            return handler.next(options);
-          },
+          return handler.next(options);
+        },
         onError: (DioException e, handler) {
           // T7 confirmed 401 on /orders (list and detail) with an expired
           // bearer - a 401 on any non-auth request that carried our token

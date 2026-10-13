@@ -54,8 +54,10 @@ void main() {
     test('custom skew widens the expiry window', () {
       final token = _jwt({'exp': _now() + 120, 'iat': _now() - 7200});
       expect(JwtExpiry.isExpired(token, skew: Duration.zero), isFalse);
-      expect(JwtExpiry.isExpired(token, skew: const Duration(minutes: 5)),
-          isTrue);
+      expect(
+        JwtExpiry.isExpired(token, skew: const Duration(minutes: 5)),
+        isTrue,
+      );
     });
   });
 }

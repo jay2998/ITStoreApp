@@ -70,9 +70,7 @@ Widget _checkoutHost() => MultiProvider(
 );
 
 Widget _orderDetailHost(OrderModel order) => MultiProvider(
-  providers: [
-    ChangeNotifierProvider(create: (_) => OrderProvider()),
-  ],
+  providers: [ChangeNotifierProvider(create: (_) => OrderProvider())],
   child: MaterialApp(
     theme: AppTheme.light,
     debugShowCheckedModeBanner: false,
@@ -292,10 +290,12 @@ void main() {
         scrollableState.position.jumpTo(0);
         await tester.pump(const Duration(milliseconds: 300));
 
-        final summaryCard = find.ancestor(
-          of: find.text('Payment method'),
-          matching: find.byType(Container),
-        ).first;
+        final summaryCard = find
+            .ancestor(
+              of: find.text('Payment method'),
+              matching: find.byType(Container),
+            )
+            .first;
         final firstButton = find.text('Track order');
 
         final cardRect = _rect(tester, summaryCard);
@@ -347,7 +347,8 @@ void main() {
       expect(
         find.text('Order total'),
         findsOneWidget,
-        reason: 'COD is collected on delivery, so nothing is paid yet at $label',
+        reason:
+            'COD is collected on delivery, so nothing is paid yet at $label',
       );
       expect(find.text('Total paid'), findsNothing);
       expect(find.text('Cash on Delivery (COD)'), findsOneWidget);

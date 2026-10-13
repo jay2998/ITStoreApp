@@ -1,25 +1,22 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/ui_flags.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../models/product_model.dart';
 import '../../providers/cms_provider.dart';
 import '../../providers/product_provider.dart';
-import '../../theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/common/app_image.dart';
 import '../../widgets/common/app_top_bar.dart';
-import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/reveal.dart';
 import '../../widgets/common/skeleton_box.dart';
-import '../../widgets/curved_bottom_nav.dart';
+import '../../widgets/home/featured_carousel.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/navigation/app_tabs.dart';
 import '../../widgets/product/product_card.dart';
-import '../../widgets/tech/corner_brackets.dart';
-import '../../widgets/tech/dot_grid.dart';
 import '../../widgets/tech/tech_section_header.dart';
 import '../../widgets/tech/tech_tag.dart';
 import '../shop/product_detail_screen.dart';
@@ -43,18 +40,15 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   late final ScrollController _scrollController;
-  late final PageController _featuredPageController;
   bool _isScreenEntering = true;
 
   /// Drives the top bar's bottom border (fades in once the page scrolls).
   final ValueNotifier<bool> _scrolledUnder = ValueNotifier<bool>(false);
-  int _featuredIndex = 0;
 
   @override
   void initState() {
     super.initState();
     _scrollController = ScrollController();
-    _featuredPageController = PageController();
     _scrollController.addListener(_onScroll);
     _triggerScreenShimmer();
   }
@@ -82,7 +76,6 @@ class _HomeScreenState extends State<HomeScreen> {
   void dispose() {
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
-    _featuredPageController.dispose();
     _scrolledUnder.dispose();
     super.dispose();
   }
@@ -130,7 +123,8 @@ class _HomeScreenState extends State<HomeScreen> {
               scrolledUnder: _scrolledUnder,
               showLogo: true,
               showDrawerButton: true,
-              onNavigateTab: widget.onNavigateTab,
+              showSearch: true,
+              onSearch: widget.onNavigateToShop,
             ),
           ),
           Expanded(
@@ -138,7 +132,7 @@ class _HomeScreenState extends State<HomeScreen> {
               notifier: _scrolledUnder,
               child: RefreshIndicator(
                 color: AppColors.primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.onPrimary,
                 onRefresh: _handleRefresh,
                 child: CustomScrollView(
                   controller: _scrollController,
@@ -149,15 +143,43 @@ class _HomeScreenState extends State<HomeScreen> {
                     SliverToBoxAdapter(
                       child: _buildCategoryChips(context, productProvider),
                     ),
+                    SliverToBoxAdapter(
+                      child: _buildBrandRow(context, productProvider),
+                    ),
                     const SliverToBoxAdapter(
-                      child: SizedBox(height: AppSpacing.xl),
+                      child: SizedBox(height: AppSpacing.md),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Reveal(
+                        delay: const Duration(milliseconds: 100),
+                        child: _buildShopByTypeSection(
+                          context,
+                          productProvider,
+                        ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.lg),
                     ),
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 140),
-                        child: isLoading
-                            ? const _FeaturedSkeleton()
-                            : _buildFeaturedCard(context, productProvider),
+                        child: FeaturedCarousel(
+                          products: _featuredProducts(productProvider),
+                          onShopNow: (product) =>
+                              _openProduct(context, product),
+                          isLoading: isLoading,
+                          isActive: widget.isActive,
+                        ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.lg),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Reveal(
+                        delay: const Duration(milliseconds: 170),
+                        child: _buildFlashSaleBanner(context),
                       ),
                     ),
                     const SliverToBoxAdapter(
@@ -169,6 +191,29 @@ class _HomeScreenState extends State<HomeScreen> {
                         child: isLoading
                             ? const _RailSkeleton()
                             : _buildPopularSection(context, productProvider),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Reveal(
+                        delay: const Duration(milliseconds: 230),
+                        child: isLoading
+                            ? const _RailSkeleton()
+                            : _buildNewArrivalsSection(
+                                context,
+                                productProvider,
+                              ),
+                      ),
+                    ),
+                    const SliverToBoxAdapter(
+                      child: SizedBox(height: AppSpacing.xl),
+                    ),
+                    SliverToBoxAdapter(
+                      child: Reveal(
+                        delay: const Duration(milliseconds: 245),
+                        child: _buildPromoCards(context, productProvider),
                       ),
                     ),
                     if (!isLoading &&
@@ -190,21 +235,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     SliverToBoxAdapter(
                       child: Reveal(
                         delay: const Duration(milliseconds: 300),
-                        child: _buildWebBanners(),
-                      ),
-                    ),
-                    const SliverToBoxAdapter(
-                      child: SizedBox(height: AppSpacing.xl),
-                    ),
-                    SliverToBoxAdapter(
-                      child: Reveal(
-                        delay: const Duration(milliseconds: 360),
                         child: _buildTrustRow(),
                       ),
                     ),
                     SliverToBoxAdapter(
                       child: SizedBox(
-                        height: CurvedBottomNav.contentPadding(context),
+                        height: AppNavBar.contentPadding(context),
                       ),
                     ),
                   ],
@@ -234,23 +270,16 @@ class _HomeScreenState extends State<HomeScreen> {
           'Discover your',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 28,
+          style: AppTextStyles.display.copyWith(
             fontWeight: FontWeight.w400,
             height: 1.15,
-            color: AppColors.navy,
           ),
         ),
         Text(
           'next device',
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 28,
-            fontWeight: FontWeight.w700,
-            height: 1.15,
-            color: AppColors.navy,
-          ),
+          style: AppTextStyles.display.copyWith(height: 1.15),
         ),
       ],
     ),
@@ -267,7 +296,7 @@ class _HomeScreenState extends State<HomeScreen> {
     ),
     child: Material(
       color: AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillBorder,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: widget.onNavigateToShop,
@@ -356,6 +385,460 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
+  // ─── 3a. Shop by Type Section ("Find your next essential") ──────────────
+
+  Widget _buildShopByTypeSection(
+    BuildContext context,
+    ProductProvider productProvider,
+  ) {
+    final essentialCategories = <Map<String, dynamic>>[
+      {'name': 'Smartphones', 'icon': Icons.phone_android_outlined},
+      {'name': 'Laptops', 'icon': Icons.laptop_mac_outlined},
+      {'name': 'Gaming', 'icon': Icons.sports_esports_outlined},
+      {'name': 'Audio', 'icon': Icons.headphones_outlined},
+      {'name': 'Cameras', 'icon': Icons.camera_alt_outlined},
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'SHOP BY TYPE',
+                      style: AppTypography.badge.copyWith(
+                        color: AppColors.textMuted,
+                        letterSpacing: 1.2,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Find your next essential.',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: AppTextStyles.h2.copyWith(
+                        color: AppColors.navy,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              TextButton(
+                onPressed: widget.onNavigateToShop,
+                style: TextButton.styleFrom(
+                  foregroundColor: AppColors.primary,
+                  minimumSize: const Size(48, 48),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'View catalog',
+                      style: AppTextStyles.button.copyWith(
+                        fontSize: 13,
+                        color: AppColors.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    const Icon(Icons.arrow_forward_rounded, size: 16),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 130,
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              itemCount: essentialCategories.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final cat = essentialCategories[index];
+                final name = cat['name'] as String;
+                final icon = cat['icon'] as IconData;
+
+                return Material(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(20),
+                  clipBehavior: Clip.antiAlias,
+                  child: InkWell(
+                    onTap: () {
+                      productProvider.setSelectedCategory(name);
+                      widget.onNavigateToShop();
+                    },
+                    child: Container(
+                      width: 136,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          Container(
+                            width: 40,
+                            height: 40,
+                            alignment: Alignment.center,
+                            decoration: BoxDecoration(
+                              color: AppColors.tint,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              icon,
+                              size: 20,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: AppTextStyles.button.copyWith(
+                                    fontSize: 13,
+                                    color: AppColors.navy,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              const Icon(
+                                Icons.arrow_forward_rounded,
+                                size: 16,
+                                color: AppColors.primary,
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── 3b. Shop by Brand Row ─────────────────────────────────────────────
+
+  Widget _buildBrandRow(BuildContext context, ProductProvider productProvider) {
+    final brands = <String>[
+      'Apple',
+      'Samsung',
+      'Sony',
+      'Asus',
+      'Razer',
+      'Dell',
+      'Lenovo',
+    ];
+
+    return Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: SizedBox(
+        height: 36,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          itemCount: brands.length,
+          separatorBuilder: (_, _) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final brand = brands[index];
+            return Material(
+              color: AppColors.surface,
+              borderRadius: AppRadius.pillBorder,
+              elevation: 0,
+              child: InkWell(
+                onTap: () {
+                  productProvider.setSearchQuery(brand);
+                  widget.onNavigateToShop();
+                },
+                borderRadius: AppRadius.pillBorder,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    borderRadius: AppRadius.pillBorder,
+                    border: Border.all(color: AppColors.border),
+                  ),
+                  child: Text(
+                    brand,
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 12.5,
+                      color: AppColors.navy,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  // ─── 3c. Flash Sale Promo Banner ───────────────────────────────────────
+
+  Widget _buildFlashSaleBanner(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: AppColors.navy,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: AppColors.glow(
+            color: AppColors.blueLight,
+            blur: 20,
+            opacity: 0.18,
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TechTag(
+                    label: 'FLASH SALE',
+                    variant: TechTagVariant.primary,
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Up to 35% off flagship tech & gear.',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTextStyles.h2.copyWith(
+                      color: AppColors.onPrimary,
+                      height: 1.2,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  GestureDetector(
+                    onTap: widget.onNavigateToShop,
+                    behavior: HitTestBehavior.opaque,
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text(
+                          'Shop flash sale',
+                          style: AppTextStyles.button.copyWith(
+                            fontSize: 13,
+                            color: AppColors.blueLight,
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 16,
+                          color: AppColors.blueLight,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              width: 64,
+              height: 64,
+              decoration: BoxDecoration(
+                color: AppColors.primary.withValues(alpha: 0.2),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.bolt_rounded,
+                size: 36,
+                color: AppColors.blueLight,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ─── 3d. Promo Cards ("Built for the next level" / "Sound that moves") ──
+
+  Widget _buildPromoCards(
+    BuildContext context,
+    ProductProvider productProvider,
+  ) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+      child: Column(
+        children: [
+          // Card 1: Gaming (Dark Navy)
+          GestureDetector(
+            onTap: () {
+              productProvider.setSelectedCategory('Gaming');
+              widget.onNavigateToShop();
+            },
+            child: Container(
+              height: 180,
+              width: double.infinity,
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: AppColors.navy,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: AppColors.glow(
+                  color: AppColors.blueLight,
+                  blur: 20,
+                  opacity: 0.15,
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -10,
+                    bottom: -16,
+                    child: Icon(
+                      Icons.sports_esports_rounded,
+                      size: 110,
+                      color: AppColors.onPrimary.withValues(alpha: 0.08),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'GAME ON',
+                        style: AppTypography.badge.copyWith(
+                          color: AppColors.blueLight,
+                          letterSpacing: 1.4,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Built for\nthe next level.',
+                        style: AppTextStyles.h1.copyWith(
+                          color: AppColors.onPrimary,
+                          fontSize: 26,
+                          height: 1.15,
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Discover gaming',
+                            style: AppTextStyles.button.copyWith(
+                              fontSize: 13,
+                              color: AppColors.blueLight,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: AppColors.blueLight,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          // Card 2: Audio (Light Blue)
+          GestureDetector(
+            onTap: () {
+              productProvider.setSelectedCategory('Audio');
+              widget.onNavigateToShop();
+            },
+            child: Container(
+              height: 180,
+              width: double.infinity,
+              padding: const EdgeInsets.all(22),
+              decoration: BoxDecoration(
+                color: const Color(0xFFD4EEFC),
+                borderRadius: BorderRadius.circular(24),
+                border: Border.all(
+                  color: AppColors.blueLight.withValues(alpha: 0.4),
+                ),
+              ),
+              child: Stack(
+                children: [
+                  Positioned(
+                    right: -10,
+                    bottom: -16,
+                    child: Icon(
+                      Icons.headphones_rounded,
+                      size: 110,
+                      color: AppColors.primary.withValues(alpha: 0.10),
+                    ),
+                  ),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'HEAR EVERY DETAIL',
+                        style: AppTypography.badge.copyWith(
+                          color: AppColors.primary,
+                          letterSpacing: 1.4,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        'Sound that\nmoves with you.',
+                        style: AppTextStyles.h1.copyWith(
+                          color: AppColors.navy,
+                          fontSize: 26,
+                          height: 1.15,
+                        ),
+                      ),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text(
+                            'Shop audio',
+                            style: AppTextStyles.button.copyWith(
+                              fontSize: 13,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          const Icon(
+                            Icons.arrow_forward_rounded,
+                            size: 16,
+                            color: AppColors.primary,
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   // ─── 4. Category icon mapping ──────────────────────────────────────────
 
   IconData _categoryIcon(String name) {
@@ -387,96 +870,6 @@ class _HomeScreenState extends State<HomeScreen> {
     if (featured.isEmpty) return <ProductModel>[all.first];
     if (featured.first.id != all.first.id) featured.insert(0, all.first);
     return featured.take(5).toList();
-  }
-
-  Widget _buildFeaturedCard(
-    BuildContext context,
-    ProductProvider productProvider,
-  ) {
-    final slides = _featuredProducts(productProvider);
-    if (slides.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-        child: Container(
-          height: 200,
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: AppColors.navy,
-            borderRadius: BorderRadius.circular(32),
-          ),
-          child: const EmptyState(
-            icon: Icons.devices_other_rounded,
-            title: 'Nothing to feature yet',
-          ),
-        ),
-      );
-    }
-
-    final index = _featuredIndex.clamp(0, slides.length - 1);
-    final product = slides[index];
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: Text(
-              'Trending this week',
-              style: GoogleFonts.spaceGrotesk(
-                fontSize: 18,
-                fontWeight: FontWeight.w600,
-                color: AppColors.navy,
-              ),
-            ),
-          ),
-          SizedBox(
-            height: 210,
-            child: PageView.builder(
-              controller: _featuredPageController,
-              itemCount: slides.length,
-              onPageChanged: (i) => setState(() => _featuredIndex = i),
-              itemBuilder: (context, i) => _FeaturedCard(
-                product: slides[i],
-                onShopNow: () => _openProduct(context, slides[i]),
-              ),
-            ),
-          ),
-          if (slides.length > 1) ...[
-            const SizedBox(height: 10),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                for (var i = 0; i < slides.length; i++)
-                  AnimatedContainer(
-                    duration: appDuration(context, AppMotion.fast),
-                    margin: const EdgeInsets.symmetric(horizontal: 3),
-                    width: i == index ? 16 : 6,
-                    height: 6,
-                    decoration: BoxDecoration(
-                      color: i == index ? AppColors.primary : Colors.black12,
-                      borderRadius: BorderRadius.circular(99),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-          if (showFeaturedPill)
-            Padding(
-              padding: const EdgeInsets.only(left: 4, top: 8),
-              child: Text(
-                'Featured: ${product.title}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.textMuted,
-                ),
-              ),
-            ),
-        ],
-      ),
-    );
   }
 
   void _openProduct(BuildContext context, ProductModel product) {
@@ -541,6 +934,46 @@ class _HomeScreenState extends State<HomeScreen> {
   List<ProductModel> _trendingProducts(ProductProvider productProvider) =>
       productProvider.allProducts.take(8).toList();
 
+  // ─── 6b. New Arrivals ──────────────────────────────────────────────────
+
+  Widget _buildNewArrivalsSection(
+    BuildContext context,
+    ProductProvider productProvider,
+  ) {
+    final products = productProvider.newArrivals;
+    if (products.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+          child: TechSectionHeader(
+            title: 'New arrivals',
+            onViewAll: widget.onNavigateToShop,
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: 310,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
+            itemCount: products.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => SizedBox(
+              width: 150,
+              child: ProductCard(
+                product: products[index],
+                onTap: () => _openProduct(context, products[index]),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
   // ─── 7. Deals (only when it differs from Popular) ───────────────────────
 
   bool _dealsDifferFromPopular(ProductProvider productProvider) {
@@ -598,220 +1031,6 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  // ─── 8. Web-inspired Promo Banners (Gaming & Audio) ─────────────────────
-
-  Widget _buildWebBanners() {
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: Column(
-        children: [
-          // Gaming Banner (Dark Navy)
-          Container(
-            height: 190,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.navy,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: CornerBrackets(
-              color: AppColors.primary,
-              inset: 12,
-              bracketSize: 12,
-              strokeWidth: 1.5,
-              child: Stack(
-                fit: StackFit.expand,
-                children: [
-                  const Positioned.fill(
-                    child: DotGrid(
-                      color: AppColors.primary,
-                      opacity: 0.12,
-                      spacing: 16,
-                    ),
-                  ),
-                  const Positioned(
-                    top: 20,
-                    right: 20,
-                    child: Icon(
-                      Icons.sports_esports_outlined,
-                      size: 64,
-                      color: Colors.white30,
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.all(AppSpacing.xl),
-                    child: FractionallySizedBox(
-                      widthFactor: 0.65,
-                      heightFactor: 1,
-                      alignment: Alignment.centerLeft,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          const TechTag(
-                            label: 'GAME ON',
-                            variant: TechTagVariant.primary,
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                'Built for the next level.',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.spaceGrotesk(
-                                  fontSize: 22,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  height: 1.2,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              GestureDetector(
-                                onTap: () {
-                                  final productProvider =
-                                      Provider.of<ProductProvider>(
-                                        context,
-                                        listen: false,
-                                      );
-                                  productProvider.setSelectedCategory('Gaming');
-                                  widget.onNavigateToShop();
-                                },
-                                behavior: HitTestBehavior.opaque,
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        'Discover gaming',
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: GoogleFonts.spaceGrotesk(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w600,
-                                          color: Colors.white,
-                                        ),
-                                      ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.arrow_forward_rounded,
-                                      size: 16,
-                                      color: Colors.white,
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Audio Banner (Tint blue)
-          Container(
-            height: 190,
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: AppColors.tint,
-              borderRadius: BorderRadius.circular(28),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                Positioned(
-                  top: 20,
-                  right: 20,
-                  child: Icon(
-                    Icons.headphones_outlined,
-                    size: 64,
-                    color: AppColors.primary.withValues(alpha: 0.30),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.all(AppSpacing.xl),
-                  child: FractionallySizedBox(
-                    widthFactor: 0.65,
-                    heightFactor: 1,
-                    alignment: Alignment.centerLeft,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                      children: [
-                        const TechTag(
-                          label: 'HEAR EVERY DETAIL',
-                          variant: TechTagVariant.neutral,
-                        ),
-                        Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              'Sound that moves with you.',
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: GoogleFonts.spaceGrotesk(
-                                fontSize: 22,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.navy,
-                                height: 1.2,
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            GestureDetector(
-                              onTap: () {
-                                final productProvider =
-                                    Provider.of<ProductProvider>(
-                                      context,
-                                      listen: false,
-                                    );
-                                productProvider.setSelectedCategory('Audio');
-                                widget.onNavigateToShop();
-                              },
-                              behavior: HitTestBehavior.opaque,
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      'Shop audio',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: GoogleFonts.spaceGrotesk(
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.w600,
-                                        color: AppColors.primary,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 6),
-                                  const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    size: 16,
-                                    color: AppColors.primary,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   // ─── 9. Trust row ──────────────────────────────────────────────────────
 
   Widget _buildTrustRow() => Container(
@@ -864,11 +1083,11 @@ class _CategoryChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final bg = selected ? AppColors.primary : AppColors.surfaceMuted;
-    final fg = selected ? Colors.white : AppColors.navy;
+    final fg = selected ? AppColors.onPrimary : AppColors.navy;
 
     return Material(
       color: bg,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillBorder,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -884,128 +1103,14 @@ class _CategoryChip extends StatelessWidget {
                 label,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.spaceGrotesk(
-                  color: fg,
+                style: AppTextStyles.button.copyWith(
                   fontSize: 13,
-                  fontWeight: FontWeight.w600,
+                  color: fg,
                   height: 1.1,
                 ),
               ),
             ],
           ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FeaturedCard extends StatelessWidget {
-  final ProductModel product;
-  final VoidCallback onShopNow;
-
-  const _FeaturedCard({required this.product, required this.onShopNow});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      height: 210,
-      decoration: BoxDecoration(
-        color: AppColors.navy,
-        borderRadius: BorderRadius.circular(32),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: CornerBrackets(
-        color: AppColors.primary,
-        inset: 12,
-        bracketSize: 12,
-        strokeWidth: 1.5,
-        child: Stack(
-          children: [
-            const Positioned.fill(
-              child: DotGrid(
-                color: AppColors.primary,
-                opacity: 0.10,
-                spacing: 16,
-              ),
-            ),
-            Row(
-              children: [
-                Expanded(
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(20, 16, 8, 16),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const TechTag(
-                          label: 'TRENDING',
-                          variant: TechTagVariant.primary,
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          product.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: GoogleFonts.spaceGrotesk(
-                            fontSize: 18,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                            height: 1.2,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        Material(
-                          color: AppColors.primary,
-                          borderRadius: BorderRadius.circular(999),
-                          clipBehavior: Clip.antiAlias,
-                          child: InkWell(
-                            onTap: onShopNow,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              child: Text(
-                                'Shop now',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: GoogleFonts.spaceGrotesk(
-                                  color: Colors.white,
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w600,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                SizedBox(
-                  width: 130,
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: AppImage(
-                      imageUrl: product.mainImage,
-                      fit: BoxFit.contain,
-                      placeholder: (context, url) => const SkeletonBox(
-                        borderRadius: 16,
-                        color: Colors.white10,
-                      ),
-                      errorWidget: (context, url, error) => const Center(
-                        child: Icon(
-                          Icons.devices_other_rounded,
-                          size: 36,
-                          color: Colors.white54,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
         ),
       ),
     );
@@ -1044,27 +1149,11 @@ class _TrustItem extends StatelessWidget {
           textAlign: TextAlign.center,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
-          style: GoogleFonts.spaceGrotesk(
-            fontSize: 12,
-            fontWeight: FontWeight.w600,
-            color: AppColors.navy,
-          ),
+          style: AppTextStyles.navLabel.copyWith(color: AppColors.navy),
         ),
         const SizedBox(height: 4),
         TechTag(label: tag, variant: TechTagVariant.tint),
       ],
-    );
-  }
-}
-
-class _FeaturedSkeleton extends StatelessWidget {
-  const _FeaturedSkeleton();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(horizontal: AppSpacing.lg),
-      child: SkeletonBox(height: 232, borderRadius: 32),
     );
   }
 }
@@ -1084,7 +1173,7 @@ class _RailSkeleton extends StatelessWidget {
         itemBuilder: (_, _) => const SkeletonBox(
           width: 150,
           borderRadius: 20,
-          color: Colors.white,
+          color: AppColors.onPrimary,
         ),
       ),
     );

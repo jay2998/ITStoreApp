@@ -20,7 +20,7 @@ class AppStyleGuideScreen extends StatelessWidget {
           const SizedBox(height: AppSpacing.sm),
           Text('Section heading', style: AppTextStyles.h2),
           const SizedBox(height: AppSpacing.sm),
-          Text('Body copy uses Plus Jakarta Sans.', style: AppTextStyles.body),
+          Text('Body copy uses Inter.', style: AppTextStyles.body),
           const SizedBox(height: AppSpacing.sm),
           Text('Caption and supporting text', style: AppTextStyles.caption),
           const SizedBox(height: AppSpacing.sm),

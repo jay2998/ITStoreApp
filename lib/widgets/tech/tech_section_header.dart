@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../theme/app_spacing.dart';
 
 /// Section header with Space Grotesk 18/600 title, an optional "View all"
@@ -33,11 +33,7 @@ class TechSectionHeader extends StatelessWidget {
                 title,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.spaceGrotesk(
-                  fontSize: 18,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.navy,
-                ),
+                style: AppTextStyles.h2,
               ),
               const SizedBox(height: 4),
               Container(
@@ -63,9 +59,8 @@ class TechSectionHeader extends StatelessWidget {
                 children: [
                   Text(
                     viewAllLabel,
-                    style: GoogleFonts.spaceGrotesk(
+                    style: AppTextStyles.button.copyWith(
                       fontSize: 13,
-                      fontWeight: FontWeight.w600,
                       color: AppColors.primary,
                     ),
                   ),

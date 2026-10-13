@@ -37,6 +37,9 @@ class AppFixtures {
 
   static List<Map<String, dynamic>> _products() {
     final rows = <List<Object?>>[
+      // Columns: 0 name, 1 slug, 2 price, 3 original, 4 stock, 5 category,
+      // 6 rating, 7 review count, 8 description, 9 featured, 10 new arrival,
+      // 11 best seller, 12 colour options.
       <Object?>[
         'Samsung Galaxy S24 Ultra',
         'samsung-galaxy-s24-ultra',
@@ -50,6 +53,7 @@ class AppFixtures {
         true,
         false,
         true,
+        <String>['#1B1B1B', '#C0C0C0', '#0A7BC4'],
       ],
       <Object?>[
         'Apple MacBook Air M3 13"',
@@ -64,6 +68,7 @@ class AppFixtures {
         true,
         true,
         false,
+        <String>['#C0C0C0', '#D9C7A7'],
       ],
       <Object?>[
         'Sony WH-1000XM5 Headphones',
@@ -78,6 +83,7 @@ class AppFixtures {
         false,
         true,
         false,
+        <String>['#1B1B1B', '#C0C0C0'],
       ],
       <Object?>[
         'HP EliteBook 840 G7',
@@ -92,6 +98,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#C0C0C0', '#1B1B1B'],
       ],
       <Object?>[
         'ASUS ROG Strix G16',
@@ -106,6 +113,7 @@ class AppFixtures {
         false,
         true,
         false,
+        <String>['#1B1B1B', '#C0392B'],
       ],
       <Object?>[
         'Canon EOS R6 Mark II',
@@ -120,6 +128,7 @@ class AppFixtures {
         false,
         false,
         true,
+        <String>['#1B1B1B', '#C0C0C0'],
       ],
       <Object?>[
         'Bose QuietComfort Ultra',
@@ -134,6 +143,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#1B1B1B', '#F5F5F5', '#2E7D32'],
       ],
       <Object?>[
         'Dell UltraSharp U2723QE',
@@ -148,6 +158,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#1B1B1B', '#C0C0C0'],
       ],
       <Object?>[
         'Logitech MX Master 3S',
@@ -162,6 +173,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#1B1B1B', '#E8A0BF'],
       ],
       <Object?>[
         'Apple Watch Series 9',
@@ -176,6 +188,7 @@ class AppFixtures {
         false,
         true,
         false,
+        <String>['#1B1B1B', '#E8A0BF', '#C9A24B'],
       ],
       <Object?>[
         'Nintendo Switch OLED',
@@ -190,6 +203,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#1B1B1B', '#C0392B', '#0A7BC4'],
       ],
       <Object?>[
         'Google Pixel 8 Pro',
@@ -204,6 +218,7 @@ class AppFixtures {
         false,
         false,
         false,
+        <String>['#1B1B1B', '#F5F5F5', '#2E7D32'],
       ],
     ];
 
@@ -228,6 +243,7 @@ class AppFixtures {
           'is_featured': rows[i][9],
           'is_new_arrival': rows[i][10],
           'is_best_seller': rows[i][11],
+          'colors': rows[i][12],
           'is_returnable': 1,
         },
     ];

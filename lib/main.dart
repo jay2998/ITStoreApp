@@ -29,7 +29,7 @@ void main() async {
   await StorageService.init();
 
   // A token whose exp claim has passed is not a session: clear it
-  // silently at startup (no snackbar - there is no live session to end).
+  // silently at startup (no snack-bar - there is no live session to end).
   if (JwtExpiry.isExpired(StorageService.getToken()) == true) {
     await StorageService.clearSession();
   }
@@ -80,8 +80,7 @@ class ItStoreApp extends StatelessWidget {
               final user = UserModel.fromJsonString(userJson);
               if (user.id != null) {
                 unawaited(
-                  auth.cartCoordinator!
-                      .processPendingAtStartup(user.id),
+                  auth.cartCoordinator!.processPendingAtStartup(user.id),
                 );
               }
             } catch (_) {}
@@ -91,6 +90,8 @@ class ItStoreApp extends StatelessWidget {
             title: 'IT Store',
             debugShowCheckedModeBanner: false,
             theme: AppTheme.light,
+            darkTheme: AppTheme.dark,
+            themeMode: ThemeMode.system,
             scaffoldMessengerKey: rootScaffoldMessengerKey,
             navigatorKey: rootNavigatorKey,
             // Letterbox wide screens so content never stretches past a comfortable

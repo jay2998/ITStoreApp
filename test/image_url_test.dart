@@ -73,8 +73,10 @@ void main() {
     test('resolveCmsImage honours a custom fallback', () {
       expect(resolveCmsImage(null, fallback: 'x'), 'x');
       expect(resolveCmsImage('', fallback: 'x'), 'x');
-      expect(resolveCmsImage(null, fallback: AppAssets.fallbackHeroImage),
-          AppAssets.fallbackHeroImage);
+      expect(
+        resolveCmsImage(null, fallback: AppAssets.fallbackHeroImage),
+        AppAssets.fallbackHeroImage,
+      );
     });
 
     test('ProductModel.mainImage upgrades http on the API host', () {

@@ -24,7 +24,7 @@ import 'package:e_commerce_app/screens/home/home_screen.dart';
 import 'package:e_commerce_app/screens/main_navigation_screen.dart';
 import 'package:e_commerce_app/screens/shop/shop_screen.dart';
 import 'package:e_commerce_app/screens/splash/splash_screen.dart';
-import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
+import 'package:e_commerce_app/widgets/navigation/app_nav_bar.dart';
 import 'package:e_commerce_app/theme/app_style_guide_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
 import 'package:e_commerce_app/widgets/navigation/app_drawer.dart';
@@ -566,8 +566,8 @@ void main() {
     await tester.pump(const Duration(milliseconds: 700));
 
     expect(find.byType(MainNavigationScreen), findsOneWidget);
-    // Custom curved bar with five destinations replaces NavigationBar.
-    expect(find.byType(CurvedBottomNav), findsOneWidget);
+    // Floating AppNavBar with five destinations replaces NavigationBar.
+    expect(find.byType(AppNavBar), findsOneWidget);
     for (final label in ['Home', 'Shop', 'Wishlist', 'Bag', 'Profile']) {
       expect(find.text(label), findsOneWidget, reason: '$label destination');
     }

@@ -1,0 +1,32 @@
+IT Store app - screenshots from the Pixel 9 Pro emulator
+========================================================
+Device : Pixel_9_Pro emulator (1280x2856 @ 480dpi, Android 17)
+Build  : latest local debug build (com.example.it_app)
+Data   : live backend (https://api.itstore.alrehmaneyehospital.com)
+
+Files
+-----
+01_home_top.png                  Home - hero, category chips, trending, popular rail
+02_home_mid.png                  Home - "GAME ON" / "HEAR EVERY DETAIL" marketing banners
+03_home_services.png            Home - Fast delivery / Secure checkout / Easy returns strip
+04_drawer.png                    Side drawer - nav, CATEGORIES, HELP & INFORMATION, Sign in
+05_shop_grid.png                 Shop - category chips, 2-column grid
+06_shop_list.png                 Shop - list layout
+07_shop_empty_filter.png         Shop - "Cameras" filter -> "No products match your filters"
+08_product_detail.png            Product detail - image, IN STOCK, price, Overview/Reviews tabs
+09_product_reviews.png           Product detail - Reviews tab ("No reviews yet" / Write a review)
+10_product_image_viewer.png      Product detail - full-screen image viewer
+11_product_added_to_bag.png      Product detail - "added to your bag" snackbar with VIEW BAG
+12_bag.png                       Bag - free-delivery progress, line item, promo, totals, Checkout
+13_checkout_address.png          Checkout - stepper + address form (top)
+14_checkout_address_scrolled.png Checkout - address form (scrolled)
+15_wishlist_empty.png            Wishlist - empty state ("Your wishlist is empty")
+16_wishlist_item.png             Wishlist - with a saved product and Move to bag
+17_profile_guest.png             Profile (guest) - Sign in / Register + help links
+18_login.png                     Login - "Welcome back", email/password, Forgot password, Google
+19_signup.png                    Register - "Create account", name + account details
+20_about.png                     About IT Store - brand, promise, feature points
+21_about_scrolled.png            About IT Store - scrolled
+22_contact.png                   Customer Support - email / phone tiles
+23_contact_scrolled.png          Customer Support - store address / form (scrolled)
+24_search_results.png            Shop - search "elitebook" -> 1 result

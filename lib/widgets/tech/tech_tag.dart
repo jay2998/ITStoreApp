@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 
 enum TechTagVariant { tint, neutral, success, primary }
 
 /// A tiny label (JetBrains Mono, 10px, weight 500, uppercase, letter spacing 0.8)
 /// in a pill container with variants:
-/// - tint: tint background (#EAF4FB) and navy text (#0B1B2E) [default]
-/// - neutral: surfaceMuted background (#F3F7FA) and navy text (#0B1B2E)
+/// - tint: tint background (#EAF4FB) and navy text (#0A1A2F) [default]
+/// - neutral: surfaceMuted background (#F3F7FA) and navy text (#0A1A2F)
 /// - success: pale green background (#EAF8F0) and green text (#15752F)
 /// - primary: primary background (#0A7BC4) and white text (#FFFFFF)
 class TechTag extends StatelessWidget {
@@ -37,13 +38,13 @@ class TechTag extends StatelessWidget {
           padding ?? const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillBorder,
       ),
       child: Text(
         label.toUpperCase(),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: GoogleFonts.jetBrainsMono(
+        style: AppTextStyles.tag.copyWith(
           fontSize: 10,
           fontWeight: FontWeight.w500,
           color: textColor,

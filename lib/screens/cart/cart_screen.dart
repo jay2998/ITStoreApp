@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../providers/cart_provider.dart';
 import '../../theme/app_spacing.dart';
@@ -67,13 +68,12 @@ class _CartScreenState extends State<CartScreen> {
         scrolledUnder: _scrolledUnder,
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
       ),
       body: TopBarScrollSync(
         notifier: _scrolledUnder,
         child: RefreshIndicator(
           color: AppColors.primary,
-          backgroundColor: Colors.white,
+          backgroundColor: AppColors.onPrimary,
           onRefresh: () => cart.fetchCart(),
           child: items.isEmpty
               ? CustomScrollView(
@@ -81,12 +81,15 @@ class _CartScreenState extends State<CartScreen> {
                   slivers: [
                     SliverFillRemaining(
                       hasScrollBody: false,
-                      child: EmptyState(
-                        icon: Icons.shopping_bag_outlined,
-                        title: 'Your bag is empty',
-                        subtitle: 'Add laptops, phones, gaming gear and more to get started.',
-                        buttonText: 'Browse products',
-                        onPressed: widget.onNavigateToShop,
+                      child: Padding(
+                        padding: const EdgeInsets.all(24),
+                        child: EmptyState(
+                          icon: Icons.shopping_bag_outlined,
+                          title: 'Your bag is empty',
+                          subtitle: 'Discover our latest tech, laptops, phones and accessories.',
+                          buttonText: 'Browse products',
+                          onPressed: widget.onNavigateToShop,
+                        ),
                       ),
                     ),
                   ],
@@ -97,10 +100,6 @@ class _CartScreenState extends State<CartScreen> {
                 ),
         ),
       ),
-      // The curved nav floats over this body, so the checkout bar is lifted
-      // clear of it instead of hiding underneath. That lift already removes
-      // the nav from the scroll viewport, so the sliver padding below stops at
-      // the bar and only carries the breathing room.
       bottomNavigationBar: items.isEmpty ? null : _buildCheckoutBar(cart),
     );
   }
@@ -117,7 +116,10 @@ class _CartScreenState extends State<CartScreen> {
           0,
         ),
         sliver: SliverToBoxAdapter(
-          child: FreeShippingProgress(currentSubtotal: cart.subtotal),
+          child: FreeShippingProgress(
+            currentSubtotal: cart.subtotal,
+            threshold: cart.freeShippingThreshold,
+          ),
         ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
@@ -128,10 +130,47 @@ class _CartScreenState extends State<CartScreen> {
           separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) {
             final item = items[index];
-            return CartItemTile(
-              item: item,
-              onQuantityChanged: (q) => cart.updateQuantity(item.id, q),
-              onRemove: () => cart.removeItem(item.id),
+            return Dismissible(
+              key: Key('cart-item-${item.id}'),
+              direction: DismissDirection.endToStart,
+              background: Container(
+                alignment: Alignment.centerRight,
+                padding: const EdgeInsets.only(right: 20),
+                decoration: BoxDecoration(
+                  color: AppColors.error,
+                  borderRadius: BorderRadius.circular(18),
+                ),
+                child: const Icon(Icons.delete_rounded, color: Colors.white),
+              ),
+              onDismissed: (_) {
+                final removedItem = item;
+                cart.removeItem(item.id);
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('${removedItem.title} removed from bag'),
+                    backgroundColor: AppColors.navy,
+                    behavior: SnackBarBehavior.floating,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    action: SnackBarAction(
+                      label: 'UNDO',
+                      textColor: AppColors.blueLight,
+                      onPressed: () {
+                        cart.addToCart(
+                          removedItem.productId,
+                          quantity: removedItem.quantity,
+                        );
+                      },
+                    ),
+                  ),
+                );
+              },
+              child: CartItemTile(
+                item: item,
+                onQuantityChanged: (q) => cart.updateQuantity(item.id, q),
+                onRemove: () => cart.removeItem(item.id),
+              ),
             );
           },
         ),
@@ -139,7 +178,13 @@ class _CartScreenState extends State<CartScreen> {
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
       SliverPadding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.base),
-        sliver: SliverToBoxAdapter(child: _buildPromoCard(cart)),
+        sliver: SliverToBoxAdapter(
+          child: _PromoCollapsibleCard(
+            cart: cart,
+            controller: _promoController,
+            onApply: _applyCoupon,
+          ),
+        ),
       ),
       const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
       SliverPadding(
@@ -154,176 +199,16 @@ class _CartScreenState extends State<CartScreen> {
     ];
   }
 
-  Widget _buildPromoCard(CartProvider cart) {
-    final appliedCode = cart.appliedPromo?.code;
-    final error = cart.promoError;
-
-    return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Promo code',
-            style: AppTypography.bodyMedium.copyWith(
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _promoController,
-                  textCapitalization: TextCapitalization.characters,
-                  onSubmitted: (_) => _applyCoupon(),
-                  decoration: InputDecoration(
-                    hintText: 'Enter promo code',
-                    hintStyle: AppTypography.bodySmall,
-                    isDense: true,
-                    filled: true,
-                    fillColor: AppColors.background,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 14,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(999),
-                      borderSide: const BorderSide(
-                        color: AppColors.primary,
-                        width: 1.6,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              SizedBox(
-                height: 50,
-                child: ElevatedButton(
-                  onPressed: cart.isCheckingPromo ? null : _applyCoupon,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
-                    elevation: 0,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: AppSpacing.lg,
-                    ),
-                    shape: const StadiumBorder(),
-                  ),
-                  child: cart.isCheckingPromo
-                      ? const SizedBox(
-                          height: 18,
-                          width: 18,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: Colors.white,
-                          ),
-                        )
-                      : Text(
-                          'Apply',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: AppTypography.button.copyWith(
-                            color: Colors.white,
-                          ),
-                        ),
-                ),
-              ),
-            ],
-          ),
-          if (appliedCode != null) ...[
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                const Icon(
-                  Icons.check_circle_rounded,
-                  color: AppColors.primary,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'Code "$appliedCode" applied · you saved ${CurrencyFormatter.format(cart.discount)}',
-                    style: AppTypography.bodySmall.copyWith(
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                ),
-                IconButton(
-                  tooltip: 'Remove promo code',
-                  onPressed: cart.removePromo,
-                  constraints: const BoxConstraints(
-                    minWidth: 48,
-                    minHeight: 48,
-                  ),
-                  style: IconButton.styleFrom(
-                    minimumSize: const Size(48, 48),
-                    maximumSize: const Size(48, 48),
-                    padding: EdgeInsets.zero,
-                    shape: const CircleBorder(),
-                  ),
-                  icon: const Icon(
-                    Icons.close_rounded,
-                    size: 18,
-                    color: AppColors.textMuted,
-                  ),
-                ),
-              ],
-            ),
-          ] else if (error != null) ...[
-            const SizedBox(height: 10),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.error_rounded,
-                  color: AppColors.error,
-                  size: 18,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    error,
-                    style: AppTypography.bodySmall.copyWith(
-                      color: AppColors.error,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
-  }
-
   Widget _buildSummaryCard(CartProvider cart) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(color: AppColors.border),
       ),
       child: Column(
         children: [
-          // Subtotal and Delivery only; the total lives in the sticky bar and
-          // any saving is reported by the promo card above.
           _summaryRow('Subtotal', CurrencyFormatter.format(cart.subtotal)),
           const SizedBox(height: AppSpacing.md),
           _summaryRow(
@@ -339,10 +224,6 @@ class _CartScreenState extends State<CartScreen> {
 
   Widget _buildCheckoutBar(CartProvider cart) {
     return Padding(
-      // The curved nav floats over this body and a Scaffold with extendBody
-      // reports exactly that height as the body's bottom padding, so lifting
-      // the bar by it lands the bar's bottom edge on the nav's top edge: no
-      // blank band between them and the Checkout button stays visible.
       padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
       child: Container(
         padding: const EdgeInsets.fromLTRB(
@@ -387,20 +268,22 @@ class _CartScreenState extends State<CartScreen> {
                 },
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onPrimary,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
                   ),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: AppRadius.lgBorder,
                   ),
                 ),
                 child: Text(
                   'Checkout',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.button.copyWith(color: Colors.white),
+                  style: AppTypography.button.copyWith(
+                    color: AppColors.onPrimary,
+                  ),
                 ),
               ),
             ),
@@ -433,6 +316,208 @@ class _CartScreenState extends State<CartScreen> {
           ),
         ),
       ],
+    );
+  }
+}
+
+class _PromoCollapsibleCard extends StatefulWidget {
+  final CartProvider cart;
+  final TextEditingController controller;
+  final VoidCallback onApply;
+
+  const _PromoCollapsibleCard({
+    required this.cart,
+    required this.controller,
+    required this.onApply,
+  });
+
+  @override
+  State<_PromoCollapsibleCard> createState() => _PromoCollapsibleCardState();
+}
+
+class _PromoCollapsibleCardState extends State<_PromoCollapsibleCard> {
+  bool _expanded = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final appliedCode = widget.cart.appliedPromo?.code;
+    const label = 'Promo code';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: AppRadius.lgBorder,
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: AppRadius.lgBorder,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.local_offer_outlined,
+                    size: 20,
+                    color: AppColors.primary,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      appliedCode != null
+                          ? 'Promo applied: $appliedCode'
+                          : label,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w600,
+                        color: appliedCode != null
+                            ? AppColors.primary
+                            : AppColors.navy,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _expanded
+                        ? Icons.expand_less_rounded
+                        : Icons.expand_more_rounded,
+                    color: AppColors.textMuted,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          AnimatedCrossFade(
+            duration: const Duration(milliseconds: 250),
+            crossFadeState: _expanded
+                ? CrossFadeState.showSecond
+                : CrossFadeState.showFirst,
+            firstChild: const SizedBox.shrink(),
+            secondChild: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: widget.controller,
+                          textCapitalization: TextCapitalization.characters,
+                          onSubmitted: (_) => widget.onApply(),
+                          decoration: InputDecoration(
+                            hintText: 'Enter promo code',
+                            hintStyle: AppTypography.bodySmall,
+                            isDense: true,
+                            filled: true,
+                            fillColor: AppColors.background,
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 14,
+                            ),
+                            border: OutlineInputBorder(
+                              borderRadius: AppRadius.pillBorder,
+                              borderSide: const BorderSide(
+                                color: AppColors.border,
+                              ),
+                            ),
+                            enabledBorder: OutlineInputBorder(
+                              borderRadius: AppRadius.pillBorder,
+                              borderSide: const BorderSide(
+                                color: AppColors.border,
+                              ),
+                            ),
+                            focusedBorder: OutlineInputBorder(
+                              borderRadius: AppRadius.pillBorder,
+                              borderSide: const BorderSide(
+                                color: AppColors.primary,
+                                width: 1.6,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      SizedBox(
+                        height: 50,
+                        child: ElevatedButton(
+                          onPressed: widget.cart.isCheckingPromo
+                              ? null
+                              : widget.onApply,
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            foregroundColor: AppColors.onPrimary,
+                            elevation: 0,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: AppSpacing.lg,
+                            ),
+                            shape: const StadiumBorder(),
+                          ),
+                          child: widget.cart.isCheckingPromo
+                              ? const SizedBox(
+                                  height: 18,
+                                  width: 18,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: AppColors.onPrimary,
+                                  ),
+                                )
+                              : Text(
+                                  'Apply',
+                                  style: AppTypography.button.copyWith(
+                                    color: AppColors.onPrimary,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (appliedCode != null) ...[
+                    const SizedBox(height: 10),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.check_circle_rounded,
+                          color: AppColors.primary,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            'Code "$appliedCode" applied · you saved ${CurrencyFormatter.format(widget.cart.discount)}',
+                            style: AppTypography.bodySmall.copyWith(
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.primary,
+                            ),
+                          ),
+                        ),
+                        IconButton(
+                          tooltip: 'Remove promo code',
+                          onPressed: widget.cart.removePromo,
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            size: 18,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ] else if (widget.cart.promoError != null) ...[
+                    const SizedBox(height: 10),
+                    Text(
+                      widget.cart.promoError!,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.error,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

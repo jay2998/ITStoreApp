@@ -1,31 +1,39 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:provider/provider.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
-import '../../providers/cart_provider.dart';
-import '../../providers/wishlist_provider.dart';
 import '../../theme/app_motion.dart';
-import '../../widgets/navigation/app_tabs.dart';
 
 /// Fixed top bar used across all main screens.
 ///
-/// Toolbar height is 64dp. The 1px bottom border line appears only after
-/// content has scrolled underneath the bar. No shadows are ever painted.
+/// The burger menu sits on the left and the IT Store lockup (icon + wordmark)
+/// is centred. An optional search action sits on the right. Wishlist and bag
+/// are deliberately absent: both already live in the bottom navigation on every
+/// screen this bar appears on.
+///
+/// Toolbar height is 64dp. The bar never paints a shadow; a 1px hairline fades
+/// in beneath it only once content has scrolled under the bar.
 class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
+  /// Centred brand name, used for semantics and the image fallback.
+  static const String brandName = 'IT Store';
+
   final String? titleText;
   final bool showLogo;
   final bool showDrawerButton;
   final bool showBackButton;
-  final bool showWishlistBadge;
-  final bool showCartBadge;
-  final void Function(AppTab)? onNavigateTab;
+
+  /// Shows a search action on the right; wire [onSearch] to handle the tap.
+  final bool showSearch;
+  final VoidCallback? onSearch;
+
   final List<Widget>? extraActions;
 
-  /// Drives the 1px bottom border: transparent at top, border-colour when scrolled under.
+  /// Drives the 1px bottom hairline: invisible at rest, border-colour once the
+  /// content has scrolled under the bar. The transition is animated so the line
+  /// fades in instead of snapping.
   final ValueListenable<bool>? scrolledUnder;
 
   const AppTopBar({
@@ -34,9 +42,8 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLogo = true,
     this.showDrawerButton = false,
     this.showBackButton = false,
-    this.showWishlistBadge = true,
-    this.showCartBadge = true,
-    this.onNavigateTab,
+    this.showSearch = false,
+    this.onSearch,
     this.extraActions,
     this.scrolledUnder,
   });
@@ -61,7 +68,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Size get preferredSize => const Size.fromHeight(barToolbarHeight + 1.0);
 
-  /// 1px rule that appears only once content has scrolled under the bar.
+  /// 1px rule that fades in only once content has scrolled under the bar.
+  ///
+  /// The 1px slot is always reserved (and opacity-animated) so the content
+  /// below never shifts when the hairline appears.
   Widget _divider() {
     final listenable = scrolledUnder;
     if (listenable == null) {
@@ -69,10 +79,11 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     }
     return ValueListenableBuilder<bool>(
       valueListenable: listenable,
-      builder: (context, isScrolledUnder, _) => Container(
+      builder: (context, isScrolledUnder, _) => AnimatedOpacity(
         key: const ValueKey<String>('topBarDivider'),
-        height: 1,
-        color: isScrolledUnder ? AppColors.border : Colors.transparent,
+        opacity: isScrolledUnder ? 1 : 0,
+        duration: AppMotion.fast,
+        child: Container(height: 1, color: AppColors.border),
       ),
     );
   }
@@ -106,70 +117,68 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   }
 
   Widget _buildTitle() {
+    final style = AppTypography.headingMedium.copyWith(
+      color: AppColors.navy,
+      fontSize: 20,
+      fontWeight: FontWeight.w700,
+      letterSpacing: 4,
+    );
+
     if (!showLogo || (titleText != null && titleText!.isNotEmpty)) {
       return Text(
-        titleText ?? 'IT STORE',
+        titleText ?? brandName,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
-        style: AppTypography.headingMedium.copyWith(
-          color: AppColors.navy,
-          fontSize: 18,
-          fontWeight: FontWeight.w700,
-          letterSpacing: 1.5,
-        ),
+        style: style,
       );
     }
 
     return Semantics(
-      label: 'IT Store',
+      label: brandName,
+      header: true,
       image: true,
       child: Image.asset(
         AppAssets.brandLockup,
-        height: 30,
+        height: 40,
         fit: BoxFit.contain,
-        alignment: Alignment.center,
-        excludeFromSemantics: false,
         errorBuilder: (context, error, stackTrace) => Text(
-          'IT STORE',
-          style: AppTypography.headingMedium.copyWith(
-            color: AppColors.navy,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            letterSpacing: 1.5,
-          ),
+          brandName,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: style,
         ),
       ),
     );
   }
 
-  List<Widget> _buildActions() => [
-    ...?extraActions,
-    Padding(
-      padding: const EdgeInsets.only(right: 16),
-      child: Consumer2<CartProvider, WishlistProvider>(
-        builder: (context, cart, wishlist, _) => Row(
+  List<Widget> _buildActions() {
+    final actions = <Widget>[
+      if (showSearch)
+        _TonalCircleAction(
+          tooltip: 'Search',
+          onPressed: onSearch,
+          icon: Icons.search_rounded,
+        ),
+      ...?extraActions,
+    ];
+
+    if (actions.isEmpty) return const <Widget>[];
+
+    return [
+      Padding(
+        padding: const EdgeInsets.only(right: 16),
+        child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (showWishlistBadge)
-              _TonalCircleAction(
-                tooltip: 'Wishlist',
-                onPressed: () => onNavigateTab?.call(AppTab.wishlist),
-                icon: Icons.favorite_border_rounded,
-                badgeCount: wishlist.itemCount,
-              ),
-            if (showWishlistBadge && showCartBadge) const SizedBox(width: 8),
-            if (showCartBadge)
-              _TonalCircleAction(
-                tooltip: 'Shopping bag',
-                onPressed: () => onNavigateTab?.call(AppTab.bag),
-                icon: Icons.shopping_bag_outlined,
-                badgeCount: cart.itemCount,
-              ),
+            for (var i = 0; i < actions.length; i++) ...[
+              if (i > 0) const SizedBox(width: 8),
+              actions[i],
+            ],
           ],
         ),
       ),
-    ),
-  ];
+    ];
+  }
 
   @override
   Widget build(BuildContext context) => AppBar(
@@ -247,125 +256,37 @@ class TopBarScrollSync extends StatelessWidget {
   }
 }
 
-/// 40x40 circular button in surfaceMuted with a navy icon and top-right badge offset.
+/// 40x40 circular button in surfaceMuted with a navy icon.
 class _TonalCircleAction extends StatelessWidget {
   static const double _size = 40.0;
 
   final IconData icon;
   final String tooltip;
   final VoidCallback? onPressed;
-  final int badgeCount;
 
   const _TonalCircleAction({
     required this.icon,
     required this.tooltip,
     required this.onPressed,
-    this.badgeCount = 0,
   });
 
   @override
   Widget build(BuildContext context) {
-    final hasBadge = badgeCount > 0;
-
     return Semantics(
       button: true,
       label: tooltip,
       child: GestureDetector(
         onTap: onPressed,
         behavior: HitTestBehavior.opaque,
-        child: SizedBox(
+        child: Container(
           width: _size,
           height: _size,
-          child: Stack(
-            clipBehavior: Clip.none,
-            alignment: Alignment.center,
-            children: [
-              Container(
-                width: _size,
-                height: _size,
-                alignment: Alignment.center,
-                decoration: const BoxDecoration(
-                  color: AppColors.surfaceMuted,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(icon, size: 20, color: AppColors.navy),
-              ),
-              if (hasBadge)
-                Positioned(
-                  top: -3,
-                  right: -3,
-                  child: Semantics(
-                    label: '$badgeCount items',
-                    child: _CountBubble(count: badgeCount),
-                  ),
-                ),
-            ],
+          alignment: Alignment.center,
+          decoration: const BoxDecoration(
+            color: AppColors.surfaceMuted,
+            shape: BoxShape.circle,
           ),
-        ),
-      ),
-    );
-  }
-}
-
-/// 16dp primary-blue circle badge, white 10px bold text, capped at "99+".
-class _CountBubble extends StatefulWidget {
-  final int count;
-
-  const _CountBubble({required this.count});
-
-  @override
-  State<_CountBubble> createState() => _CountBubbleState();
-}
-
-class _CountBubbleState extends State<_CountBubble>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _bump = AnimationController(
-    vsync: this,
-    duration: AppMotion.slow,
-  );
-
-  late final Animation<double> _scale = appBounceTween().animate(_bump);
-
-  @override
-  void didUpdateWidget(covariant _CountBubble oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (oldWidget.count != widget.count &&
-        appAnimationsEnabled(context) &&
-        widget.count > 0) {
-      _bump.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _bump.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final label = widget.count > 99 ? '99+' : '${widget.count}';
-    final isWide = label.length > 2;
-
-    return ScaleTransition(
-      scale: _scale,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 16, minHeight: 16),
-        padding: EdgeInsets.symmetric(horizontal: isWide ? 3 : 0),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.primary,
-          borderRadius: BorderRadius.circular(8),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: const TextStyle(
-            color: Colors.white,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            height: 1,
-          ),
+          child: Icon(icon, size: 20, color: AppColors.navy),
         ),
       ),
     );

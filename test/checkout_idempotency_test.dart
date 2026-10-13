@@ -1,4 +1,5 @@
 import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:dio/dio.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -56,7 +57,8 @@ class _IdempotencyAdapter implements HttpClientAdapter {
         },
       );
     }
-    final body = responseOverride ??
+    final body =
+        responseOverride ??
         '{"success": true, "data": {"id": 1, "total": 1000, "subtotal": 1000, "status": "pending", "payment_method": "cod", "items": []}}';
     return ResponseBody.fromString(
       body,
@@ -91,7 +93,8 @@ void main() {
 
     adapter = _IdempotencyAdapter();
     ApiClient().dio.httpClientAdapter = adapter;
-    ApiClient().dio.options.validateStatus = (status) => status != null && status >= 200 && status < 300;
+    ApiClient().dio.options.validateStatus = (status) =>
+        status != null && status >= 200 && status < 300;
 
     checkout = CheckoutProvider();
     adapter.requests.clear();
@@ -112,7 +115,9 @@ void main() {
   });
 
   String? lastKey() {
-    final reqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+    final reqs = adapter.requests
+        .where((r) => r.path.contains('checkout'))
+        .toList();
     if (reqs.isEmpty) return null;
     return reqs.last.headers['Idempotency-Key'] as String?;
   }
@@ -129,57 +134,75 @@ void main() {
   }
 
   group('CheckoutProvider Idempotency-Key tests', () {
-    test('two different orders in one session send two different keys', () async {
-      setupAddress(checkout);
+    test(
+      'two different orders in one session send two different keys',
+      () async {
+        setupAddress(checkout);
 
-      await checkout.placeOrder(cartProvider: cart);
-      var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
-      expect(checkoutReqs, hasLength(1));
-      final key1 = checkoutReqs[0].headers['Idempotency-Key'];
-      expect(key1, isNotNull);
+        await checkout.placeOrder(cartProvider: cart);
+        var checkoutReqs = adapter.requests
+            .where((r) => r.path.contains('checkout'))
+            .toList();
+        expect(checkoutReqs, hasLength(1));
+        final key1 = checkoutReqs[0].headers['Idempotency-Key'];
+        expect(key1, isNotNull);
 
-      cart.items.add(
-        CartItemModel(
-          id: 1,
-          productId: 101,
-          title: 'Test Product',
-          price: 500,
-          quantity: 3,
-          hasStockKey: true,
-          stockValue: 10,
-        ),
-      );
-      await checkout.placeOrder(cartProvider: cart);
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
-      expect(checkoutReqs, hasLength(2));
-      final key2 = checkoutReqs[1].headers['Idempotency-Key'];
-      expect(key2, isNotNull);
-      expect(key2, isNot(equals(key1)));
-    });
+        cart.items.add(
+          CartItemModel(
+            id: 1,
+            productId: 101,
+            title: 'Test Product',
+            price: 500,
+            quantity: 3,
+            hasStockKey: true,
+            stockValue: 10,
+          ),
+        );
+        await checkout.placeOrder(cartProvider: cart);
+        checkoutReqs = adapter.requests
+            .where((r) => r.path.contains('checkout'))
+            .toList();
+        expect(checkoutReqs, hasLength(2));
+        final key2 = checkoutReqs[1].headers['Idempotency-Key'];
+        expect(key2, isNotNull);
+        expect(key2, isNot(equals(key1)));
+      },
+    );
 
-    test('a retry of the same payload after a timeout sends the same key', () async {
-      setupAddress(checkout);
+    test(
+      'a retry of the same payload after a timeout sends the same key',
+      () async {
+        setupAddress(checkout);
 
-      adapter.shouldFail = true;
-      await checkout.placeOrder(cartProvider: cart); // Timeout/failure
-      var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
-      expect(checkoutReqs, hasLength(1));
-      final key1 = checkoutReqs[0].headers['Idempotency-Key'];
+        adapter.shouldFail = true;
+        await checkout.placeOrder(cartProvider: cart); // Timeout/failure
+        var checkoutReqs = adapter.requests
+            .where((r) => r.path.contains('checkout'))
+            .toList();
+        expect(checkoutReqs, hasLength(1));
+        final key1 = checkoutReqs[0].headers['Idempotency-Key'];
 
-      adapter.shouldFail = false;
-      await checkout.placeOrder(cartProvider: cart); // Retry same payload successfully
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
-      expect(checkoutReqs, hasLength(2));
-      final key2 = checkoutReqs[1].headers['Idempotency-Key'];
+        adapter.shouldFail = false;
+        await checkout.placeOrder(
+          cartProvider: cart,
+        ); // Retry same payload successfully
+        checkoutReqs = adapter.requests
+            .where((r) => r.path.contains('checkout'))
+            .toList();
+        expect(checkoutReqs, hasLength(2));
+        final key2 = checkoutReqs[1].headers['Idempotency-Key'];
 
-      expect(key2, equals(key1));
-    });
+        expect(key2, equals(key1));
+      },
+    );
 
     test('changing a quantity, address, promo code or payment method between attempts sends a new key', () async {
       setupAddress(checkout);
 
       await checkout.placeOrder(cartProvider: cart);
-      var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      var checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final key1 = checkoutReqs.last.headers['Idempotency-Key'];
 
       cart.items.add(
@@ -194,7 +217,9 @@ void main() {
         ),
       );
       await checkout.placeOrder(cartProvider: cart);
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final keyQty = checkoutReqs.last.headers['Idempotency-Key'];
       expect(keyQty, isNot(equals(key1)));
 
@@ -219,7 +244,9 @@ void main() {
         postalCode: '74000',
       );
       await checkout.placeOrder(cartProvider: cart);
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final keyAddress = checkoutReqs.last.headers['Idempotency-Key'];
       expect(keyAddress, isNot(equals(keyQty)));
 
@@ -236,7 +263,9 @@ void main() {
       );
       checkout.setPaymentMethod('jazzcash');
       await checkout.placeOrder(cartProvider: cart);
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final keyPayment = checkoutReqs.last.headers['Idempotency-Key'];
       expect(keyPayment, isNot(equals(keyAddress)));
     });
@@ -245,7 +274,9 @@ void main() {
       setupAddress(checkout);
 
       await checkout.placeOrder(cartProvider: cart);
-      var checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      var checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final key1 = checkoutReqs.last.headers['Idempotency-Key'];
 
       cart.items.add(
@@ -261,7 +292,9 @@ void main() {
       );
 
       await checkout.placeOrder(cartProvider: cart);
-      checkoutReqs = adapter.requests.where((r) => r.path.contains('checkout')).toList();
+      checkoutReqs = adapter.requests
+          .where((r) => r.path.contains('checkout'))
+          .toList();
       final key2 = checkoutReqs.last.headers['Idempotency-Key'];
 
       expect(key2, isNot(equals(key1)));
@@ -282,7 +315,10 @@ void main() {
       final key2 = lastKey();
 
       expect(key2, equals(key1));
-      expect(StorageService.getCheckoutIdempotency(), isNull); // Cleared on success
+      expect(
+        StorageService.getCheckoutIdempotency(),
+        isNull,
+      ); // Cleared on success
     });
 
     test('quantity change between attempts sends a new key', () async {
@@ -294,7 +330,9 @@ void main() {
 
       adapter.shouldFail = false;
       cart.items[0].quantity = 3; // Change quantity from 2 to 3
-      await checkout.placeOrder(cartProvider: cart); // Retry with changed payload
+      await checkout.placeOrder(
+        cartProvider: cart,
+      ); // Retry with changed payload
       final key2 = lastKey();
 
       expect(key2, isNot(equals(key1)));
@@ -315,22 +353,25 @@ void main() {
       expect(key2, isNot(equals(key1)));
     });
 
-    test('422 validation error clears record and uses new key next attempt', () async {
-      setupAddress(checkout);
+    test(
+      '422 validation error clears record and uses new key next attempt',
+      () async {
+        setupAddress(checkout);
 
-      adapter.failStatus = 422;
-      await checkout.placeOrder(cartProvider: cart); // 422
-      final key1 = lastKey();
+        adapter.failStatus = 422;
+        await checkout.placeOrder(cartProvider: cart); // 422
+        final key1 = lastKey();
 
-      // 422 is definitive — record should be cleared
-      expect(StorageService.getCheckoutIdempotency(), isNull);
+        // 422 is definitive — record should be cleared
+        expect(StorageService.getCheckoutIdempotency(), isNull);
 
-      adapter.failStatus = null;
-      await checkout.placeOrder(cartProvider: cart); // Retry, same payload
-      final key2 = lastKey();
+        adapter.failStatus = null;
+        await checkout.placeOrder(cartProvider: cart); // Retry, same payload
+        final key2 = lastKey();
 
-      expect(key2, isNot(equals(key1)));
-    });
+        expect(key2, isNot(equals(key1)));
+      },
+    );
 
     test('409 conflict keeps the same key for retry', () async {
       setupAddress(checkout);
@@ -393,7 +434,9 @@ void main() {
     });
 
     test('record older than 24 hours forces a new key', () async {
-      final oldTs = DateTime.now().subtract(Duration(hours: 25)).millisecondsSinceEpoch;
+      final oldTs = DateTime.now()
+          .subtract(Duration(hours: 25))
+          .millisecondsSinceEpoch;
       await StorageService.saveCheckoutIdempotency(<String, dynamic>{
         'key': 'expired-key',
         'fingerprint': 'old-fingerprint',
@@ -456,7 +499,9 @@ void main() {
       setupAddress(checkout);
 
       adapter.responseOverride = '[]';
-      await checkout.placeOrder(cartProvider: cart); // 200 but body is a JSON array
+      await checkout.placeOrder(
+        cartProvider: cart,
+      ); // 200 but body is a JSON array
 
       // Record should be kept (server may have created the order)
       expect(StorageService.getCheckoutIdempotency(), isNotNull);
@@ -469,6 +514,30 @@ void main() {
 
       adapter.responseOverride = null;
     });
+
+    test('JazzCash demo flow makes zero network calls and leaves stored idempotency record unchanged', () async {
+      setupAddress(checkout);
+      checkout.setPaymentMethod('jazzcash');
+
+      const preStoredRecord = <String, dynamic>{
+        'key': 'pre-existing-key-123',
+        'fingerprint': 'some-fingerprint',
+        'ts': 1234567890000,
+        'outcome': 'pending',
+      };
+      await StorageService.saveCheckoutIdempotency(preStoredRecord);
+      expect(StorageService.getCheckoutIdempotency(), equals(preStoredRecord));
+
+      adapter.requests.clear();
+
+      final order = checkout.completeJazzCashDemo(cartProvider: cart);
+
+      expect(order, isNotNull);
+      expect(order!.paymentMethod, 'jazzcash');
+      expect(order.status, 'completed');
+      expect(adapter.requests, isEmpty);
+      expect(StorageService.getCheckoutIdempotency(), equals(preStoredRecord));
+    });
   });
 
   group('Order total display tests', () {
@@ -476,36 +545,41 @@ void main() {
       setupAddress(checkout);
     });
 
-    test('placeOrder returns server total when response includes one', () async {
-      // Adapter returns total: 1000
-      final order = await checkout.placeOrder(cartProvider: cart);
-      expect(order, isNotNull);
-      expect(order!.total, 1000);
-      expect(order.paymentMethod, 'cod');
-    });
+    test(
+      'placeOrder returns server total when response includes one',
+      () async {
+        // Adapter returns total: 1000
+        final order = await checkout.placeOrder(cartProvider: cart);
+        expect(order, isNotNull);
+        expect(order!.total, 1000);
+        expect(order.paymentMethod, 'cod');
+      },
+    );
 
-    test('placeOrder falls back to client grandTotal when server omits total',
-        () async {
-      // Server response without "total" key.
-      adapter.responseOverride =
-          '{"success": true, "data": {"id": 2, "subtotal": 1000, "status": "pending", "payment_method": "cod", "items": []}}';
+    test(
+      'placeOrder falls back to client grandTotal when server omits total',
+      () async {
+        // Server response without "total" key.
+        adapter.responseOverride = '{"success": true, "data": {"id": 2, "subtotal": 1000, "status": "pending", "payment_method": "cod", "items": []}}';
 
-      final expectedTotal = cart.grandTotal;
-      final order = await checkout.placeOrder(cartProvider: cart);
-      expect(order, isNotNull);
-      expect(order!.total, closeTo(expectedTotal, 0.01));
-      expect(order.paymentMethod, 'cod');
-    });
+        final expectedTotal = cart.grandTotal;
+        final order = await checkout.placeOrder(cartProvider: cart);
+        expect(order, isNotNull);
+        expect(order!.total, closeTo(expectedTotal, 0.01));
+        expect(order.paymentMethod, 'cod');
+      },
+    );
 
-    test('placeOrder always uses server total when present even if 0',
-        () async {
-      adapter.responseOverride =
-          '{"success": true, "data": {"id": 3, "total": 0, "subtotal": 0, "status": "pending", "payment_method": "jazzcash", "items": []}}';
+    test(
+      'placeOrder always uses server total when present even if 0',
+      () async {
+        adapter.responseOverride = '{"success": true, "data": {"id": 3, "total": 0, "subtotal": 0, "status": "pending", "payment_method": "jazzcash", "items": []}}';
 
-      final order = await checkout.placeOrder(cartProvider: cart);
-      expect(order, isNotNull);
-      // Server explicitly sent total: 0 — that wins, no fallback.
-      expect(order!.total, 0);
-    });
+        final order = await checkout.placeOrder(cartProvider: cart);
+        expect(order, isNotNull);
+        // Server explicitly sent total: 0 — that wins, no fallback.
+        expect(order!.total, 0);
+      },
+    );
   });
 }

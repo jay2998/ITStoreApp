@@ -40,6 +40,29 @@ class ProductProvider extends ChangeNotifier {
   String get selectedCategory => _selectedCategory;
   SortOption get selectedSort => _selectedSort;
 
+  /// Category slugs that exist in the feed but are leftovers from the previous
+  /// fragrance-era catalogue, so they must never surface as IT Store filters.
+  static const Set<String> _leftoverCategorySlugs = <String>{'fresh-citrus'};
+
+  /// Filterable categories taken from the catalogue feed, in feed order.
+  ///
+  /// This mirrors the store's own category list (Laptops, Smartphones, Audio,
+  /// Cameras, …) rather than deriving chips from whatever happens to be in
+  /// stock, so the row stays stable as the catalogue grows. Stale leftovers
+  /// (for example the fragrance category from the previous catalogue) are
+  /// dropped.
+  List<String> get catalogueCategories {
+    final names = <String>[];
+    final seen = <String>{};
+    for (final category in _categories) {
+      final slug = (category.slug ?? '').trim().toLowerCase();
+      final name = category.name.trim();
+      if (name.isEmpty || _leftoverCategorySlugs.contains(slug)) continue;
+      if (seen.add(name.toLowerCase())) names.add(name);
+    }
+    return names;
+  }
+
   List<ProductModel> get filteredProducts {
     final query = _searchQuery.trim().toLowerCase();
     final selected = _selectedCategory.trim().toLowerCase();
