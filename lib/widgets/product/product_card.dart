@@ -66,49 +66,46 @@ class ProductCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) =>
-      Consumer2<WishlistProvider, CartProvider>(
-        builder: (context, wishlist, cart, _) {
-          final isWishlisted = wishlist.isWishlisted(product.slug);
-          return Semantics(
-            button: true,
-            container: true,
-            child: Material(
-              color: AppColors.surface,
-              borderRadius: AppRadius.xlBorder,
-              clipBehavior: Clip.antiAlias,
-              child: InkWell(
-                onTap: onTap,
-                child: isListLayout
-                    ? _buildListLayout(context, wishlist, cart, isWishlisted)
-                    : _buildGridLayout(context, wishlist, cart, isWishlisted),
-              ),
-            ),
-          );
-        },
-      );
+  Widget build(BuildContext context) {
+    // Read only the wishlist slice this card shows. The old Consumer2 wrapped
+    // the whole card, so every cart quantity change anywhere rebuilt every
+    // visible card; the add-to-bag button reads its own provider at tap time
+    // and needs no rebuild at all.
+    final isWishlisted = context.select<WishlistProvider, bool>(
+      (wishlist) => wishlist.isWishlisted(product.slug),
+    );
 
-  Widget _buildGridLayout(
-    BuildContext context,
-    WishlistProvider wishlist,
-    CartProvider cart,
-    bool isWishlisted,
-  ) => Column(
+    return Semantics(
+      button: true,
+      container: true,
+      // The card used to advertise a button with no name at all. The title
+      // text itself is excluded below so TalkBack announces it once.
+      label: product.title,
+      child: Material(
+        color: AppColors.surface,
+        borderRadius: AppRadius.xlBorder,
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: isListLayout
+              ? _buildListLayout(isWishlisted)
+              : _buildGridLayout(isWishlisted),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildGridLayout(bool isWishlisted) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
     mainAxisSize: MainAxisSize.min,
     children: [
-      _buildImageArea(wishlist, isWishlisted, cart),
+      _buildImageArea(isWishlisted),
       _buildDetails(),
       ?footer,
     ],
   );
 
-  Widget _buildListLayout(
-    BuildContext context,
-    WishlistProvider wishlist,
-    CartProvider cart,
-    bool isWishlisted,
-  ) {
+  Widget _buildListLayout(bool isWishlisted) {
     final tag = heroTag ?? productImageHeroTag(product);
 
     final imageWidget = Container(
@@ -119,7 +116,7 @@ class ProductCard extends StatelessWidget {
         gradient: const LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFEAF3FB), Color(0xFFF8FBFE)],
+          colors: [AppColors.imageTileStart, AppColors.imageTileEnd],
         ),
         borderRadius: BorderRadius.circular(16),
       ),
@@ -159,15 +156,19 @@ class ProductCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
-                  productCardTitle(product.title),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.bodyMedium.copyWith(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
-                    height: 1.25,
-                    color: AppColors.navy,
+                // Excluded from semantics: the enclosing card container
+                // already announces the title as its label.
+                ExcludeSemantics(
+                  child: Text(
+                    productCardTitle(product.title),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: AppTypography.bodyMedium.copyWith(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      height: 1.25,
+                      color: AppColors.navy,
+                    ),
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -197,10 +198,9 @@ class ProductCard extends StatelessWidget {
                 children: [
                   _WishlistHeartButton(
                     product: product,
-                    wishlist: wishlist,
                     isWishlisted: isWishlisted,
                   ),
-                  _AddToBagButton(product: product, cart: cart),
+                  _AddToBagButton(product: product),
                 ],
               ),
             ],
@@ -210,12 +210,8 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  /// Tighter 1:1 square image tile with #EAF3FB to #F8FBFE gradient.
-  Widget _buildImageArea(
-    WishlistProvider wishlist,
-    bool isWishlisted,
-    CartProvider cart,
-  ) {
+  /// Tighter 1:1 square image tile with the shared image-tile gradient.
+  Widget _buildImageArea(bool isWishlisted) {
     final tag = heroTag ?? productImageHeroTag(product);
 
     final imageWidget = Container(
@@ -224,7 +220,7 @@ class ProductCard extends StatelessWidget {
         gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFEAF3FB), Color(0xFFF8FBFE)],
+          colors: [AppColors.imageTileStart, AppColors.imageTileEnd],
         ),
         borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
@@ -257,19 +253,21 @@ class ProductCard extends StatelessWidget {
         children: [
           Hero(tag: tag, child: imageWidget),
           if (product.isSoldOut) const _SoldOutOverlay(),
+          // Deal badge, opposite the wishlist heart.
+          if (!product.isSoldOut && product.hasDiscount)
+            Positioned(top: 2, left: 2, child: _DiscountBadge(product)),
           Positioned(
             top: 2,
             right: 2,
             child: _WishlistHeartButton(
               product: product,
-              wishlist: wishlist,
               isWishlisted: isWishlisted,
             ),
           ),
           Positioned(
             bottom: 2,
             right: 2,
-            child: _AddToBagButton(product: product, cart: cart),
+            child: _AddToBagButton(product: product),
           ),
         ],
       ),
@@ -286,18 +284,21 @@ class ProductCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 1. Two-line sentence-case title
+            // 1. Two-line sentence-case title (excluded from semantics: the
+            // card container already announces the title as its label).
             SizedBox(
               height: 32,
-              child: Text(
-                productCardTitle(product.title),
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: AppTypography.bodyMedium.copyWith(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w600,
-                  height: 1.2,
-                  color: AppColors.navy,
+              child: ExcludeSemantics(
+                child: Text(
+                  productCardTitle(product.title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMedium.copyWith(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w600,
+                    height: 1.2,
+                    color: AppColors.navy,
+                  ),
                 ),
               ),
             ),
@@ -311,20 +312,42 @@ class ProductCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
                   Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        CurrencyFormatter.format(product.price),
-                        maxLines: 1,
-                        style: AppTextStyles.price.copyWith(
-                          fontSize: 13.5,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.navy,
-                        ),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.center,
+                  children: [
+                    Text(
+                      CurrencyFormatter.format(product.price),
+                      maxLines: 1,
+                      style: AppTextStyles.price.copyWith(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.navy,
                       ),
                     ),
-                  ),
+                    // The was-price is the strongest "this is a deal" signal
+                    // and was missing entirely from the card.
+                    if (product.hasDiscount) ...[
+                      const SizedBox(width: 4),
+                      Text(
+                        CurrencyFormatter.format(product.originalPrice!),
+                        maxLines: 1,
+                        style: AppTextStyles.price.copyWith(
+                          fontSize: 10.5,
+                          fontWeight: FontWeight.w500,
+                          color: AppColors.textMuted,
+                          decoration: TextDecoration.lineThrough,
+                          decorationColor: AppColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ),
                   const SizedBox(width: 4),
                   _buildRatingChip(),
                 ],
@@ -366,6 +389,40 @@ class ProductCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Percentage-off badge in the corner of a discounted card.
+class _DiscountBadge extends StatelessWidget {
+  final ProductModel product;
+
+  const _DiscountBadge(this.product);
+
+  @override
+  Widget build(BuildContext context) {
+    final pct = product.discountPercentage;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.navy,
+        borderRadius: BorderRadius.circular(8),
+        boxShadow: AppColors.glow(
+          color: AppColors.blueLight,
+          blur: 8,
+          opacity: 0.4,
+        ),
+      ),
+      child: Text(
+        '$pct% OFF',
+        maxLines: 1,
+        style: AppTypography.badge.copyWith(
+          color: AppColors.blueLight,
+          fontSize: 11, // was 9.5; 11sp is the minimum legible size
+          letterSpacing: 0.6,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -422,36 +479,48 @@ class _ColorSwatchRowState extends State<_ColorSwatchRow> {
   Widget build(BuildContext context) {
     final colors = widget.colors.take(_maxSwatches).toList(growable: false);
 
+    // Each swatch now owns an equal, non-overlapping slice of the row as its
+    // tap target instead of a 16x16 box around the dot. A full 48dp target
+    // per swatch is geometrically impossible here — five of them would need
+    // 240dp of width in a ~150dp grid card, and the 74dp details block has no
+    // vertical room to spare — so this is the largest clean split the row
+    // allows. The 16dp visual dot itself is unchanged.
     return Row(
-      mainAxisSize: MainAxisSize.min,
       children: [
         for (var i = 0; i < colors.length; i++)
-          Semantics(
-            button: true,
-            selected: i == _selected,
-            label: 'Colour ${i + 1}',
-            child: GestureDetector(
-              behavior: HitTestBehavior.opaque,
-              onTap: () => setState(() => _selected = i),
-              child: Container(
-                width: 16,
-                height: 16,
-                margin: const EdgeInsets.only(right: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: i == _selected ? AppColors.navy : Colors.transparent,
-                    width: 1.5,
-                  ),
-                ),
-                child: Container(
-                  width: 12,
-                  height: 12,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: parseSwatchColor(colors[i]) ?? AppColors.border,
-                    border: Border.all(color: AppColors.border, width: 0.5),
+          Expanded(
+            child: Semantics(
+              button: true,
+              selected: i == _selected,
+              label: 'Colour ${i + 1}',
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onTap: () => setState(() => _selected = i),
+                child: Center(
+                  child: Container(
+                    width: 16,
+                    height: 16,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: i == _selected
+                            ? AppColors.navy
+                            : Colors.transparent,
+                        width: 1.5,
+                      ),
+                    ),
+                    child: Container(
+                      width: 12,
+                      height: 12,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: parseSwatchColor(colors[i]) ?? AppColors.border,
+                        border: Border.all(
+                          color: AppColors.border,
+                          width: 0.5,
+                        ),
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -465,12 +534,10 @@ class _ColorSwatchRowState extends State<_ColorSwatchRow> {
 /// Heart button: scale-bounce on toggle, 48x48 tap target.
 class _WishlistHeartButton extends StatefulWidget {
   final ProductModel product;
-  final WishlistProvider wishlist;
   final bool isWishlisted;
 
   const _WishlistHeartButton({
     required this.product,
-    required this.wishlist,
     required this.isWishlisted,
   });
 
@@ -498,7 +565,9 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
     if (appAnimationsEnabled(context)) {
       _bounce.forward(from: 0);
     }
-    widget.wishlist.toggleWishlist(widget.product);
+    // Read at tap time instead of via a Consumer: the card only rebuilds on
+    // its own wishlist slice, so a quantity change in the bag stays cheap.
+    context.read<WishlistProvider>().toggleWishlist(widget.product);
   }
 
   @override
@@ -551,9 +620,8 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
 /// Add-to-bag button: touch ripple and check-mark morph on add, 48x48 tap target.
 class _AddToBagButton extends StatefulWidget {
   final ProductModel product;
-  final CartProvider cart;
 
-  const _AddToBagButton({required this.product, required this.cart});
+  const _AddToBagButton({required this.product});
 
   @override
   State<_AddToBagButton> createState() => _AddToBagButtonState();
@@ -574,7 +642,11 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
 
     HapticFeedback.selectionClick();
 
-    final success = await widget.cart.addToCart(widget.product.id, quantity: 1);
+    // Read the provider at tap time: this button renders no cart state, so a
+    // Consumer here (and, worse, one on the whole card) would only add
+    // rebuilds when quantities change elsewhere in the bag.
+    final cart = context.read<CartProvider>();
+    final success = await cart.addToCart(widget.product.id, quantity: 1);
     if (!mounted) return;
 
     if (success) {
@@ -588,7 +660,7 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
     } else {
       AppSnackbar.error(
         context,
-        widget.cart.errorMessage ?? 'Could not add product to bag.',
+        cart.errorMessage ?? 'Could not add product to bag.',
       );
     }
   }
@@ -596,13 +668,18 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
   @override
   Widget build(BuildContext context) {
     final isSoldOut = widget.product.isSoldOut;
-    const label = 'Add to bag';
+    const tooltipLabel = 'Add to bag';
+    // The check-mark state gets its own label so a screen reader announces
+    // the result instead of a stale "Add to bag"; sold-out buttons advertise
+    // themselves as disabled instead of a button that silently does nothing.
+    final semanticsLabel = _justAdded ? 'Added to bag' : tooltipLabel;
 
     return Semantics(
       button: true,
-      label: label,
+      enabled: !isSoldOut,
+      label: semanticsLabel,
       child: Tooltip(
-        message: label,
+        message: tooltipLabel,
         child: SizedBox(
           width: 48,
           height: 48,

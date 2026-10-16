@@ -12,8 +12,8 @@ import '../../providers/order_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/error_state.dart';
 import '../../widgets/common/skeleton_box.dart';
-import '../../widgets/navigation/app_nav_bar.dart';
 import '../auth/login_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -89,6 +89,22 @@ class _OrdersScreenState extends State<OrdersScreen> {
         onRefresh: () => orderProvider.fetchOrders(),
         child: orderProvider.isLoading && orders.isEmpty
             ? _buildSkeletonList()
+            // A failed fetch must not read as an empty account: the provider
+            // keeps its own message, so offer the retry instead of "No orders
+            // yet" over a list that never arrived.
+            : orderProvider.errorMessage != null && orders.isEmpty
+            ? CustomScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                slivers: [
+                  SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: ErrorState(
+                      message: orderProvider.errorMessage!,
+                      onRetry: orderProvider.fetchOrders,
+                    ),
+                  ),
+                ],
+              )
             : orders.isEmpty
             ? CustomScrollView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -132,8 +148,11 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             _OrderCard(order: visible[index]),
                       ),
                     ),
-                  SliverToBoxAdapter(
-                    child: SizedBox(height: AppNavBar.contentPadding(context)),
+                  // Orders is a pushed route: no floating nav pill sits over
+                  // this list, so a plain 24dp tail is all it needs (this used
+                  // to reserve the pill's full height — ~114dp of dead space).
+                  const SliverToBoxAdapter(
+                    child: SizedBox(height: AppSpacing.xl),
                   ),
                 ],
               ),
@@ -147,6 +166,18 @@ class _OrdersScreenState extends State<OrdersScreen> {
     elevation: 0,
     centerTitle: true,
     title: Text('My Orders', style: AppTypography.headingMedium),
+    // Pushed route, but the only screen still relying on the AppBar's
+    // automatic back affordance: spell it out like the rest of the app so the
+    // control and its label never differ between screens.
+    leading: IconButton(
+      tooltip: 'Back',
+      icon: const Icon(
+        Icons.arrow_back_rounded,
+        size: 22,
+        color: AppColors.textPrimary,
+      ),
+      onPressed: () => Navigator.pop(context),
+    ),
   );
 
   Widget _buildFilterChips() {

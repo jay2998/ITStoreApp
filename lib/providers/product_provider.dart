@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 
 import '../core/api/api_client.dart';
@@ -30,6 +32,11 @@ class ProductProvider extends ChangeNotifier {
 
   bool _isFiltering = false;
   bool get isFiltering => _isFiltering;
+
+  /// Single pending timer that ends the filter shimmer. Category/sort/clear
+  /// taps replace it instead of stacking new ones, so rapid taps can no
+  /// longer leave several delayed `notifyListeners` calls in flight.
+  Timer? _filterShimmerTimer;
 
   List<ProductModel> get allProducts => _products;
   List<CategoryModel> get categories => _categories;
@@ -185,37 +192,45 @@ class ProductProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void setSearchQuery(String query) {
-    _searchQuery = query;
-    _currentPage = 1;
+  /// Briefly flashes the grid skeleton after a filter change (category, sort,
+  /// clear). Search deliberately does NOT use this — see [setSearchQuery].
+  void _startFilterShimmer(Duration delay) {
+    _filterShimmerTimer?.cancel();
     _isFiltering = true;
     notifyListeners();
-    Future.delayed(const Duration(milliseconds: 300), () {
+    _filterShimmerTimer = Timer(delay, () {
       _isFiltering = false;
       notifyListeners();
     });
+  }
+
+  @override
+  void dispose() {
+    _filterShimmerTimer?.cancel();
+    super.dispose();
+  }
+
+  /// Search filters the already-loaded catalogue locally and instantly.
+  ///
+  /// It runs on every keystroke, so shimmering the grid here replaced the
+  /// whole results view with a skeleton ~6 times per word; typing must feel
+  /// like local filtering, not a reload.
+  void setSearchQuery(String query) {
+    _searchQuery = query;
+    _currentPage = 1;
+    notifyListeners();
   }
 
   void setSelectedCategory(String category) {
     _selectedCategory = category;
     _currentPage = 1;
-    _isFiltering = true;
-    notifyListeners();
-    Future.delayed(const Duration(milliseconds: 350), () {
-      _isFiltering = false;
-      notifyListeners();
-    });
+    _startFilterShimmer(const Duration(milliseconds: 350));
   }
 
   void setSelectedSort(SortOption sort) {
     _selectedSort = sort;
     _currentPage = 1;
-    _isFiltering = true;
-    notifyListeners();
-    Future.delayed(const Duration(milliseconds: 250), () {
-      _isFiltering = false;
-      notifyListeners();
-    });
+    _startFilterShimmer(const Duration(milliseconds: 250));
   }
 
   void clearFilters() {
@@ -223,12 +238,7 @@ class ProductProvider extends ChangeNotifier {
     _selectedCategory = 'All Products';
     _selectedSort = SortOption.featured;
     _currentPage = 1;
-    _isFiltering = true;
-    notifyListeners();
-    Future.delayed(const Duration(milliseconds: 300), () {
-      _isFiltering = false;
-      notifyListeners();
-    });
+    _startFilterShimmer(const Duration(milliseconds: 300));
   }
 
   Future<ProductModel?> fetchProductBySlug(String slug) async {

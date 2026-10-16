@@ -70,38 +70,15 @@ class MainNavigationScreen extends StatefulWidget {
 class _MainNavigationScreenState extends State<MainNavigationScreen> {
   AppTab _currentTab = AppTab.home;
 
-  /// Drives the nav bar's slide-down hide. Only ever flips when
-  /// [AppNavBar.enableScrollHide] is on.
-  final ValueNotifier<bool> _navHidden = ValueNotifier<bool>(false);
-
-  @override
-  void dispose() {
-    _navHidden.dispose();
-    super.dispose();
-  }
+  // The bar's hide-on-scroll plumbing (a `hidden` ValueNotifier plus a scroll
+  // NotificationListener around the tabs) was removed because
+  // AppNavBar.enableScrollHide is pinned false in app_nav_bar.dart — the
+  // listener ran on every scroll frame to drive an animation nobody could
+  // see. To re-enable: flip that flag to true in app_nav_bar.dart first, then
+  // wire `hidden:` back into this state here.
 
   void _onTabTapped(AppTab tab) {
-    // A tab switch always brings the bar back.
-    _navHidden.value = false;
     setState(() => _currentTab = tab);
-  }
-
-  /// Hides the bar on a user drag down the page and shows it again on a drag
-  /// up. Programmatic scrolls (banner carousels) and horizontal lists report
-  /// no drag details or a horizontal axis, so they never move the bar.
-  bool _onScrollNotification(ScrollNotification notification) {
-    if (notification is ScrollUpdateNotification &&
-        notification.dragDetails != null &&
-        notification.metrics.axis == Axis.vertical) {
-      if (notification.metrics.pixels <= 24) {
-        _navHidden.value = false;
-      } else if ((notification.scrollDelta ?? 0) > 0) {
-        _navHidden.value = true;
-      } else if ((notification.scrollDelta ?? 0) < 0) {
-        _navHidden.value = false;
-      }
-    }
-    return false;
   }
 
   @override
@@ -152,48 +129,41 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       // Scaffold, above the floating nav, so the nav is dimmed and covered
       // instead of staying bright underneath the open drawer.
       drawer: AppDrawer(onNavigateTab: _onTabTapped),
-      body: AppNavBar.enableScrollHide
-          ? NotificationListener<ScrollNotification>(
-              onNotification: _onScrollNotification,
-              child: tabStack,
-            )
-          : tabStack,
-      bottomNavigationBar: ValueListenableBuilder<bool>(
-        valueListenable: _navHidden,
-        builder: (context, hidden, _) => AppNavBar(
-          currentIndex: _currentTab.index,
-          hidden: hidden,
-          onTap: (index) => _onTabTapped(AppTab.values[index]),
-          items: [
-            const AppNavItem(
-              icon: Icons.home_outlined,
-              activeIcon: Icons.home_rounded,
-              label: 'Home',
-            ),
-            const AppNavItem(
-              icon: Icons.storefront_outlined,
-              activeIcon: Icons.storefront,
-              label: 'Shop',
-            ),
-            AppNavItem(
-              icon: Icons.favorite_border_rounded,
-              activeIcon: Icons.favorite_rounded,
-              label: 'Wishlist',
-              badgeCount: wishlist.itemCount,
-            ),
-            AppNavItem(
-              icon: PhosphorIconsRegular.handbag,
-              activeIcon: PhosphorIconsFill.handbag,
-              label: 'Bag',
-              badgeCount: cart.itemCount,
-            ),
-            const AppNavItem(
-              icon: Icons.person_outline_rounded,
-              activeIcon: Icons.person_rounded,
-              label: 'Profile',
-            ),
-          ],
-        ),
+      // No scroll listener wraps this: hide-on-scroll is off (see the note
+      // above), so the tree keeps exactly the UI it rendered with it disabled.
+      body: tabStack,
+      bottomNavigationBar: AppNavBar(
+        currentIndex: _currentTab.index,
+        onTap: (index) => _onTabTapped(AppTab.values[index]),
+        items: [
+          const AppNavItem(
+            icon: Icons.home_outlined,
+            activeIcon: Icons.home_rounded,
+            label: 'Home',
+          ),
+          const AppNavItem(
+            icon: Icons.storefront_outlined,
+            activeIcon: Icons.storefront,
+            label: 'Shop',
+          ),
+          AppNavItem(
+            icon: Icons.favorite_border_rounded,
+            activeIcon: Icons.favorite_rounded,
+            label: 'Wishlist',
+            badgeCount: wishlist.itemCount,
+          ),
+          AppNavItem(
+            icon: PhosphorIconsRegular.handbag,
+            activeIcon: PhosphorIconsFill.handbag,
+            label: 'Bag',
+            badgeCount: cart.itemCount,
+          ),
+          const AppNavItem(
+            icon: Icons.person_outline_rounded,
+            activeIcon: Icons.person_rounded,
+            label: 'Profile',
+          ),
+        ],
       ),
     );
   }

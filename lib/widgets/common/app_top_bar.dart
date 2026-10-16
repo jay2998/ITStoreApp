@@ -6,6 +6,7 @@ import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../theme/app_motion.dart';
+import '../../widgets/tech/dot_grid.dart';
 
 /// Fixed top bar used across all main screens.
 ///
@@ -71,12 +72,11 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   /// 1px rule that fades in only once content has scrolled under the bar.
   ///
   /// The 1px slot is always reserved (and opacity-animated) so the content
-  /// below never shifts when the hairline appears.
+  /// below never shifts when the hairline appears. This is the only place the
+  /// rule is painted: it used to be drawn a second time in the
+  /// `flexibleSpace`, on top of the toolbar artwork.
   Widget _divider() {
-    final listenable = scrolledUnder;
-    if (listenable == null) {
-      return const SizedBox(height: 1);
-    }
+    final listenable = scrolledUnder ?? _alwaysFalse;
     return ValueListenableBuilder<bool>(
       valueListenable: listenable,
       builder: (context, isScrolledUnder, _) => AnimatedOpacity(
@@ -87,6 +87,10 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
       ),
     );
   }
+
+  /// Shared fallback notifier: allocating `ValueNotifier(false)` inside build
+  /// created a fresh listenable (and a rebuild) on every single frame.
+  static final ValueNotifier<bool> _alwaysFalse = ValueNotifier<bool>(false);
 
   Widget? _buildLeading(BuildContext context) {
     final Widget? button;
@@ -153,7 +157,9 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
 
   List<Widget> _buildActions() {
     final actions = <Widget>[
-      if (showSearch)
+      // A search affordance with no handler would advertise a button that
+      // does nothing, so it is only built when [onSearch] is wired up.
+      if (showSearch && onSearch != null)
         _TonalCircleAction(
           tooltip: 'Search',
           onPressed: onSearch,
@@ -183,7 +189,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) => AppBar(
     automaticallyImplyLeading: false,
-    backgroundColor: AppColors.surface,
+    backgroundColor: Colors.transparent,
     surfaceTintColor: Colors.transparent,
     elevation: 0,
     scrolledUnderElevation: 0,
@@ -191,10 +197,55 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
     centerTitle: true,
     toolbarHeight: barToolbarHeight,
     systemOverlayStyle: SystemUiOverlayStyle.dark,
-    leadingWidth: 16 + 40,
+    // 48dp action target + 16dp gutter.
+    leadingWidth: 16 + 48,
     leading: _buildLeading(context),
     title: _buildTitle(),
     actions: _buildActions(),
+    flexibleSpace: Stack(
+      fit: StackFit.expand,
+      children: [
+        // Subtle navy-to-blue gradient
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [AppColors.navy, const Color(0xFF142850)],
+            ),
+          ),
+        ),
+        // Subtle blue glow at the top
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [
+                  AppColors.blueLight.withValues(alpha: 0.08),
+                  AppColors.blueLight.withValues(alpha: 0.0),
+                ],
+                stops: const [0.0, 0.6],
+              ),
+            ),
+          ),
+        ),
+        // Subtle dot grid for texture
+        const Positioned.fill(
+          child: DotGrid(
+            opacity: 0.04,
+            spacing: 20,
+            dotRadius: 0.6,
+          ),
+        ),
+        // (The scrolled-under hairline lives in `bottom: _divider()` only;
+        // it used to be painted a second time here.)
+      ],
+    ),
     bottom: PreferredSize(
       preferredSize: const Size.fromHeight(1.0),
       child: _divider(),
@@ -256,7 +307,12 @@ class TopBarScrollSync extends StatelessWidget {
   }
 }
 
-/// 40x40 circular button in surfaceMuted with a navy icon.
+/// 40x40 painted circle in surfaceMuted with a navy icon, on a 48dp
+/// [IconButton] target.
+///
+/// [IconButton] (rather than a bare 40x40 GestureDetector) gives the action a
+/// proper 48dp hit area, an ink splash and tooltip semantics for free, while
+/// the tonal circle itself stays 40dp so the bar looks unchanged.
 class _TonalCircleAction extends StatelessWidget {
   static const double _size = 40.0;
 
@@ -272,22 +328,24 @@ class _TonalCircleAction extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: tooltip,
-      child: GestureDetector(
-        onTap: onPressed,
-        behavior: HitTestBehavior.opaque,
-        child: Container(
-          width: _size,
-          height: _size,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.surfaceMuted,
-            shape: BoxShape.circle,
-          ),
-          child: Icon(icon, size: 20, color: AppColors.navy),
+    return IconButton(
+      onPressed: onPressed,
+      tooltip: tooltip,
+      style: IconButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        maximumSize: const Size(48, 48),
+        padding: EdgeInsets.zero,
+        foregroundColor: AppColors.navy,
+      ),
+      icon: Container(
+        width: _size,
+        height: _size,
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(
+          color: AppColors.surfaceMuted,
+          shape: BoxShape.circle,
         ),
+        child: Icon(icon, size: 20, color: AppColors.navy),
       ),
     );
   }

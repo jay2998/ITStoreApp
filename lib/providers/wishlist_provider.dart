@@ -11,11 +11,18 @@ class WishlistProvider extends ChangeNotifier {
   final Set<String> _wishlistSlugs = {};
   final Map<String, ProductModel> _wishlistProducts = {};
   bool _isLoading = false;
+  String? _errorMessage;
 
   Set<String> get wishlistSlugs => _wishlistSlugs;
   List<ProductModel> get wishlistItems => _wishlistProducts.values.toList();
   int get itemCount => _wishlistSlugs.length;
   bool get isLoading => _isLoading;
+
+  /// Set when the last [fetchWishlist] failed and cleared by the next attempt
+  /// or a success. Screens read it to tell "empty list" apart from "the list
+  /// never arrived" — swallowing the error showed an empty-wishlist message
+  /// over what was really a network failure.
+  String? get errorMessage => _errorMessage;
 
   WishlistProvider() {
     fetchWishlist();
@@ -27,6 +34,7 @@ class WishlistProvider extends ChangeNotifier {
 
   Future<void> fetchWishlist() async {
     _isLoading = true;
+    _errorMessage = null;
     notifyListeners();
 
     try {
@@ -51,9 +59,11 @@ class WishlistProvider extends ChangeNotifier {
           _wishlistSlugs.add(item);
         }
       }
+      _errorMessage = null;
       _isLoading = false;
       notifyListeners();
     } catch (_) {
+      _errorMessage = 'Unable to load your wishlist.';
       _isLoading = false;
       notifyListeners();
     }

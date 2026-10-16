@@ -11,7 +11,9 @@ import '../../widgets/cart/cart_item_tile.dart';
 import '../../widgets/cart/free_shipping_progress.dart';
 import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/app_top_bar.dart';
+import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/empty_state.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/navigation/app_tabs.dart';
 import '../checkout/checkout_screen.dart';
 
@@ -30,6 +32,9 @@ class CartScreen extends StatefulWidget {
 }
 
 class _CartScreenState extends State<CartScreen> {
+  /// Breathing room between the totals bar and the floating nav pill.
+  static const double _kNavBarGap = 10;
+
   final _promoController = TextEditingController();
 
   /// Drives the top bar's bottom border.
@@ -49,11 +54,18 @@ class _CartScreenState extends State<CartScreen> {
     final cart = Provider.of<CartProvider>(context, listen: false);
     final success = await cart.applyPromo(code);
 
-    if (!mounted) return;
+    if (!mounted || !context.mounted) return;
 
     if (success) {
       AppSnackbar.success(context, 'Promo code "$code" applied!');
       _promoController.clear();
+    } else {
+      // The inline error only shows while the promo card is expanded, so a
+      // collapse-during-apply used to fail silently — surface it either way.
+      AppSnackbar.error(
+        context,
+        cart.promoError ?? 'That promo code is not valid.',
+      );
     }
   }
 
@@ -82,7 +94,16 @@ class _CartScreenState extends State<CartScreen> {
                     SliverFillRemaining(
                       hasScrollBody: false,
                       child: Padding(
-                        padding: const EdgeInsets.all(24),
+                        // 24dp all round, plus the floating nav pill's
+                        // reserved height at the bottom: the shell runs with
+                        // extendBody, so without it "Browse products" sits
+                        // under the pill.
+                        padding: EdgeInsets.fromLTRB(
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.xl,
+                          AppSpacing.xl + AppNavBar.contentPadding(context),
+                        ),
                         child: EmptyState(
                           icon: Icons.shopping_bag_outlined,
                           title: 'Your bag is empty',
@@ -156,11 +177,20 @@ class _CartScreenState extends State<CartScreen> {
                     action: SnackBarAction(
                       label: 'UNDO',
                       textColor: AppColors.blueLight,
-                      onPressed: () {
-                        cart.addToCart(
+                      onPressed: () async {
+                        final restored = await cart.addToCart(
                           removedItem.productId,
                           quantity: removedItem.quantity,
                         );
+                        // A failed restore used to vanish silently: the item
+                        // was already gone from the bag and the user never
+                        // learned the UNDO did not take.
+                        if (!restored && mounted && context.mounted) {
+                          AppSnackbar.error(
+                            context,
+                            'Could not put ${removedItem.title} back in your bag.',
+                          );
+                        }
                       },
                     ),
                   ),
@@ -224,7 +254,14 @@ class _CartScreenState extends State<CartScreen> {
 
   Widget _buildCheckoutBar(CartProvider cart) {
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.paddingOf(context).bottom),
+      // The nav bar floats over this body, and a Scaffold with extendBody
+      // reports the bar's full height (68dp pill + 14dp margin + safe area)
+      // as the body's bottom padding. Adding [_kNavBarGap] lifts the totals bar
+      // a further 10dp so it sits above the pill with a visible gap instead of
+      // touching it.
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.paddingOf(context).bottom + _kNavBarGap,
+      ),
       child: Container(
         padding: const EdgeInsets.fromLTRB(
           AppSpacing.base,
@@ -232,10 +269,19 @@ class _CartScreenState extends State<CartScreen> {
           AppSpacing.base,
           AppSpacing.md,
         ),
-        decoration: const BoxDecoration(
+        decoration: BoxDecoration(
           color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.border)),
-          boxShadow: AppColors.softShadow,
+          border: const Border(top: BorderSide(color: AppColors.border)),
+          // Casts down across the gap onto the pill, so the bar reads as its
+          // own surface instead of merging into the nav. This is just navy at
+          // 10% — tokenised instead of a raw hex.
+          boxShadow: <BoxShadow>[
+            BoxShadow(
+              color: AppColors.navy.withValues(alpha: 0.1),
+              blurRadius: 18,
+              offset: const Offset(0, 8),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -256,35 +302,19 @@ class _CartScreenState extends State<CartScreen> {
               ),
             ),
             const SizedBox(width: AppSpacing.md),
+            // Fixed 152dp slot (the layout test measures this bar), but the
+            // button itself is now the same pill CustomButton every other CTA
+            // uses instead of a one-off 16dp-radius rectangle.
             SizedBox(
               width: 152,
-              height: 52,
-              child: ElevatedButton(
+              child: CustomButton(
+                text: 'Checkout',
                 onPressed: () {
                   Navigator.push(
                     context,
                     MaterialPageRoute(builder: (_) => const CheckoutScreen()),
                   );
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
-                  foregroundColor: AppColors.onPrimary,
-                  elevation: 0,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
-                  ),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: AppRadius.lgBorder,
-                  ),
-                ),
-                child: Text(
-                  'Checkout',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: AppTypography.button.copyWith(
-                    color: AppColors.onPrimary,
-                  ),
-                ),
               ),
             ),
           ],

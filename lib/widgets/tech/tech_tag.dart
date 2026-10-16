@@ -6,12 +6,14 @@ import '../../core/theme/app_text_styles.dart';
 
 enum TechTagVariant { tint, neutral, success, primary }
 
-/// A tiny label (JetBrains Mono, 10px, weight 500, uppercase, letter spacing 0.8)
+/// A tiny label (JetBrains Mono, 11px, weight 500, uppercase, letter spacing 0.8)
 /// in a pill container with variants:
 /// - tint: tint background (#EAF4FB) and navy text (#0A1A2F) [default]
 /// - neutral: surfaceMuted background (#F3F7FA) and navy text (#0A1A2F)
 /// - success: pale green background (#EAF8F0) and green text (#15752F)
 /// - primary: primary background (#0A7BC4) and white text (#FFFFFF)
+///
+/// Display-only: nothing tappable inside, so it needs no tap-target padding.
 class TechTag extends StatelessWidget {
   final String label;
   final TechTagVariant variant;
@@ -45,7 +47,7 @@ class TechTag extends StatelessWidget {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: AppTextStyles.tag.copyWith(
-          fontSize: 10,
+          fontSize: 11, // was 10; 11sp is the app's minimum legible size
           fontWeight: FontWeight.w500,
           color: textColor,
           letterSpacing: 0.8,

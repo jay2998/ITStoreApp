@@ -49,29 +49,36 @@ class TechSectionHeader extends StatelessWidget {
         ),
         if (onViewAll != null) ...[
           const SizedBox(width: AppSpacing.sm),
-          GestureDetector(
-            onTap: onViewAll,
-            behavior: HitTestBehavior.opaque,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 2),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    viewAllLabel,
-                    style: AppTextStyles.button.copyWith(
-                      fontSize: 13,
-                      color: AppColors.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 4),
-                  const Icon(
-                    Icons.arrow_forward_rounded,
-                    size: 14,
+          // TextButton instead of a bare GestureDetector: the link used to be
+          // a ~25dp-tall gesture area with no semantics. The 48dp minimum
+          // target is invisible; text size and colour are unchanged.
+          TextButton(
+            onPressed: onViewAll,
+            style: TextButton.styleFrom(
+              minimumSize: const Size(48, 48),
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              foregroundColor: AppColors.primary,
+              textStyle: AppTextStyles.button.copyWith(fontSize: 13),
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  viewAllLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTextStyles.button.copyWith(
+                    fontSize: 13,
                     color: AppColors.primary,
                   ),
-                ],
-              ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 14,
+                  color: AppColors.primary,
+                ),
+              ],
             ),
           ),
         ],

@@ -14,12 +14,16 @@ import '../../providers/cart_provider.dart';
 import '../../providers/cms_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../theme/app_motion.dart';
+import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_top_bar.dart';
+import '../../widgets/common/error_state.dart';
+import '../../widgets/common/shimmer_loading.dart';
 import '../../widgets/common/skeleton_box.dart';
 import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/navigation/app_tabs.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
+import '../../widgets/tech/dot_grid.dart';
 import 'product_detail_screen.dart';
 
 class ShopScreen extends StatefulWidget {
@@ -187,26 +191,75 @@ class _ShopScreenState extends State<ShopScreen> {
       backgroundColor: AppColors.onPrimary,
       body: Column(
         children: [
-          // Sticky header block: top bar, search, merged category chips, active filter chips
+          // Sticky header block: top bar, masthead, search, merged category chips,
+// active filter chips
           Container(
             color: AppColors.surface,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
+            child: Stack(
               children: [
-                AppTopBarFixed(
-                  bar: AppTopBar(
-                    showLogo: true,
-                    showDrawerButton: true,
-                    showSearch: true,
-                    onSearch: _searchFocusNode.requestFocus,
-                    scrolledUnder: _scrolledUnder,
+                // A faint engineering grid behind the header. Decorative and
+                // non-interactive, and kept light enough that the chips and
+                // search field stay perfectly legible on top of it.
+                const Positioned.fill(
+                  child: DotGrid(
+                    opacity: 0.16,
+                    spacing: 14,
+                    dotRadius: 1.1,
+                    color: AppColors.primary,
                   ),
                 ),
-                _buildScreenHeading(),
-                _buildSearchBlock(productProvider),
-                _buildCategoryChips(categories, productProvider),
-                _buildActiveFiltersRow(context, productProvider),
-                _buildDeliveryNotice(context),
+                // Cool wash from the top so the header reads as a lit panel
+                // rather than plain white.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          AppColors.primary.withValues(alpha: 0.04),
+                          AppColors.primary.withValues(alpha: 0),
+                        ],
+                        stops: [0.0, 0.55],
+                      ),
+                    ),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    AppTopBarFixed(
+                      bar: AppTopBar(
+                        showLogo: true,
+                        showDrawerButton: true,
+                        showSearch: true,
+                        onSearch: _searchFocusNode.requestFocus,
+                        scrolledUnder: _scrolledUnder,
+                      ),
+                    ),
+                    _buildScreenHeading(productProvider),
+                    _buildSearchBlock(productProvider),
+                    _buildCategoryChips(categories, productProvider),
+                    _buildBrandChips(productProvider),
+                    _buildActiveFiltersRow(context, productProvider),
+                    _buildDeliveryNotice(context),
+                    // Crisp edge so the header reads as a fixed console
+                    // rather than bleeding into the grid below.
+                    Container(
+                      height: 1,
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          colors: [
+                            AppColors.primary.withValues(alpha: 0),
+                            AppColors.primary,
+                            AppColors.primary.withValues(alpha: 0),
+                          ],
+                          stops: [0.0, 0.5, 1.0],
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ],
             ),
           ),
@@ -229,6 +282,18 @@ class _ShopScreenState extends State<ShopScreen> {
                         productProvider.isLoading ||
                         productProvider.isFiltering)
                       ..._buildShimmerProductGrid(context)
+                    else if (productProvider.errorMessage != null &&
+                        products.isEmpty)
+                      // A real fetch failure must not masquerade as "no
+                      // matches": the empty state's Clear filters button
+                      // cannot re-run a failed load.
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: ErrorState(
+                          message: productProvider.errorMessage!,
+                          onRetry: productProvider.loadProducts,
+                        ),
+                      )
                     else if (products.isEmpty)
                       SliverFillRemaining(
                         hasScrollBody: false,
@@ -316,16 +381,94 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  Widget _buildScreenHeading() => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
-    child: Align(
-      alignment: Alignment.centerLeft,
-      child: Text(
-        'All Products',
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: AppTextStyles.price.copyWith(fontSize: 16, height: 1.2),
-      ),
+  /// Catalogue masthead: an eyebrow, the title, and a live count readout.
+///
+/// The count is the one thing that changes as you filter, so presenting it as
+/// an instrument readout gives the screen a technical anchor without adding
+/// another control to navigate.
+Widget _buildScreenHeading(ProductProvider provider) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        Container(
+          width: 3,
+          height: 34,
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(2),
+            gradient: const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.blueLight, AppColors.primary],
+            ),
+            boxShadow: AppColors.glow(
+              color: AppColors.blueLight,
+              blur: 10,
+              opacity: 0.5,
+              offset: const Offset(0, 0),
+            ),
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                'CATALOGUE',
+                style: AppTypography.badge.copyWith(
+                  color: AppColors.textMuted,
+                  letterSpacing: 1.6,
+                  fontWeight: FontWeight.w700,
+                  fontSize: 11,
+                ),
+              ),
+              Text(
+                'All Products',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: AppTextStyles.h2.copyWith(
+                  color: AppColors.navy,
+                  fontSize: 18,
+                  height: 1.15,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          decoration: BoxDecoration(
+            color: AppColors.surfaceMuted,
+            borderRadius: AppRadius.pillBorder,
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 6,
+                height: 6,
+                decoration: const BoxDecoration(
+                  color: AppColors.blueLight,
+                  shape: BoxShape.circle,
+                ),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                '${provider.filteredProducts.length}',
+                style: AppTypography.badge.copyWith(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 0.6,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
     ),
   );
 
@@ -377,13 +520,16 @@ class _ShopScreenState extends State<ShopScreen> {
   );
 
   /// Merged horizontally scrollable category chip row.
+  ///
+  /// The row is 48 tall so each chip meets the minimum tap target; the pill
+  /// look comes from the fill + radius, not from a shorter row.
   Widget _buildCategoryChips(
     List<String> categories,
     ProductProvider productProvider,
   ) => Padding(
     padding: const EdgeInsets.only(top: 2, bottom: 4),
     child: SizedBox(
-      height: 38,
+      height: 48,
       child: ListView.separated(
         scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -411,6 +557,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 );
               },
               child: Container(
+                constraints: const BoxConstraints(minHeight: 48),
                 alignment: Alignment.center,
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
@@ -429,6 +576,72 @@ class _ShopScreenState extends State<ShopScreen> {
       ),
     ),
   );
+
+  /// Brand shortcuts. These used to be a second chip row on Home, which put
+  /// two competing filter rows above the hero; they now sit with the rest of
+  /// the Shop filter instead.
+  ///
+  /// 48 tall like the category row so the pills keep a full-size tap target.
+  Widget _buildBrandChips(ProductProvider productProvider) {
+    const brands = <String>[
+      'Apple',
+      'Samsung',
+      'Sony',
+      'Asus',
+      'Razer',
+      'Dell',
+      'Lenovo',
+    ];
+    final query = productProvider.searchQuery.trim().toLowerCase();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 4),
+      child: SizedBox(
+        height: 48,
+        child: ListView.separated(
+          scrollDirection: Axis.horizontal,
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          itemCount: brands.length,
+          separatorBuilder: (context, index) => const SizedBox(width: 8),
+          itemBuilder: (context, index) {
+            final brand = brands[index];
+            final isSelected = query == brand.toLowerCase();
+
+            return Material(
+              color: isSelected ? AppColors.tint : AppColors.surfaceMuted,
+              borderRadius: AppRadius.pillBorder,
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: () {
+                  if (isSelected) {
+                    productProvider.setSearchQuery('');
+                  } else {
+                    productProvider.setSelectedCategory('All Products');
+                    productProvider.setSearchQuery(brand);
+                  }
+                },
+                child: Container(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  alignment: Alignment.center,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Text(
+                    brand,
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.visible,
+                    style: AppTextStyles.button.copyWith(
+                      fontSize: 12.5,
+                      color: isSelected ? AppColors.primary : AppColors.navy,
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
 
   /// Active filter chips with removable 'x' icon and 'Clear all' action.
   Widget _buildActiveFiltersRow(
@@ -479,14 +692,20 @@ class _ShopScreenState extends State<ShopScreen> {
             InkWell(
               onTap: provider.clearFilters,
               borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                child: Text(
-                  'Clear all',
-                  style: AppTypography.bodySmall.copyWith(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.primary,
+              // 44 tall so the text action clears the minimum tap target.
+              child: SizedBox(
+                height: 44,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  child: Center(
+                    child: Text(
+                      'Clear all',
+                      style: AppTypography.bodySmall.copyWith(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.primary,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -529,73 +748,122 @@ class _ShopScreenState extends State<ShopScreen> {
     );
   }
 
-  /// ONE compact row: "X results" on left; Sort button & Grid/List toggle on right.
-  Widget _buildToolbar(BuildContext context, ProductProvider provider) =>
-      Padding(
-        padding: const EdgeInsets.fromLTRB(16, 6, 16, 6),
-        child: Row(
-          children: [
-            Expanded(
-              child: Text(
-                '${provider.filteredProducts.length} results',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: AppTextStyles.button.copyWith(
-                  fontSize: 13,
-                  color: AppColors.textMuted,
-                ),
+  /// ONE compact control strip: result readout on the left; Sort button and the
+/// Grid/List toggle grouped on the right like a hardware control cluster.
+  Widget _buildToolbar(BuildContext context, ProductProvider provider) {
+    final count = provider.filteredProducts.length;
+    return Container(
+      margin: const EdgeInsets.fromLTRB(16, 8, 16, 6),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.sm,
+        AppSpacing.sm,
+        AppSpacing.sm,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.navy.withValues(alpha: 0.05),
+            blurRadius: 14,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 6,
+            height: 6,
+            decoration: const BoxDecoration(
+              color: AppColors.blueLight,
+              shape: BoxShape.circle,
+            ),
+          ),
+          const SizedBox(width: 8),
+          Text(
+            '$count ',
+            style: AppTypography.badge.copyWith(
+              color: AppColors.navy,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+          ),
+          Flexible(
+            child: Text(
+              count == 1 ? 'RESULT' : 'RESULTS',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: AppTypography.badge.copyWith(
+                color: AppColors.textMuted,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w700,
+                fontSize: 11,
               ),
             ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: () => _showSortModal(context, provider),
-              icon: const Icon(
-                Icons.sort_rounded,
-                size: 16,
-                color: AppColors.primary,
-              ),
-              label: Text(
-                'Sort',
-                style: AppTextStyles.button.copyWith(
-                  fontSize: 13,
+          ),
+          const SizedBox(width: 8),
+          // Flexible + scale-down: at large text scales the sort control
+          // shrinks instead of pushing the fixed 96dp toggle cluster out of
+          // the row.
+          Flexible(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerRight,
+              child: OutlinedButton.icon(
+                onPressed: () => _showSortModal(context, provider),
+                icon: const Icon(
+                  Icons.sort_rounded,
+                  size: 16,
                   color: AppColors.primary,
                 ),
-              ),
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(0, 48),
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                side: const BorderSide(color: AppColors.primary, width: 1.5),
-                shape: const StadiumBorder(),
+                label: Text(
+                  'Sort',
+                  style: AppTextStyles.button.copyWith(
+                    fontSize: 13,
+                    color: AppColors.primary,
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  minimumSize: const Size(0, 48),
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  side: const BorderSide(color: AppColors.primary, width: 1.5),
+                  shape: const StadiumBorder(),
+                ),
               ),
             ),
-            const SizedBox(width: 8),
-            Container(
-              height: 48,
-              decoration: BoxDecoration(
-                color: AppColors.surfaceMuted,
-                borderRadius: AppRadius.pillBorder,
-              ),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  _toggleButton(
-                    icon: Icons.grid_view_rounded,
-                    isSelected: _isGridView,
-                    tooltip: 'Grid view',
-                    onTap: () => setState(() => _isGridView = true),
-                  ),
-                  _toggleButton(
-                    icon: Icons.view_list_rounded,
-                    isSelected: !_isGridView,
-                    tooltip: 'List view',
-                    onTap: () => setState(() => _isGridView = false),
-                  ),
-                ],
-              ),
+          ),
+          const SizedBox(width: 8),
+          Container(
+            height: 48,
+            decoration: BoxDecoration(
+              color: AppColors.surfaceMuted,
+              borderRadius: AppRadius.pillBorder,
             ),
-          ],
-        ),
-      );
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                _toggleButton(
+                  icon: Icons.grid_view_rounded,
+                  isSelected: _isGridView,
+                  tooltip: 'Grid view',
+                  onTap: () => setState(() => _isGridView = true),
+                ),
+                _toggleButton(
+                  icon: Icons.view_list_rounded,
+                  isSelected: !_isGridView,
+                  tooltip: 'List view',
+                  onTap: () => setState(() => _isGridView = false),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _toggleButton({
     required IconData icon,
@@ -743,33 +1011,37 @@ class _ShopScreenState extends State<ShopScreen> {
         },
       );
 
-  Widget _buildListSkeleton() => Container(
-    height: 116,
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(10),
-    decoration: BoxDecoration(
-      color: AppColors.surface,
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: AppColors.border),
-    ),
-    child: Row(
-      children: [
-        const SkeletonBox(width: 96, height: 96, borderRadius: 16),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: const [
-              SkeletonBox(width: double.infinity, height: 12),
-              SizedBox(height: 6),
-              SkeletonBox(width: 90, height: 12),
-              SizedBox(height: 8),
-              SkeletonBox(width: 48, height: 16, borderRadius: 8),
-            ],
+  /// One shimmer pulse for the whole skeleton card: the nested SkeletonBoxes
+  /// detect the ShimmerPulse above and stop owning their own tickers.
+  Widget _buildListSkeleton() => ShimmerLoading(
+    child: Container(
+      height: 116,
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const SkeletonBox(width: 96, height: 96, borderRadius: 16),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: const [
+                SkeletonBox(width: double.infinity, height: 12),
+                SizedBox(height: 6),
+                SkeletonBox(width: 90, height: 12),
+                SizedBox(height: 8),
+                SkeletonBox(width: 48, height: 16, borderRadius: 8),
+              ],
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     ),
   );
 
@@ -891,7 +1163,9 @@ class _ActiveFilterChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(right: 6),
-      padding: const EdgeInsets.fromLTRB(10, 4, 6, 4),
+      // The ✕ hit box (40dp below) sets the pill height, so the old 4dp
+      // vertical padding would have ballooned the chip to ~48 tall.
+      padding: const EdgeInsets.fromLTRB(10, 0, 4, 0),
       decoration: BoxDecoration(
         color: AppColors.tint,
         borderRadius: BorderRadius.circular(16),
@@ -909,13 +1183,21 @@ class _ActiveFilterChip extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 4),
-          GestureDetector(
-            onTap: onRemove,
-            behavior: HitTestBehavior.opaque,
-            child: const Icon(
-              Icons.close_rounded,
-              size: 14,
-              color: AppColors.primary,
+          Semantics(
+            button: true,
+            label: 'Remove filter',
+            child: GestureDetector(
+              onTap: onRemove,
+              behavior: HitTestBehavior.opaque,
+              child: const SizedBox(
+                width: 40,
+                height: 40,
+                child: Icon(
+                  Icons.close_rounded,
+                  size: 14,
+                  color: AppColors.primary,
+                ),
+              ),
             ),
           ),
         ],

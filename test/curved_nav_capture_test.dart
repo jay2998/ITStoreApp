@@ -168,13 +168,11 @@ void main() {
     handle.dispose();
   });
 
-  testWidgets('the bar hides on a drag down and returns on a drag up', (
-    tester,
-  ) async {
+  testWidgets('the bar stays put while the page scrolls', (tester) async {
     expect(
       AppNavBar.enableScrollHide,
-      isTrue,
-      reason: 'set AppNavBar.enableScrollHide to false to switch this off',
+      isFalse,
+      reason: 'the bar is the main navigation; it must not disappear',
     );
 
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -202,23 +200,20 @@ void main() {
     double barTop() => tester.getRect(find.byKey(AppNavBar.indicatorKey)).top;
     final restingTop = barTop();
 
-    // Drag the page up (content scrolls down): the bar slides out of the way.
+    // Scrolling the page must not move the bar.
     await _dragBy(tester, const Offset(195, 450), const Offset(0, -600));
     await _pumpFrames(tester);
-    final hiddenTop = barTop();
     expect(
-      hiddenTop,
-      greaterThan(restingTop),
-      reason: 'a downward drag hides the floating bar',
+      barTop(),
+      closeTo(restingTop, 1),
+      reason: 'the bar must stay pinned while scrolling down',
     );
 
-    // Drag back down: the bar comes back exactly where it started.
     await _dragBy(tester, const Offset(195, 450), const Offset(0, 600));
     await _pumpFrames(tester);
     expect(barTop(), closeTo(restingTop, 1));
 
-    // Tapping a tab while the bar is out never happens - it is off screen -
-    // so switching tabs from the restored state must leave it restored.
+    // Switching tabs leaves it where it is.
     await _tapTab(tester, 'Shop');
     expect(barTop(), closeTo(restingTop, 1));
 

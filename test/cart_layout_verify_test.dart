@@ -153,9 +153,14 @@ void main() {
       // The scroll viewport ends flush with the sticky bar.
       expect(barRect.top - viewport.bottom, closeTo(0, 1.0));
 
-      // No white gap between the sticky bar and the nav, and the Checkout
-      // button is never covered by the nav.
-      expect(navRect.top - barRect.bottom, closeTo(0, 1.0));
+      // The totals bar floats above the nav with a small deliberate gap
+      // rather than touching it, and the Checkout button is never covered.
+      expect(navRect.top - barRect.bottom, closeTo(10, 1.0));
+      expect(
+        navRect.top - barRect.bottom,
+        greaterThanOrEqualTo(8),
+        reason: 'gap must stay in the 8-12dp band',
+      );
       expect(
         _rect(tester, find.text('Checkout')).bottom,
         lessThanOrEqualTo(navRect.top),

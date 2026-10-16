@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../theme/app_motion.dart';
 
 /// Colour a skeleton tile paints at the current point of the shimmer pulse.
 ///
@@ -48,26 +49,63 @@ class ShimmerLoading extends StatefulWidget {
 
 class _ShimmerLoadingState extends State<ShimmerLoading>
     with SingleTickerProviderStateMixin {
-  late AnimationController _controller;
+  /// Created lazily by [_syncTicker]: only the outermost pulse of a skeleton
+  /// section owns a ticker (see [_syncTicker] for why).
+  AnimationController? _controller;
+  bool _nestedInPulse = false;
+  bool _animationsEnabled = true;
 
   @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 1400),
-    )..repeat(reverse: true);
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A ShimmerPulse ancestor means an outer ShimmerLoading already sweeps
+    // this subtree — every SkeletonBox below it can simply read that colour.
+    _nestedInPulse =
+        context.dependOnInheritedWidgetOfExactType<ShimmerPulse>() != null;
+    _animationsEnabled = appAnimationsEnabled(context);
+    _syncTicker();
+  }
+
+  @override
+  void didUpdateWidget(covariant ShimmerLoading oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.isLoading != widget.isLoading) _syncTicker();
+  }
+
+  /// Starts the pulse only when this node should own it, and stops it the
+  /// moment it shouldn't. Three reasons to stay still:
+  ///
+  ///  * a parent pulse already drives the subtree (a 16-box skeleton used to
+  ///    spin 16 separate infinite controllers for one visual effect);
+  ///  * [ShimmerLoading.isLoading] is false (previously the controller kept
+  ///    ticking forever behind the early return in [build]);
+  ///  * the user asked the platform to reduce motion.
+  void _syncTicker() {
+    final shouldRun =
+        widget.isLoading && !_nestedInPulse && _animationsEnabled;
+
+    if (shouldRun) {
+      final controller =
+          _controller ??= AnimationController(
+            vsync: this,
+            duration: const Duration(milliseconds: 1400),
+          );
+      if (!controller.isAnimating) controller.repeat(reverse: true);
+    } else {
+      _controller?.stop();
+    }
   }
 
   @override
   void dispose() {
-    _controller.dispose();
+    _controller?.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    if (!widget.isLoading) {
+    final controller = _controller;
+    if (!widget.isLoading || controller == null) {
       return widget.child;
     }
 
@@ -77,12 +115,12 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
     // Flat, monochrome loading pulse: the pulse colour itself sweeps across
     // the tile, so no gradient and no ShaderMask are needed.
     return AnimatedBuilder(
-      animation: _controller,
+      animation: controller,
       builder: (context, child) => ShimmerPulse(
         color: Color.lerp(
           from,
           to,
-          Curves.easeInOut.transform(_controller.value),
+          Curves.easeInOut.transform(controller.value),
         )!,
         child: child!,
       ),
