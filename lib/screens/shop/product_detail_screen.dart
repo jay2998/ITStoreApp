@@ -44,6 +44,10 @@ class ProductDetailScreen extends StatefulWidget {
     this.onNavigateTab,
   });
 
+  /// Stable key for the gallery page-dot row; the layout test
+  /// asserts it is absent with one image and present with several.
+  static const Key galleryDotsKey = Key('product-detail-gallery-dots');
+
   @override
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
@@ -465,7 +469,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     ),
   );
 
-  Widget _buildPageDots(int count) => Row(
+  Widget _buildPageDots(int count) {
+    if (count <= 1) {
+      return const SizedBox.shrink();
+    }
+    return Row(
+      key: ProductDetailScreen.galleryDotsKey,
     mainAxisSize: MainAxisSize.min,
     children: List.generate(count, (i) {
       final isActive = i == _selectedImageIndex;
@@ -482,7 +491,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
         ),
       );
     }),
-  );
+    );
+  }
 
   Widget _buildThumbnails(BuildContext context, List<String> images) {
     if (images.length <= 1) return const SizedBox.shrink();
