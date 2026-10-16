@@ -6,7 +6,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/services/storage_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_spacing.dart';
-import '../../widgets/curved_bottom_nav.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/skeleton_box.dart';
@@ -40,7 +40,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final auth = Provider.of<AuthProvider>(context);
     final user = auth.user;
-    final onNavigateTab = widget.onNavigateTab;
     // A token without a loaded user means the profile request is still in
     // flight; showing the guest card there would flash a "Sign in" prompt at
     // an already signed-in user.
@@ -57,7 +56,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
               scrolledUnder: _scrolledUnder,
               showLogo: true,
               showDrawerButton: true,
-              onNavigateTab: onNavigateTab,
             ),
           ),
           Expanded(
@@ -65,7 +63,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               notifier: _scrolledUnder,
               child: RefreshIndicator(
                 color: AppColors.primary,
-                backgroundColor: Colors.white,
+                backgroundColor: AppColors.onPrimary,
                 onRefresh: () async {
                   if (auth.isAuthenticated) {
                     await auth.fetchProfile();
@@ -80,8 +78,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           AppSpacing.base,
                           AppSpacing.base,
                           AppSpacing.base,
-                          AppSpacing.xl +
-                              CurvedBottomNav.contentPadding(context),
+                          AppSpacing.xl + AppNavBar.contentPadding(context),
                         ),
                         child: auth.isAuthenticated && user != null
                             ? _buildSignedIn(
@@ -202,7 +199,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
-                          foregroundColor: Colors.white,
+                          foregroundColor: AppColors.onPrimary,
                           elevation: 0,
                           padding: const EdgeInsets.symmetric(
                             horizontal: AppSpacing.sm,
@@ -217,7 +214,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             fontWeight: FontWeight.w700,
-                            color: Colors.white,
+                            color: AppColors.onPrimary,
                           ),
                         ),
                       ),
@@ -305,7 +302,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 child: Text(
                   initial,
                   style: AppTypography.headingLarge.copyWith(
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                   ),
                 ),
               ),

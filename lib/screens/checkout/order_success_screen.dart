@@ -57,7 +57,8 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
           builder: (context, constraints) {
             // Below 700dp height the pinned bar leaves the summary card clipped,
             // so the actions join the scroll content instead.
-            final actionsInline = constraints.maxHeight < 700 ||
+            final actionsInline =
+                constraints.maxHeight < 700 ||
                 MediaQuery.sizeOf(context).height < 700;
 
             return actionsInline
@@ -144,7 +145,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
             child: const Icon(
               Icons.check_rounded,
               size: 52,
-              color: Colors.white,
+              color: AppColors.onPrimary,
             ),
           ),
         ),
@@ -369,7 +370,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
           ),
           child: ClipRRect(
             borderRadius: BorderRadius.circular(7),
-              child: AppImage(
+            child: AppImage(
               imageUrl: item.resolvedImage,
               fit: BoxFit.contain,
               memCacheWidth: 140,

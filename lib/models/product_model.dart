@@ -21,6 +21,10 @@ class ProductModel {
   final bool isNewArrival;
   final bool isBestSeller;
 
+  /// Colour options as hex strings (`#RRGGBB` or `#RGB`), used for the card
+  /// swatches. Empty when the catalogue has no colour data.
+  final List<String> colors;
+
   ProductModel({
     required this.id,
     required this.title,
@@ -40,6 +44,7 @@ class ProductModel {
     this.isFeatured = false,
     this.isNewArrival = false,
     this.isBestSeller = false,
+    this.colors = const [],
   });
 
   bool get isSoldOut => stockQuantity <= 0;
@@ -83,6 +88,24 @@ class ProductModel {
             .toList();
       } else if (json['images'] is String) {
         parsedImages = [json['images'].toString()];
+      }
+    }
+
+    final List<String> parsedColors = <String>[];
+    final dynamic rawColors =
+        json['colors'] ??
+        json['colour_options'] ??
+        json['color_options'] ??
+        json['color'];
+    if (rawColors is List) {
+      for (final entry in rawColors) {
+        final value = entry.toString().trim();
+        if (value.isNotEmpty) parsedColors.add(value);
+      }
+    } else if (rawColors is String && rawColors.trim().isNotEmpty) {
+      for (final entry in rawColors.split(',')) {
+        final value = entry.trim();
+        if (value.isNotEmpty) parsedColors.add(value);
       }
     }
 
@@ -130,6 +153,7 @@ class ProductModel {
           json['is_new_arrival'] == 1,
       isBestSeller:
           json['is_best_seller'] == true || json['is_best_seller'] == 1,
+      colors: parsedColors,
     );
   }
 }

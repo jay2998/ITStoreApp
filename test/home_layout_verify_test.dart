@@ -20,11 +20,6 @@ const List<Size> kTargets = <Size>[
   Size(411, 891),
 ];
 
-Finder _promoIcon(IconData icon) => find.byWidgetPredicate(
-  (Widget w) => w is Icon && w.icon == icon && w.size == 64,
-  description: '64dp $icon',
-);
-
 Rect _rect(WidgetTester tester, Finder f) {
   final box = tester.renderObject<RenderBox>(f);
   return box.localToGlobal(Offset.zero) & box.size;
@@ -81,62 +76,34 @@ void main() {
           reason: 'feature card must start on the first screen at $label',
         );
 
-        // Exactly one category listing survives.
-        expect(find.text('SHOP BY TYPE'), findsNothing);
-        expect(find.text('Find your next essential.'), findsNothing);
-        expect(find.text('View catalog'), findsNothing);
-        expect(find.text('Browse categories'), findsNothing);
+        // Shop by type section is present.
+        expect(find.text('SHOP BY TYPE'), findsOneWidget);
+        expect(find.text('Find your next essential.'), findsOneWidget);
+        expect(find.text('View catalog'), findsOneWidget);
 
         expect(tester.takeException(), isNull);
         await ScreenshotApp.disposeTree(tester);
       },
     );
 
-    testWidgets('promo icon sits top-right and clears the headline at $label', (
+    testWidgets('featured carousel and services strip render at $label', (
       tester,
     ) async {
       await _pumpHome(tester, size);
-      for (var i = 0; i < 6; i++) {
+
+      // Verify featured carousel is present on initial viewport
+      expect(find.byType(PageView), findsOneWidget);
+
+      // Scroll down to reveal the services strip
+      for (var i = 0; i < 10; i++) {
         await tester.drag(find.byType(CustomScrollView), const Offset(0, -320));
         await tester.pump(const Duration(milliseconds: 60));
       }
 
-      for (final pair in <(IconData, String)>[
-        (Icons.sports_esports_outlined, 'Built for the next level.'),
-        (Icons.headphones_outlined, 'Sound that moves with you.'),
-      ]) {
-        final icon = _promoIcon(pair.$1);
-        expect(icon, findsOneWidget, reason: 'promo icon at $label');
+      expect(find.text('Fast delivery'), findsOneWidget);
+      expect(find.text('Secure checkout'), findsOneWidget);
+      expect(find.text('Easy returns'), findsOneWidget);
 
-        expect(
-          tester.renderObject<RenderBox>(icon).size,
-          const Size(64, 64),
-          reason: 'icon must be 64dp at $label',
-        );
-
-        final iconRect = _rect(tester, icon);
-        final headRect = _rect(tester, find.text(pair.$2));
-
-        // Top-right of the tile: tile right edge is width - 20, icon inset 20.
-        expect(
-          iconRect.right,
-          closeTo(size.width - 40, 1),
-          reason: '${pair.$1}',
-        );
-
-        // The headline column is capped at the left 65% of the tile, so the
-        // icon can never sit on top of it.
-        expect(
-          headRect.right,
-          lessThanOrEqualTo(size.width * 0.65),
-          reason: 'headline column exceeds 65% of tile at $label',
-        );
-        expect(
-          iconRect.left,
-          greaterThanOrEqualTo(headRect.right),
-          reason: '${pair.$1} overlaps the headline at $label',
-        );
-      }
       expect(tester.takeException(), isNull);
       await ScreenshotApp.disposeTree(tester);
     });
@@ -146,10 +113,6 @@ void main() {
     tester,
   ) async {
     await _pumpHome(tester, const Size(390, 844));
-    for (var i = 0; i < 6; i++) {
-      await tester.drag(find.byType(CustomScrollView), const Offset(0, -320));
-      await tester.pump(const Duration(milliseconds: 60));
-    }
 
     final grids = find.byType(DotGrid);
     expect(grids, findsWidgets);

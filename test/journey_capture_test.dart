@@ -192,10 +192,12 @@ void main() {
     await _settle(tester);
     if (find.byType(ProfileScreen).evaluate().isNotEmpty) {
       final scrollableState = tester.state<ScrollableState>(
-        find.descendant(
-          of: find.byType(ProfileScreen),
-          matching: find.byType(Scrollable),
-        ).first,
+        find
+            .descendant(
+              of: find.byType(ProfileScreen),
+              matching: find.byType(Scrollable),
+            )
+            .first,
       );
       scrollableState.position.jumpTo(0);
       await _settle(tester);

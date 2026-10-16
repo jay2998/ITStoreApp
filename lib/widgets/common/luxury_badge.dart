@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 
 class LuxuryBadge extends StatelessWidget {
   final String label;
@@ -26,7 +27,7 @@ class LuxuryBadge extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.lgBorder,
         border: Border.all(
           color: textColor.withValues(alpha: 0.25),
           width: 0.8,

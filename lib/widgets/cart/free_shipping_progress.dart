@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../tech/tech_tag.dart';
 
@@ -41,7 +42,7 @@ class FreeShippingProgress extends StatelessWidget {
           ),
           const SizedBox(height: 8),
           ClipRRect(
-            borderRadius: BorderRadius.circular(999),
+            borderRadius: AppRadius.pillBorder,
             child: TweenAnimationBuilder<double>(
               tween: Tween<double>(end: progress),
               duration: const Duration(milliseconds: 350),

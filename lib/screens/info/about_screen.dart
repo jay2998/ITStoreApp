@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../providers/cms_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/tech/dot_grid.dart';
@@ -34,7 +35,7 @@ class AboutScreen extends StatelessWidget {
       ),
       body: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.onPrimary,
         onRefresh: () => cms.loadCmsData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -156,13 +157,13 @@ class _TechHero extends StatelessWidget {
                     vertical: 5,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: 0.18),
-                    borderRadius: BorderRadius.circular(999),
+                    color: AppColors.onPrimary.withValues(alpha: 0.18),
+                    borderRadius: AppRadius.pillBorder,
                   ),
                   child: Text(
                     'IT STORE',
                     style: AppTypography.badge.copyWith(
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                       fontWeight: FontWeight.w700,
                       letterSpacing: 1.4,
                     ),
@@ -172,7 +173,7 @@ class _TechHero extends StatelessWidget {
                 Text(
                   'Tech you can rely on',
                   style: AppTypography.displayMedium.copyWith(
-                    color: Colors.white,
+                    color: AppColors.onPrimary,
                     height: 1.2,
                   ),
                 ),
@@ -181,7 +182,7 @@ class _TechHero extends StatelessWidget {
                   'Laptops, phones, gaming, audio and more — '
                   'chosen for reliability, not hype.',
                   style: AppTypography.bodySmall.copyWith(
-                    color: Colors.white.withValues(alpha: 0.85),
+                    color: AppColors.onPrimary.withValues(alpha: 0.85),
                     height: 1.5,
                   ),
                 ),
@@ -227,7 +228,7 @@ class _PromiseTiles extends StatelessWidget {
               padding: const EdgeInsets.all(AppSpacing.md),
               decoration: BoxDecoration(
                 color: AppColors.surface,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: AppRadius.lgBorder,
                 border: Border.all(color: AppColors.border),
               ),
               child: Column(
@@ -324,7 +325,7 @@ class _ValueCards extends StatelessWidget {
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: AppColors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(12),
+                    borderRadius: AppRadius.mdBorder,
                   ),
                   child: Icon(values[i].$1, size: 21, color: AppColors.primary),
                 ),

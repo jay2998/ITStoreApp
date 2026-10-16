@@ -14,7 +14,7 @@ import 'package:e_commerce_app/providers/product_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/main_navigation_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
-import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
+import 'package:e_commerce_app/widgets/navigation/app_nav_bar.dart';
 
 import 'support/app_test_harness.dart';
 import 'support/screenshot_harness.dart';
@@ -24,7 +24,7 @@ void main() {
 
   const labels = <String>['Home', 'Shop', 'Wishlist', 'Bag', 'Profile'];
 
-  testWidgets('capture: curved bottom nav on every tab', (tester) async {
+  testWidgets('capture: floating nav bar on every tab', (tester) async {
     final handle = tester.ensureSemantics();
 
     SharedPreferences.setMockInitialValues(<String, Object>{});
@@ -57,38 +57,19 @@ void main() {
       await _tapTab(tester, labels[i]);
       await _settle(tester);
 
-      // Circle centre x matches the selected slot centre within 1dp.
-      final navContext = tester.element(find.byType(CurvedBottomNav));
-      final maxWidth = MediaQuery.of(navContext).size.width;
-      final selectedIndex = labels[i] == 'Home'
-          ? 0
-          : labels[i] == 'Shop'
-          ? 1
-          : labels[i] == 'Wishlist'
-          ? 2
-          : labels[i] == 'Bag'
-          ? 3
-          : 4;
-      final slotCenter =
-          12.0 + ((maxWidth - 24.0) / labels.length) * (selectedIndex + 0.5);
-      final circleRect = tester.getRect(
-        find
-            .descendant(
-              of: find.byType(CurvedBottomNav),
-              matching: find.byType(Container),
-            )
-            .first,
-      );
+      // The sliding indicator parks on the selected slot centre (±1dp).
+      final barWidth = tester.getRect(find.byType(AppNavBar)).width;
+      final indicatorRect = tester.getRect(find.byKey(AppNavBar.indicatorKey));
       expect(
-        (circleRect.left + circleRect.right) / 2,
-        closeTo(slotCenter, 1),
-        reason: 'circle centre matches $labels[i] slot',
+        (indicatorRect.left + indicatorRect.right) / 2,
+        closeTo(AppNavBar.slotCenterX(barWidth, i, labels.length), 1),
+        reason: 'indicator centre matches ${labels[i]} slot',
       );
 
       await shots.capture(tester, 'nav_0${i + 1}_${labels[i].toLowerCase()}');
       if (i == labels.length - 1) {
-        // First and last tabs are where the notch meets a rounded top corner,
-        // so both get a magnified crop of the bar.
+        // First and last tabs are where the pill meets its rounded corners, so
+        // both get a magnified crop of the bar.
         await _captureBarZoom(
           tester,
           shots,
@@ -101,14 +82,14 @@ void main() {
     // Geometry: five slots across, each a real tap target.
     for (final label in labels) {
       final slot = find.descendant(
-        of: find.byType(CurvedBottomNav),
+        of: find.byType(AppNavBar),
         matching: find.bySemanticsLabel(RegExp('^$label')),
       );
       expect(slot, findsOneWidget, reason: '$label slot exists');
 
       final size = tester.getSize(slot);
       expect(size.width, greaterThanOrEqualTo(48), reason: '$label width');
-      expect(size.height, greaterThanOrEqualTo(56), reason: '$label height');
+      expect(size.height, greaterThanOrEqualTo(48), reason: '$label height');
     }
 
     // Labels are single-line with ellipsis, so they cannot wrap or clip.
@@ -120,163 +101,178 @@ void main() {
       expect(text.overflow, TextOverflow.ellipsis, reason: '$data ellipsis');
     }
 
-    // The bar height is exposed so scrollables can clear it.
-    final context = tester.element(find.byType(CurvedBottomNav));
+    // The bar exposes its reserved height so scrollables can clear it.
+    final context = tester.element(find.byType(AppNavBar));
     expect(
-      CurvedBottomNav.totalHeight(context),
-      greaterThan(CurvedBottomNav.barHeight),
-      reason: 'bar height includes its 8dp padding and the safe area',
+      AppNavBar.reservedHeight(context),
+      greaterThan(AppNavBar.height),
+      reason: 'reserved height includes the floating margin and safe area',
+    );
+    expect(
+      AppNavBar.contentPadding(context),
+      greaterThan(AppNavBar.reservedHeight(context)),
     );
 
     handle.dispose();
   });
 
-  testWidgets(
-    'tab travel carries one icon: no stacking mid-flight, no leftovers at rest',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      await StorageService.init();
-      await installFixtures();
+  testWidgets('the selected tab shows exactly one filled icon', (tester) async {
+    final handle = tester.ensureSemantics();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await StorageService.init();
+    await installFixtures();
 
-      ScreenshotApp.applyPhoneViewport(tester);
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    ScreenshotApp.applyPhoneViewport(tester);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
 
-      await tester.pumpWidget(
-        ScreenshotApp.wrap(
-          child: MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            home: MultiProvider(
-              providers: _providers(),
-              child: const MainNavigationScreen(),
-            ),
+    await tester.pumpWidget(
+      ScreenshotApp.wrap(
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          home: MultiProvider(
+            providers: _providers(),
+            child: const MainNavigationScreen(),
           ),
         ),
-      );
-      await _settle(tester);
+      ),
+    );
+    await _settle(tester);
 
-      final nav = find.byType(CurvedBottomNav);
+    final nav = find.byType(AppNavBar);
 
-      // At rest on Home the raised circle carries home_rounded, and the slot
-      // does not repeat it.
-      expect(
-        _navIcon(nav, Icons.home_rounded),
-        findsOneWidget,
-        reason: 'circle carries the selected icon',
-      );
-      expect(
-        _navIcon(nav, Icons.home_outlined),
-        findsNothing,
-        reason: 'selected slot never shows a second copy',
-      );
+    // At rest on Home: the filled icon is shown, the outlined one is not.
+    expect(
+      _navIcon(nav, Icons.home_rounded),
+      findsOneWidget,
+      reason: 'selected tab shows the filled icon',
+    );
+    expect(
+      _navIcon(nav, Icons.home_outlined),
+      findsNothing,
+      reason: 'selected tab never shows the outlined icon too',
+    );
+    expect(_navIcon(nav, Icons.storefront_outlined), findsOneWidget);
 
-      await tester.tap(
-        find.descendant(
-          of: nav,
-          matching: find.bySemanticsLabel(RegExp('^Shop')),
+    await _tapTab(tester, 'Shop');
+    await _settle(tester);
+
+    // Selection moved: Shop is filled, Home falls back to its outline.
+    expect(_navIcon(nav, Icons.storefront), findsOneWidget);
+    expect(_navIcon(nav, Icons.storefront_outlined), findsNothing);
+    expect(_navIcon(nav, Icons.home_outlined), findsOneWidget);
+    expect(_navIcon(nav, Icons.home_rounded), findsNothing);
+
+    expect(tester.takeException(), isNull);
+    handle.dispose();
+  });
+
+  testWidgets('the bar hides on a drag down and returns on a drag up', (
+    tester,
+  ) async {
+    expect(
+      AppNavBar.enableScrollHide,
+      isTrue,
+      reason: 'set AppNavBar.enableScrollHide to false to switch this off',
+    );
+
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await StorageService.init();
+    await installFixtures();
+
+    ScreenshotApp.applyPhoneViewport(tester);
+
+    await tester.pumpWidget(
+      ScreenshotApp.wrap(
+        child: MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          home: MultiProvider(
+            providers: _providers(),
+            child: const MainNavigationScreen(),
+          ),
         ),
-      );
-      await tester.pump();
+      ),
+    );
+    await _settle(tester);
 
-      // The circle still sits on Home's slot on the first travel frame, now      // carrying Shop's icon, so Home's own icon is gone rather than stacking
-      // underneath the incoming one.
-      expect(
-        _navIcon(nav, Icons.storefront),
-        findsOneWidget,
-        reason: 'circle now carries the incoming tab icon',
-      );
-      expect(
-        _navIcon(nav, Icons.home_outlined),
-        findsNothing,
-        reason: 'covered slot drops its icon on the first travel frame',
-      );
+    // Measure a node inside the bar: AppNavBar's own box does not include the
+    // AnimatedSlide transform, so its rect would never move.
+    double barTop() => tester.getRect(find.byKey(AppNavBar.indicatorKey)).top;
+    final restingTop = barTop();
 
-      // Walk the whole 280ms travel frame by frame: every frame carries
-      // exactly the one icon the raised circle shows, and no other slot icon
-      // is painted under the circle.
-      for (var elapsed = 0; elapsed <= 300; elapsed += 20) {
-        expect(
-          _carriedIcons(tester),
-          1,
-          reason: 'one icon under the circle at ${elapsed}ms',
-        );
-        await tester.pump(const Duration(milliseconds: 20));
-      }
-      await _settle(tester);
+    // Drag the page up (content scrolls down): the bar slides out of the way.
+    await _dragBy(tester, const Offset(195, 450), const Offset(0, -600));
+    await _pumpFrames(tester);
+    final hiddenTop = barTop();
+    expect(
+      hiddenTop,
+      greaterThan(restingTop),
+      reason: 'a downward drag hides the floating bar',
+    );
 
-      expect(_carriedIcons(tester), 1, reason: 'one icon at rest');
-      expect(
-        _navIcon(nav, Icons.home_outlined),
-        findsOneWidget,
-        reason: 'Home icon is back at rest',
-      );
-      expect(
-        _navIcon(nav, Icons.storefront_outlined),
-        findsNothing,
-        reason: 'the selected slot never repeats the icon the circle carries',
-      );
-      expect(tester.takeException(), isNull);
+    // Drag back down: the bar comes back exactly where it started.
+    await _dragBy(tester, const Offset(195, 450), const Offset(0, 600));
+    await _pumpFrames(tester);
+    expect(barTop(), closeTo(restingTop, 1));
 
-      handle.dispose();
-    },
-  );
+    // Tapping a tab while the bar is out never happens - it is off screen -
+    // so switching tabs from the restored state must leave it restored.
+    await _tapTab(tester, 'Shop');
+    expect(barTop(), closeTo(restingTop, 1));
 
-  testWidgets(
-    'curved nav fits 360, 390 and 600 widths without clipping or overlap',
-    (tester) async {
-      final handle = tester.ensureSemantics();
-      SharedPreferences.setMockInitialValues(<String, Object>{});
-      await StorageService.init();
-      await installFixtures();
+    expect(tester.takeException(), isNull);
+  });
 
-      tester.platformDispatcher.textScaleFactorTestValue = 1.3;
-      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+  testWidgets('nav bar fits 360, 390 and 600 widths without overflow', (
+    tester,
+  ) async {
+    final handle = tester.ensureSemantics();
+    SharedPreferences.setMockInitialValues(<String, Object>{});
+    await StorageService.init();
+    await installFixtures();
 
-      for (final width in [360.0, 390.0, 600.0]) {
-        await tester.pumpWidget(
-          MaterialApp(
-            debugShowCheckedModeBanner: false,
-            theme: AppTheme.light,
-            home: MultiProvider(
-              providers: _providers(),
-              child: Center(
-                child: SizedBox(
-                  width: width,
-                  child: const MainNavigationScreen(),
-                ),
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+
+    for (final width in [360.0, 390.0, 600.0]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          debugShowCheckedModeBanner: false,
+          theme: AppTheme.light,
+          home: MultiProvider(
+            providers: _providers(),
+            child: Center(
+              child: SizedBox(
+                width: width,
+                child: const MainNavigationScreen(),
               ),
             ),
           ),
-        );
+        ),
+      );
+      await _settle(tester);
+
+      final bar = tester.getRect(find.byType(AppNavBar));
+      expect(bar.width, width, reason: 'bar spans $width');
+
+      // The indicator stays inside the bar at both ends.
+      for (final tabIndex in [0, 4]) {
+        await _tapTab(tester, labels[tabIndex]);
         await _settle(tester);
 
-        final bar = tester.getRect(find.byType(CurvedBottomNav));
-        expect(bar.width, width, reason: 'bar width is $width');
-
-        // Test Index 0 (Home) and Index 4 (Profile)
-        for (final tabIndex in [0, 4]) {
-          await _tapTab(tester, labels[tabIndex]);
-          await _settle(tester);
-
-          final barRect = tester.getRect(find.byType(CurvedBottomNav));
-          final iconFinder = find.byIcon(
-            labels[tabIndex] == 'Home'
-                ? Icons.home_rounded
-                : Icons.person_rounded,
-          );
-          if (iconFinder.evaluate().isNotEmpty) {
-            final iconRect = tester.getRect(iconFinder.first);
-            expect(iconRect.left, greaterThanOrEqualTo(barRect.left));
-            expect(iconRect.right, lessThanOrEqualTo(barRect.right));
-          }
-        }
+        final barRect = tester.getRect(find.byType(AppNavBar));
+        final indRect = tester.getRect(find.byKey(AppNavBar.indicatorKey));
+        expect(indRect.left, greaterThanOrEqualTo(barRect.left));
+        expect(indRect.right, lessThanOrEqualTo(barRect.right));
       }
 
-      handle.dispose();
-    },
-  );
+      expect(tester.takeException(), isNull, reason: 'no overflow at $width');
+    }
+
+    handle.dispose();
+  });
 }
 
 List<SingleChildWidget> _providers() => <SingleChildWidget>[
@@ -294,7 +290,8 @@ List<SingleChildWidget> _providers() => <SingleChildWidget>[
 ///
 /// A plain [WidgetTester.pumpAndSettle] never returns while a skeleton is
 /// shimmering or an image is still fading in, so the wait is capped: enough
-/// for the 280ms tab travel and any one-shot reveal, but guaranteed to end.
+/// for the 300ms indicator slide and any one-shot reveal, but guaranteed to
+/// end.
 Future<void> _settle(WidgetTester tester) async {
   for (var i = 0; i < 60; i++) {
     await tester.pump(const Duration(milliseconds: 100));
@@ -305,9 +302,34 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
+/// A real finger-style drag in small steps, so the scrollable reports drag
+/// details on every update (a ballistic `fling` never does).
+Future<void> _dragBy(
+  WidgetTester tester,
+  Offset from,
+  Offset delta, {
+  int steps = 12,
+}) async {
+  final gesture = await tester.startGesture(from);
+  final step = delta / steps.toDouble();
+  for (var i = 0; i < steps; i++) {
+    await gesture.moveBy(step);
+    await tester.pump(const Duration(milliseconds: 16));
+  }
+  await gesture.up();
+}
+
+/// Pumps a fixed number of frames: enough for the 220ms bar slide without
+/// waiting on the shimmer ticks a settling screen keeps scheduling.
+Future<void> _pumpFrames(WidgetTester tester, {int frames = 14}) async {
+  for (var i = 0; i < frames; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 Future<void> _tapTab(WidgetTester tester, String label) async {
   final tab = find.descendant(
-    of: find.byType(CurvedBottomNav),
+    of: find.byType(AppNavBar),
     matching: find.bySemanticsLabel(RegExp('^$label')),
   );
   await tester.ensureVisible(tab);
@@ -320,14 +342,14 @@ Future<void> _tapTab(WidgetTester tester, String label) async {
 Finder _navIcon(Finder nav, IconData icon) =>
     find.descendant(of: nav, matching: find.byIcon(icon));
 
-/// Magnified crop of the bar: both top corners, the notch and the raised
-/// circle, so hairlines left behind by the painter are visible.
+/// Magnified crop of the bar: both rounded corners, the sliding indicator and
+/// the badges, so hairlines and the pill edge are visible at full size.
 Future<void> _captureBarZoom(
   WidgetTester tester,
   ScreenshotWriter shots,
   String name,
 ) async {
-  final navRect = tester.getRect(find.byType(CurvedBottomNav));
+  final navRect = tester.getRect(find.byType(AppNavBar));
   final boundary = tester.getRect(find.byKey(ScreenshotApp.captureKey));
   await shots.captureZoom(
     tester,
@@ -335,28 +357,4 @@ Future<void> _captureBarZoom(
     region: navRect.inflate(10).intersect(boundary),
     zoom: 6.0,
   );
-}
-
-/// Number of tab icons the raised circle covers, and the reason the count is
-/// never above one: any other icon overlapping it would be a double stack.
-int _carriedIcons(WidgetTester tester) {
-  final nav = find.byType(CurvedBottomNav);
-  final circle = tester.getRect(
-    find.descendant(of: nav, matching: find.byType(Container)).first,
-  );
-
-  var carriers = 0;
-  final icons = find.descendant(of: nav, matching: find.byType(Icon));
-  for (final element in icons.evaluate()) {
-    final rect = tester.getRect(find.byWidget(element.widget));
-    if (!rect.overlaps(circle)) continue;
-    if ((rect.center - circle.center).distance > 2) {
-      fail(
-        'icon ${(element.widget as Icon).icon} at $rect is stacked under the '
-        'raised circle at $circle',
-      );
-    }
-    carriers++;
-  }
-  return carriers;
 }

@@ -206,6 +206,34 @@ class StorageService {
     await _prefs?.remove(_keyPendingMerge);
   }
 
+  // -- checkout idempotency record ---------------------------------------
+
+  static const String _keyCheckoutIdempotency = 'zeescents_checkout_idempotency';
+
+  /// Persisted snapshot of the last checkout attempt so that a retry
+  /// (after app kill, network timeout, 5xx, etc.) reuses the same
+  /// Idempotency-Key header when the payload fingerprint is unchanged.
+  ///
+  /// Stores only: {key, fingerprint, ts, outcome}
+  /// Never stores wallet fields, addresses, tokens or personal data.
+  static Future<void> saveCheckoutIdempotency(Map<String, dynamic> record) async {
+    await _prefs?.setString(_keyCheckoutIdempotency, jsonEncode(record));
+  }
+
+  static Map<String, dynamic>? getCheckoutIdempotency() {
+    final raw = _prefs?.getString(_keyCheckoutIdempotency);
+    if (raw == null || raw.isEmpty) return null;
+    try {
+      final decoded = jsonDecode(raw);
+      if (decoded is Map<String, dynamic>) return decoded;
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<void> clearCheckoutIdempotency() async {
+    await _prefs?.remove(_keyCheckoutIdempotency);
+  }
+
   static Future<void> clearSession() async {
     _token = null;
     _userJson = null;

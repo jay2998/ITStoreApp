@@ -3,9 +3,11 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/validators.dart';
 import '../../models/cart_model.dart';
+import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/checkout_provider.dart';
@@ -13,13 +15,11 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../screens/orders/orders_screen.dart';
+import '../../core/session/session_expiry_ui.dart';
 import 'order_success_screen.dart';
 
-/// Static suggestion chips for the free-text city field. Each chip only copies
-/// text into the controller, so the submitted value is whatever the user typed.
-///
-/// Kept to five entries so the wrap fits two 36dp runs (80dp total) at 360x640
-/// even at 1.3x text scale; a third run pushes the block past 120dp.
+/// Static suggestion chips for the free-text city field.
 const List<String> citySuggestions = <String>[
   'Lahore',
   'Karachi',
@@ -47,8 +47,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   final _mobileController = TextEditingController();
   final _cnicController = TextEditingController();
 
-  /// 0 = Address, 1 = Payment, 2 = Review. Form state and controllers are shared
-  /// across steps; only the rendered body changes.
   int _step = 0;
   bool _isSummaryExpanded = false;
 
@@ -76,8 +74,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     super.dispose();
   }
 
-  /// Moving forward past the address step runs the exact same validators that
-  /// `_submitOrder` runs, so no invalid address can ever reach Review.
   void _selectStep(int index) {
     if (index == _step) return;
     if (_step == 0 && index > 0) {
@@ -92,6 +88,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     final checkout = Provider.of<CheckoutProvider>(context, listen: false);
     final cart = Provider.of<CartProvider>(context, listen: false);
+    final auth = Provider.of<AuthProvider>(context, listen: false);
 
     checkout.setAddressFields(
       fullName: _nameController.text,
@@ -109,14 +106,41 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       );
     }
 
-    final order = await checkout.placeOrder(cartProvider: cart);
+    OrderModel? order;
+    if (checkout.isJazzCashDemo) {
+      order = checkout.completeJazzCashDemo(cartProvider: cart);
+    } else {
+      order = await checkout.placeOrder(cartProvider: cart);
+    }
 
     if (!mounted) return;
 
     if (order != null) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
+        MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order!)),
+      );
+    } else if (checkout.orderTimeoutError) {
+      final messenger = rootScaffoldMessengerKey.currentState;
+      final isSignedIn = auth.isAuthenticated;
+      messenger?.showSnackBar(
+        SnackBar(
+          content: const Text(
+            "We couldn't confirm your order. "
+            "Check My Orders before trying again.",
+          ),
+          action: isSignedIn
+              ? SnackBarAction(
+                  label: 'My Orders',
+                  onPressed: () {
+                    rootNavigatorKey.currentState?.push(
+                      MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                    );
+                  },
+                )
+              : null,
+          duration: const Duration(seconds: 6),
+        ),
       );
     }
   }
@@ -127,17 +151,12 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   Widget build(BuildContext context) {
     final checkout = Provider.of<CheckoutProvider>(context);
     final cart = Provider.of<CartProvider>(context);
-    // While a guest-cart merge is running, the Continue /
-    // Place order buttons are disabled until it finishes.
     final auth = Provider.of<AuthProvider>(context);
     final mergeRunning = auth.cartCoordinator?.isRunning ?? false;
     final primaryDisabled = checkout.isLoading || mergeRunning;
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      // The fixed bar lives inside the body on purpose: this Flutter version
-      // positions `bottomNavigationBar` at the screen bottom regardless of the
-      // keyboard, while the body inset does move with it.
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
@@ -172,6 +191,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
               child: Form(
                 key: _formKey,
+                autovalidateMode: AutovalidateMode.onUserInteraction,
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -207,13 +227,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               ),
             ),
           ),
-           _buildBottomBar(checkout, cart, primaryDisabled),
+          _buildBottomBar(checkout, cart, primaryDisabled),
         ],
       ),
     );
   }
-
-  // ─── Step header ───────────────────────────────────────────────────────
 
   Widget _buildStepHeader() {
     const labels = <String>['Address', 'Payment', 'Review'];
@@ -259,7 +277,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     return InkWell(
       onTap: isReachable ? () => _selectStep(index) : null,
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: AppRadius.mdBorder,
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
         child: Column(
@@ -279,12 +297,14 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ? const Icon(
                       Icons.check_rounded,
                       size: 17,
-                      color: Colors.white,
+                      color: AppColors.onPrimary,
                     )
                   : Text(
                       '${index + 1}',
                       style: AppTypography.bodySmall.copyWith(
-                        color: isCurrent ? Colors.white : AppColors.textMuted,
+                        color: isCurrent
+                            ? AppColors.onPrimary
+                            : AppColors.textMuted,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
@@ -323,8 +343,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  // ─── Step bodies ───────────────────────────────────────────────────────
-
   Widget _buildStepBody(CheckoutProvider checkout, CartProvider cart) {
     switch (_step) {
       case 0:
@@ -356,6 +374,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _nameController,
                 label: 'Full name',
                 hintText: 'Zeeshan Tahir',
+                autofillHints: const [AutofillHints.name],
+                keyboardType: TextInputType.name,
                 textInputAction: TextInputAction.next,
                 onFieldSubmitted: (_) => _nextFocus(),
                 validator: (v) => Validators.validateRequired(v, 'Full Name'),
@@ -365,6 +385,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _emailController,
                 label: 'Email',
                 hintText: 'Email',
+                autofillHints: const [AutofillHints.email],
                 keyboardType: TextInputType.emailAddress,
                 textInputAction: TextInputAction.next,
                 onFieldSubmitted: (_) => _nextFocus(),
@@ -373,11 +394,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               const SizedBox(height: AppSpacing.md),
               CustomTextField(
                 controller: _phoneController,
-                // The country code lives in the label: an inline `prefixText`
-                // makes the decorator pad both sides of the prefix and pushes
-                // the hint ~37dp right of every other field on the form.
                 label: 'Phone number (+92)',
                 hintText: '03XX XXXXXXX',
+                autofillHints: const [AutofillHints.telephoneNumber],
                 keyboardType: TextInputType.phone,
                 textInputAction: TextInputAction.next,
                 onFieldSubmitted: (_) => _nextFocus(),
@@ -388,6 +407,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _streetController,
                 label: 'Street address',
                 hintText: 'House #, Street, Area',
+                autofillHints: const [AutofillHints.streetAddressLine1],
+                keyboardType: TextInputType.streetAddress,
                 textInputAction: TextInputAction.next,
                 onFieldSubmitted: (_) => _nextFocus(),
                 validator: (v) =>
@@ -398,6 +419,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _cityController,
                 label: 'City',
                 hintText: 'City',
+                autofillHints: const [AutofillHints.addressCity],
+                keyboardType: TextInputType.text,
                 textInputAction: TextInputAction.next,
                 onFieldSubmitted: (_) => _nextFocus(),
                 validator: (v) => Validators.validateRequired(v, 'City'),
@@ -409,6 +432,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 controller: _postalController,
                 label: 'Postal code',
                 hintText: '54000',
+                autofillHints: const [AutofillHints.postalCode],
                 keyboardType: TextInputType.number,
                 textInputAction: TextInputAction.done,
                 onFieldSubmitted: (_) => FocusScope.of(context).unfocus(),
@@ -422,33 +446,35 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
   }
 
   Widget _buildCityChips() {
-    return Wrap(
-      key: const Key('city_chips_wrap'),
-      spacing: AppSpacing.sm,
-      runSpacing: AppSpacing.sm,
-      children: [
-        for (final city in citySuggestions)
-          IntrinsicWidth(
-            child: Semantics(
-              button: true,
-              label: 'Use $city',
-              child: SizedBox(
-                height: 36,
-                child: Material(
-                  color: AppColors.surfaceAlt,
-                  borderRadius: BorderRadius.circular(999),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(999),
-                    onTap: () => _cityController.text = city,
-                    child: Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
-                      child: Center(
-                        child: Text(
-                          city,
-                          style: AppTypography.bodyMedium.copyWith(
-                            fontSize: 13,
-                            color: AppColors.textPrimary,
-                            fontWeight: FontWeight.w600,
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        key: const Key('city_chips_wrap'),
+        children: [
+          for (final city in citySuggestions)
+            Padding(
+              padding: const EdgeInsets.only(right: AppSpacing.sm),
+              child: Semantics(
+                button: true,
+                label: 'Use $city',
+                child: SizedBox(
+                  height: 36,
+                  child: Material(
+                    color: AppColors.surfaceAlt,
+                    borderRadius: AppRadius.pillBorder,
+                    child: InkWell(
+                      borderRadius: AppRadius.pillBorder,
+                      onTap: () => _cityController.text = city,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Center(
+                          child: Text(
+                            city,
+                            style: AppTypography.bodyMedium.copyWith(
+                              fontSize: 13,
+                              color: AppColors.textPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                       ),
@@ -457,8 +483,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ),
             ),
-          ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -655,11 +681,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
           padding: const EdgeInsets.all(4),
           decoration: BoxDecoration(
             color: AppColors.surfaceMuted,
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: AppRadius.mdBorder,
           ),
           child: ClipRRect(
-            borderRadius: BorderRadius.circular(8),
-              child: AppImage(
+            borderRadius: AppRadius.baseBorder,
+            child: AppImage(
               imageUrl: item.resolvedImage,
               fit: BoxFit.contain,
               memCacheWidth: 160,
@@ -731,8 +757,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       ),
     );
   }
-
-  // ─── Summary panel + totals ────────────────────────────────────────────
 
   Widget _buildSummaryPanel(CartProvider cart) {
     final count = cart.itemCount;
@@ -919,7 +943,31 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 
-  // ─── Payment option card ───────────────────────────────────────────────
+  Widget _buildErrorBanner(String error) {
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.base),
+      decoration: BoxDecoration(
+        color: AppColors.errorBg,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.error_outline_rounded, color: AppColors.error),
+          const SizedBox(width: AppSpacing.sm),
+          Expanded(
+            child: Text(
+              error,
+              style: AppTypography.bodySmall.copyWith(
+                color: AppColors.error,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _paymentOption({
     required String id,
@@ -930,197 +978,121 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     required VoidCallback onTap,
     bool disabled = false,
   }) {
-    final isSelected = selectedId == id;
+    final isSelected = id == selectedId;
 
-    return Semantics(
-      button: true,
-      selected: isSelected,
-      child: Material(
-        color: isSelected ? AppColors.tint : AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          onTap: disabled ? null : onTap,
-          borderRadius: BorderRadius.circular(16),
-          child: Container(
-            padding: const EdgeInsets.all(AppSpacing.base),
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(
-                color: isSelected ? AppColors.primary : AppColors.border,
-                width: isSelected ? 1.5 : 1,
+    return Material(
+      color: isSelected ? AppColors.tint : AppColors.surface,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: disabled ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.all(AppSpacing.base),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: isSelected ? AppColors.primary : AppColors.border,
+              width: isSelected ? 1.5 : 1,
+            ),
+          ),
+          child: Row(
+            children: [
+              Icon(
+                icon,
+                size: 24,
+                color: disabled
+                    ? AppColors.textMuted
+                    : (isSelected ? AppColors.primary : AppColors.navy),
               ),
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 44,
-                  height: 44,
-                  alignment: Alignment.center,
-                  decoration: BoxDecoration(
-                    color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(
-                    icon,
-                    size: 22,
-                    color: disabled
-                        ? AppColors.textMuted
-                        : (isSelected
-                              ? AppColors.primary
-                              : AppColors.textSecondary),
-                  ),
-                ),
-                const SizedBox(width: AppSpacing.md),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        title,
-                        style: AppTypography.bodyMedium.copyWith(
-                          fontWeight: FontWeight.w700,
-                          color: disabled
-                              ? AppColors.textMuted
-                              : (isSelected
-                                    ? AppColors.navy
-                                    : AppColors.textPrimary),
-                        ),
+              const SizedBox(width: AppSpacing.base),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: AppTypography.bodyMedium.copyWith(
+                        fontWeight: FontWeight.w700,
+                        color: disabled ? AppColors.textMuted : AppColors.navy,
                       ),
-                      const SizedBox(height: 2),
-                      Text(
-                        subtitle,
-                        style: AppTypography.bodySmall.copyWith(
-                          color: disabled
-                              ? AppColors.textMuted
-                              : AppColors.textSecondary,
-                        ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      subtitle,
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.textMuted,
                       ),
-                    ],
-                  ),
+                    ),
+                  ],
                 ),
-                const SizedBox(width: AppSpacing.sm),
-                Icon(
-                  isSelected
-                      ? Icons.radio_button_checked
-                      : Icons.radio_button_off,
-                  color: isSelected ? AppColors.primary : AppColors.border,
-                  size: 22,
-                ),
-              ],
-            ),
+              ),
+              Icon(
+                isSelected
+                    ? Icons.radio_button_checked
+                    : Icons.radio_button_off,
+                color: isSelected ? AppColors.primary : AppColors.textMuted,
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _buildErrorBanner(String message) {
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(AppSpacing.md),
-      decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: AppColors.primary,
-          ),
-          const SizedBox(width: AppSpacing.sm),
-          Expanded(
-            child: Text(
-              message,
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.primary,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  // ─── Bottom bar ────────────────────────────────────────────────────────
-
   Widget _buildBottomBar(
     CheckoutProvider checkout,
     CartProvider cart,
     bool primaryDisabled,
   ) {
-    final String primaryLabel;
-    switch (_step) {
-      case 0:
-        primaryLabel = 'Continue to payment';
-      case 1:
-        primaryLabel = 'Continue to review';
-      default:
-        primaryLabel =
-            'Place order · ${CurrencyFormatter.format(cart.grandTotal)}';
-    }
+    final isReview = _step == 2;
+    final label = isReview ? 'Place order' : 'Continue to payment';
 
     return Container(
       padding: EdgeInsets.fromLTRB(
         AppSpacing.base,
-        AppSpacing.md,
+        AppSpacing.sm,
         AppSpacing.base,
-        AppSpacing.md + MediaQuery.paddingOf(context).bottom,
+        AppSpacing.sm + MediaQuery.paddingOf(context).bottom,
       ),
       decoration: const BoxDecoration(
         color: AppColors.surface,
-        border: Border(top: BorderSide(color: AppColors.border)),
-        boxShadow: AppColors.softShadow,
+        border: Border(top: BorderSide(color: AppColors.border, width: 1.0)),
       ),
       child: Row(
         children: [
           if (_step > 0) ...[
             SizedBox(
-              width: 104,
               height: 52,
               child: OutlinedButton(
-                onPressed: primaryDisabled
-                    ? null
-                    : () => _selectStep(_step - 1),
+                onPressed: () => _selectStep(_step - 1),
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.primary,
                   padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.sm,
+                    horizontal: AppSpacing.base,
                   ),
-                  side: const BorderSide(color: AppColors.primary, width: 1.4),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
-                  ),
+                  shape: const StadiumBorder(),
+                  side: const BorderSide(color: AppColors.border),
                 ),
-                child: const Text(
-                  'Back',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: const Text('Back'),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
           ],
           Expanded(
-            child: CustomButton(
-              text: primaryDisabled
-                  ? 'Updating bag…'
-                  : primaryLabel,
+            child: SizedBox(
               height: 52,
-              isLoading: primaryDisabled,
-              onPressed: primaryDisabled
-                  ? null
-                  : () {
-                      if (_step == 2) {
-                        _submitOrder();
-                      } else {
-                        _selectStep(_step + 1);
-                      }
-                    },
+              child: CustomButton(
+                text: label,
+                isLoading: checkout.isLoading,
+                onPressed: primaryDisabled
+                    ? null
+                    : () {
+                        if (isReview) {
+                          _submitOrder();
+                        } else {
+                          _selectStep(_step + 1);
+                        }
+                      },
+              ),
             ),
           ),
         ],

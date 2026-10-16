@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/date_formatter.dart';
 import '../../models/order_model.dart';
@@ -12,6 +13,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/skeleton_box.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 import '../auth/login_screen.dart';
 import 'order_detail_screen.dart';
 
@@ -83,7 +85,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
       appBar: _buildAppBar(),
       body: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.onPrimary,
         onRefresh: () => orderProvider.fetchOrders(),
         child: orderProvider.isLoading && orders.isEmpty
             ? _buildSkeletonList()
@@ -130,6 +132,9 @@ class _OrdersScreenState extends State<OrdersScreen> {
                             _OrderCard(order: visible[index]),
                       ),
                     ),
+                  SliverToBoxAdapter(
+                    child: SizedBox(height: AppNavBar.contentPadding(context)),
+                  ),
                 ],
               ),
       ),
@@ -167,7 +172,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
 
     return Material(
       color: isSelected ? AppColors.primary : AppColors.surfaceMuted,
-      borderRadius: BorderRadius.circular(999),
+      borderRadius: AppRadius.pillBorder,
       clipBehavior: Clip.antiAlias,
       child: Semantics(
         button: true,
@@ -179,7 +184,7 @@ class _OrdersScreenState extends State<OrdersScreen> {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.base),
             alignment: Alignment.center,
             decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(999),
+              borderRadius: AppRadius.pillBorder,
               border: Border.all(
                 color: isSelected ? AppColors.primary : AppColors.border,
               ),
@@ -423,7 +428,7 @@ class _StatusPill extends StatelessWidget {
       ),
       decoration: BoxDecoration(
         color: _backgroundColor,
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillBorder,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
@@ -463,7 +468,7 @@ class _Thumbnail extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(9),
-          child: AppImage(
+        child: AppImage(
           imageUrl: url,
           fit: BoxFit.contain,
           memCacheWidth: 160,

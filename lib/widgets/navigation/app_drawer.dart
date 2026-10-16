@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
@@ -182,13 +184,15 @@ class AppDrawer extends StatelessWidget {
                   },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppColors.primary,
-                    foregroundColor: Colors.white,
+                    foregroundColor: AppColors.onPrimary,
                     elevation: 0,
                     shape: const StadiumBorder(),
                   ),
                   child: Text(
                     auth.isAuthenticated ? 'Sign Out' : 'Sign in',
-                    style: AppTypography.button.copyWith(color: Colors.white),
+                    style: AppTypography.button.copyWith(
+                      color: AppColors.onPrimary,
+                    ),
                   ),
                 ),
               ),
@@ -202,23 +206,28 @@ class AppDrawer extends StatelessWidget {
   Widget _buildHeader(BuildContext context) => Container(
     padding: const EdgeInsets.fromLTRB(
       AppSpacing.base,
+      AppSpacing.md,
       AppSpacing.sm,
-      AppSpacing.sm,
-      AppSpacing.sm,
+      AppSpacing.md,
     ),
-    decoration: const BoxDecoration(
-      border: Border(bottom: BorderSide(color: AppColors.border)),
+    decoration: BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [AppColors.navy, const Color(0xFF0D2545)],
+      ),
+      border: const Border(bottom: BorderSide(color: AppColors.border)),
     ),
     child: Row(
       children: [
         Image.asset(
           AppAssets.brandLockup,
-          height: 30,
+          height: 38,
           fit: BoxFit.contain,
           errorBuilder: (context, error, stackTrace) => Text(
             'IT STORE',
             style: AppTypography.headingSmall.copyWith(
-              color: AppColors.textPrimary,
+              color: AppColors.onPrimary,
               letterSpacing: 1.5,
               fontWeight: FontWeight.w700,
             ),
@@ -231,6 +240,7 @@ class AppDrawer extends StatelessWidget {
           style: IconButton.styleFrom(
             minimumSize: const Size(48, 48),
             maximumSize: const Size(48, 48),
+            foregroundColor: AppColors.onPrimary,
           ),
           icon: const Icon(Icons.close_rounded, size: 20),
         ),
@@ -269,18 +279,27 @@ class AppDrawer extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 2),
       child: Material(
-        color: selected ? AppColors.tint : Colors.transparent,
-        borderRadius: BorderRadius.circular(999),
+        color: selected
+            ? AppColors.primary.withValues(alpha: 0.12)
+            : Colors.transparent,
+        borderRadius: AppRadius.pillBorder,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: onTap,
+          onTap: () {
+            HapticFeedback.selectionClick();
+            onTap();
+          },
           child: ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
               child: Row(
                 children: [
-                  Icon(icon, size: 20, color: AppColors.textPrimary),
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: selected ? AppColors.primary : AppColors.textPrimary,
+                  ),
                   const SizedBox(width: AppSpacing.md),
                   Expanded(
                     child: Text(
@@ -288,8 +307,12 @@ class AppDrawer extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodyMedium.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: AppColors.textPrimary,
+                        fontWeight: selected
+                            ? FontWeight.w700
+                            : FontWeight.w600,
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.textPrimary,
                       ),
                     ),
                   ),
@@ -297,7 +320,9 @@ class AppDrawer extends StatelessWidget {
                     Text(
                       badge,
                       style: AppTypography.bodySmall.copyWith(
-                        color: AppColors.textMuted,
+                        color: selected
+                            ? AppColors.primary
+                            : AppColors.textMuted,
                         fontWeight: FontWeight.w700,
                       ),
                     ),

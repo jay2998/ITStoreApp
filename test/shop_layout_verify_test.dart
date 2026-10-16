@@ -7,7 +7,7 @@ import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/shop/shop_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
 import 'package:e_commerce_app/widgets/common/app_top_bar.dart';
-import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
+import 'package:e_commerce_app/widgets/navigation/app_nav_bar.dart';
 import 'package:e_commerce_app/widgets/product/product_card.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -124,7 +124,7 @@ void main() {
     await tester.pump();
 
     expect(find.byType(ShopScreen), findsOneWidget);
-    final navClearance = CurvedBottomNav.contentPadding(
+    final navClearance = AppNavBar.contentPadding(
       tester.element(find.byType(ShopScreen)),
     );
     expect(navClearance, greaterThan(0));

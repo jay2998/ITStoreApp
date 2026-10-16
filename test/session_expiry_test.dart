@@ -68,12 +68,22 @@ String _jwt(Map<String, Object?> payload) {
 
 String _expiredToken() {
   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  return _jwt({'exp': now - 3600, 'iat': now - 7200, 'id': 1, 'role': 'customer'});
+  return _jwt({
+    'exp': now - 3600,
+    'iat': now - 7200,
+    'id': 1,
+    'role': 'customer',
+  });
 }
 
 String _validToken() {
   final now = DateTime.now().millisecondsSinceEpoch ~/ 1000;
-  return _jwt({'exp': now + 3600, 'iat': now - 7200, 'id': 1, 'role': 'customer'});
+  return _jwt({
+    'exp': now + 3600,
+    'iat': now - 7200,
+    'id': 1,
+    'role': 'customer',
+  });
 }
 
 String _noExpToken() {
@@ -199,8 +209,9 @@ void main() {
     });
   });
 
-  testWidgets('app resume with an expired token signs the user out',
-      (tester) async {
+  testWidgets('app resume with an expired token signs the user out', (
+    tester,
+  ) async {
     await StorageService.setToken(_expiredToken());
     await StorageService.saveUserJson(
       '{"id":1,"first_name":"QA","last_name":"Tester",'
@@ -235,7 +246,10 @@ void main() {
 
     expect(auth.isAuthenticated, isFalse);
     expect(StorageService.getToken(), isNull);
-    expect(find.text('Your session expired. Sign in to continue.'), findsOneWidget);
+    expect(
+      find.text('Your session expired. Sign in to continue.'),
+      findsOneWidget,
+    );
 
     // Drain the snackbar auto-dismiss timer so no timer leaks past the test.
     await tester.pump(const Duration(seconds: 6));

@@ -15,6 +15,7 @@ import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/shimmer_loading.dart';
 import '../../widgets/common/skeleton_box.dart';
+import '../../widgets/navigation/app_nav_bar.dart';
 
 /// Shimmer stand-in for the order detail layout while it loads.
 /// Mirrors the real order-detail stack (date line, tracker, courier card,
@@ -56,8 +57,7 @@ class _OrderDetailSkeleton extends StatelessWidget {
       children: [
         Row(
           children: [
-            for (var i = 0; i < 4; i++)
-              Expanded(child: _trackerSegment(i)),
+            for (var i = 0; i < 4; i++) Expanded(child: _trackerSegment(i)),
           ],
         ),
         const SizedBox(height: AppSpacing.md),
@@ -175,11 +175,7 @@ class _OrderDetailSkeleton extends StatelessWidget {
           ),
         ),
         const SizedBox(width: AppSpacing.sm),
-        SkeletonBox(
-          height: 12,
-          width: index.isEven ? 56 : 48,
-          borderRadius: 6,
-        ),
+        SkeletonBox(height: 12, width: index.isEven ? 56 : 48, borderRadius: 6),
       ],
     ),
   );
@@ -243,7 +239,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final fetched = await provider.fetchOrderDetail(widget.orderId);
     if (mounted) {
       setState(() {
-        if (fetched != null) _order = fetched;
+        if (fetched != null) {
+          // If the server omitted the total, fall back to the client value
+          // carried by initialOrder (the value the client calculated at
+          // checkout time).
+          final fallback = widget.initialOrder;
+          _order = (fetched.total == 0.0 && (fallback?.total ?? 0.0) > 0.0)
+              ? OrderModel(
+                  id: fetched.id,
+                  date: fetched.date,
+                  status: fetched.status,
+                  total: fallback!.total,
+                  subtotal: fetched.subtotal,
+                  shippingFee: fetched.shippingFee,
+                  discount: fetched.discount,
+                  paymentMethod: fetched.paymentMethod,
+                  address: fetched.address ?? fallback.address,
+                  items: fetched.items.isEmpty ? fallback.items : fetched.items,
+                  shipment: fetched.shipment,
+                  confirmedAt: fetched.confirmedAt,
+                  shippedAt: fetched.shippedAt,
+                  deliveredAt: fetched.deliveredAt,
+                )
+              : fetched;
+        }
         _isLoading = false;
       });
     }
@@ -262,8 +281,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final appBarTitle =
-        widget.orderId == null ? 'Order' : 'Order #${widget.orderId}';
+    final appBarTitle = widget.orderId == null
+        ? 'Order'
+        : 'Order #${widget.orderId}';
 
     if (_isLoading) {
       return Scaffold(
@@ -297,15 +317,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       appBar: _buildAppBar('Order #${order.id}'),
       body: RefreshIndicator(
         color: AppColors.primary,
-        backgroundColor: Colors.white,
+        backgroundColor: AppColors.onPrimary,
         onRefresh: () async => _fetchDetails(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: const EdgeInsets.fromLTRB(
+          padding: EdgeInsets.fromLTRB(
             AppSpacing.base,
             AppSpacing.base,
             AppSpacing.base,
-            AppSpacing.xl,
+            AppSpacing.xl + AppNavBar.contentPadding(context),
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -442,7 +462,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   _statusFlow[index]['icon'] as IconData,
                   size: 16,
                   color: isDone || isCurrent
-                      ? Colors.white
+                      ? AppColors.onPrimary
                       : AppColors.textMuted,
                 ),
               ),
@@ -592,7 +612,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 label: const Text('Track parcel'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.primary,
-                  foregroundColor: Colors.white,
+                  foregroundColor: AppColors.onPrimary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
@@ -643,7 +663,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       ),
                       child: ClipRRect(
                         borderRadius: BorderRadius.circular(9),
-                          child: AppImage(
+                        child: AppImage(
                           imageUrl: item.resolvedImage,
                           fit: BoxFit.contain,
                           memCacheWidth: 200,
@@ -849,7 +869,7 @@ class _CancelledBanner extends StatelessWidget {
             height: 40,
             alignment: Alignment.center,
             decoration: const BoxDecoration(
-              color: Colors.white,
+              color: AppColors.onPrimary,
               shape: BoxShape.circle,
             ),
             child: const Icon(

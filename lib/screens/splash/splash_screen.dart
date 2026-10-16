@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_assets.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/cms_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -19,7 +20,7 @@ const SystemUiOverlayStyle _appSystemUiStyle = SystemUiOverlayStyle(
   statusBarIconBrightness: Brightness.dark,
 );
 
-/// IT Store flat launch screen: solid navy (#0B1B2E) background with primary blue DotGrid,
+/// IT Store flat launch screen: solid navy (#0A1A2F) background with primary blue DotGrid,
 /// centred 112dp logo (radius 28), "IT STORE" in Space Grotesk 20px bold (letter spacing 4),
 /// "TECHNOLOGY & ACCESSORIES" in JetBrains Mono 11px white70 (letter spacing 1.5),
 /// and a thin 120dp primary-blue indeterminate progress line.
@@ -202,11 +203,11 @@ class _SplashScreenState extends State<SplashScreen>
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
-      style: GoogleFonts.spaceGrotesk(
+      style: AppTextStyles.price.copyWith(
         fontSize: 20,
-        fontWeight: FontWeight.w700,
-        color: Colors.white,
+        color: AppColors.onPrimary,
         letterSpacing: 4,
+        fontFeatures: const [],
       ),
     );
   }
@@ -217,8 +218,7 @@ class _SplashScreenState extends State<SplashScreen>
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,
-      style: GoogleFonts.jetBrainsMono(
-        fontSize: 11,
+      style: AppTextStyles.tag.copyWith(
         fontWeight: FontWeight.w500,
         color: Colors.white70,
         letterSpacing: 1.5,
@@ -234,9 +234,9 @@ class _SplashScreenState extends State<SplashScreen>
       width: width,
       height: barHeight,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(999),
+        borderRadius: AppRadius.pillBorder,
         child: ColoredBox(
-          color: Colors.white.withValues(alpha: 0.12),
+          color: AppColors.onPrimary.withValues(alpha: 0.12),
           child: LayoutBuilder(
             builder: (context, constraints) {
               final double track = constraints.maxWidth;

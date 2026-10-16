@@ -166,12 +166,14 @@ void main() {
 
     final card = _rect(tester, find.byType(ProductCardSkeleton));
     final boundary = _rect(tester, find.byKey(_frameKey));
-    // Middle of the square image block at the top of the card.
+    // Middle of the 3:4 image block at the top of the card.
     final tilePoint =
-        Offset(card.center.dx, card.top + card.width / 2) - boundary.topLeft;
-    // Padding to the right of the skeleton rows: the card body itself.
+        Offset(card.center.dx, card.top + card.width * 4 / 3 / 2) -
+        boundary.topLeft;
+    // Just below the image, in the card's white body padding.
     final bodyPoint =
-        Offset(card.right - 6, card.top + card.width + 20) - boundary.topLeft;
+        Offset(card.right - 6, card.top + card.width * 4 / 3 + 8) -
+        boundary.topLeft;
 
     final lowTile = await _sample(tester, tilePoint);
     final lowBody = await _sample(tester, bodyPoint);

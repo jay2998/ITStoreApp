@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
 import '../../theme/app_spacing.dart';
 
 class AppSnackbar {
@@ -48,9 +49,7 @@ class AppSnackbar {
           behavior: SnackBarBehavior.floating,
           backgroundColor: AppColors.navy,
           duration: const Duration(milliseconds: 2500),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(AppSpacing.md),
-          ),
+          shape: RoundedRectangleBorder(borderRadius: AppRadius.mdBorder),
         ),
       );
   }

@@ -163,8 +163,8 @@ void main() {
     adapter = _RecordingAdapter(<String, int>{}, <String, dynamic>{});
     api = ApiClient();
     api.dio.httpClientAdapter = adapter;
-    api.dio.options.validateStatus =
-        (status) => status != null && status >= 200 && status < 300;
+    api.dio.options.validateStatus = (status) =>
+        status != null && status >= 200 && status < 300;
     api.resetSessionExpirySignal();
     api.onSessionExpired = null;
   });
@@ -183,62 +183,64 @@ void main() {
       expect(cart.errorMessage, 'Could not add product to bag.');
     });
 
-    test('opt-in throwOnError=true rethrows DioException for coordinator path', () async {
-      adapter.failAddAlways = true;
-      final cart = CartProvider();
-      await _waitUntil(() => adapter.requests.isNotEmpty);
-      adapter.requests.clear();
+    test(
+      'opt-in throwOnError=true rethrows DioException for coordinator path',
+      () async {
+        adapter.failAddAlways = true;
+        final cart = CartProvider();
+        await _waitUntil(() => adapter.requests.isNotEmpty);
+        adapter.requests.clear();
 
-      expect(
-        () => cart.addToCart('101', skipRefetch: true, throwOnError: true),
-        throwsA(isA<DioException>()),
-      );
-    });
+        expect(
+          () => cart.addToCart('101', skipRefetch: true, throwOnError: true),
+          throwsA(isA<DioException>()),
+        );
+      },
+    );
 
     testWidgets(
-        'product_card tap on network error returns false, shows error snackbar, and throws nothing',
-        (WidgetTester tester) async {
-      adapter.failAddAlways = true;
-      final cart = CartProvider();
+      'product_card tap on network error returns false, shows error snackbar, and throws nothing',
+      (WidgetTester tester) async {
+        adapter.failAddAlways = true;
+        final cart = CartProvider();
 
-      final product = ProductModel(
-        id: '101',
-        title: 'Luxury Perfume',
-        slug: 'luxury-perfume',
-        price: 150.0,
-        stockQuantity: 10,
-      );
+        final product = ProductModel(
+          id: '101',
+          title: 'Luxury Perfume',
+          slug: 'luxury-perfume',
+          price: 150.0,
+          stockQuantity: 10,
+        );
 
-      await tester.pumpWidget(
-        MultiProvider(
-          providers: [
-            ChangeNotifierProvider<CartProvider>.value(value: cart),
-            ChangeNotifierProvider<WishlistProvider>.value(
-              value: WishlistProvider(),
-            ),
-          ],
-          child: MaterialApp(
-            home: Scaffold(
-              body: SizedBox(
-                width: 360,
-                height: 600,
-                child: ProductCard(
-                  product: product,
+        await tester.pumpWidget(
+          MultiProvider(
+            providers: [
+              ChangeNotifierProvider<CartProvider>.value(value: cart),
+              ChangeNotifierProvider<WishlistProvider>.value(
+                value: WishlistProvider(),
+              ),
+            ],
+            child: MaterialApp(
+              home: Scaffold(
+                body: SizedBox(
+                  width: 360,
+                  height: 600,
+                  child: ProductCard(product: product),
                 ),
               ),
             ),
           ),
-        ),
-      );
+        );
 
-      final buttonFinder = find.byTooltip('Add to bag');
-      expect(buttonFinder, findsOneWidget);
+        final buttonFinder = find.byTooltip('Add to bag');
+        expect(buttonFinder, findsOneWidget);
 
-      await tester.tap(buttonFinder);
-      await tester.pumpAndSettle();
+        await tester.tap(buttonFinder);
+        await tester.pumpAndSettle();
 
-      expect(find.text('Could not add product to bag.'), findsOneWidget);
-    });
+        expect(find.text('Could not add product to bag.'), findsOneWidget);
+      },
+    );
   });
 
   // ─── Dio request options ───────────────────────────────────────
@@ -278,44 +280,49 @@ void main() {
       );
     });
 
-    test('default request still carries Authorization and stored guest UUID',
-        () async {
-      await StorageService.setToken('user-token');
-      final storedGuest = StorageService.getOrCreateGuestCartToken();
-      adapter.requests.clear();
+    test(
+      'default request still carries Authorization and stored guest UUID',
+      () async {
+        await StorageService.setToken('user-token');
+        final storedGuest = StorageService.getOrCreateGuestCartToken();
+        adapter.requests.clear();
 
-      await api.get(ApiEndpoints.cart);
+        await api.get(ApiEndpoints.cart);
 
-      expect(adapter.requests, hasLength(1));
-      expect(
-        adapter.requests.single.headers.containsKey('Authorization'),
-        isTrue,
-      );
-      expect(
-        adapter.requests.single.headers['X-Guest-Cart'],
-        storedGuest,
-      );
-    });
+        expect(adapter.requests, hasLength(1));
+        expect(
+          adapter.requests.single.headers.containsKey('Authorization'),
+          isTrue,
+        );
+        expect(adapter.requests.single.headers['X-Guest-Cart'], storedGuest);
+      },
+    );
 
-    test('the merge\'s read of the old guest cart sends no Authorization header', () async {
-      await StorageService.setToken('user-token');
-      adapter.requests.clear();
+    test(
+      'the merge\'s read of the old guest cart sends no Authorization header',
+      () async {
+        await StorageService.setToken('user-token');
+        adapter.requests.clear();
 
-      await api.get(
-        ApiEndpoints.cart,
-        options: Options(
-          extra: {'skipAuth': true, 'guestUuid': 'old-guest-uuid'},
-        ),
-      );
+        await api.get(
+          ApiEndpoints.cart,
+          options: Options(
+            extra: {'skipAuth': true, 'guestUuid': 'old-guest-uuid'},
+          ),
+        );
 
-      expect(adapter.requests, hasLength(1));
-      expect(
-        adapter.requests.single.headers.containsKey('Authorization'),
-        isFalse,
-        reason: 'the guest-cart merge read must not carry auth',
-      );
-      expect(adapter.requests.single.headers['X-Guest-Cart'], 'old-guest-uuid');
-    });
+        expect(adapter.requests, hasLength(1));
+        expect(
+          adapter.requests.single.headers.containsKey('Authorization'),
+          isFalse,
+          reason: 'the guest-cart merge read must not carry auth',
+        );
+        expect(
+          adapter.requests.single.headers['X-Guest-Cart'],
+          'old-guest-uuid',
+        );
+      },
+    );
   });
 
   // ─── PendingGuestMerge persistence ─────────────────────────────
@@ -392,41 +399,43 @@ void main() {
       adapter.requests.clear();
     });
 
-    test('empty account + 2 guest items adds both and clears the record',
-        () async {
-      adapter._statuses[ApiEndpoints.cart] = 200;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'line-1',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 1,
-            'stock_quantity': 10,
-          },
-          <String, dynamic>{
-            'id': 'line-2',
-            'product_id': '102',
-            'name': 'Widget B',
-            'price': 200,
-            'quantity': 2,
-            'stock_quantity': 10,
-          },
-        ],
-      };
+    test(
+      'empty account + 2 guest items adds both and clears the record',
+      () async {
+        adapter._statuses[ApiEndpoints.cart] = 200;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'line-1',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 1,
+              'stock_quantity': 10,
+            },
+            <String, dynamic>{
+              'id': 'line-2',
+              'product_id': '102',
+              'name': 'Widget B',
+              'price': 200,
+              'quantity': 2,
+              'stock_quantity': 10,
+            },
+          ],
+        };
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'old-guest-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: 'old-guest-uuid',
+        );
 
-      expect(result, isNotNull);
-      expect(result!.addedCount, 3);
-      expect(result.unavailableCount, 0);
-      expect(result.hasRetryableLeftovers, isFalse);
-      expect(StorageService.getPendingGuestMerge(), isNull);
-    });
+        expect(result, isNotNull);
+        expect(result!.addedCount, 3);
+        expect(result.unavailableCount, 0);
+        expect(result.hasRetryableLeftovers, isFalse);
+        expect(StorageService.getPendingGuestMerge(), isNull);
+      },
+    );
 
     test('overlapping product adds the guest quantity on top', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
@@ -453,55 +462,57 @@ void main() {
       expect(result.hasRetryableLeftovers, isFalse);
     });
 
-    test('partial failure keeps only the failed item and retry adds it',
-        () async {
-      adapter._statuses[ApiEndpoints.cart] = 200;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'line-1',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 1,
-            'stock_quantity': 10,
-          },
-          <String, dynamic>{
-            'id': 'line-2',
-            'product_id': '102',
-            'name': 'Widget B',
-            'price': 200,
-            'quantity': 1,
-            'stock_quantity': 10,
-          },
-        ],
-      };
+    test(
+      'partial failure keeps only the failed item and retry adds it',
+      () async {
+        adapter._statuses[ApiEndpoints.cart] = 200;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'line-1',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 1,
+              'stock_quantity': 10,
+            },
+            <String, dynamic>{
+              'id': 'line-2',
+              'product_id': '102',
+              'name': 'Widget B',
+              'price': 200,
+              'quantity': 1,
+              'stock_quantity': 10,
+            },
+          ],
+        };
 
-      adapter._statuses[ApiEndpoints.cartItems] = 200;
-      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
-        'success': true,
-      };
-      adapter.failOnAddCall = 2;
+        adapter._statuses[ApiEndpoints.cartItems] = 200;
+        adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
+          'success': true,
+        };
+        adapter.failOnAddCall = 2;
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'old-guest-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: 'old-guest-uuid',
+        );
 
-      expect(result, isNotNull);
-      expect(result!.hasRetryableLeftovers, isTrue);
+        expect(result, isNotNull);
+        expect(result!.hasRetryableLeftovers, isTrue);
 
-      final record = StorageService.getPendingGuestMerge();
-      expect(record, isNotNull);
-      expect(record!.remaining!.keys.toSet(), {'102'});
+        final record = StorageService.getPendingGuestMerge();
+        expect(record, isNotNull);
+        expect(record!.remaining!.keys.toSet(), {'102'});
 
-      adapter.failOnAddCall = null;
-      final retry = await coordinator.retryForSignedInUser(42);
-      expect(retry, isNotNull);
-      expect(retry!.hasRetryableLeftovers, isFalse);
-      expect(retry.addedCount, 1);
-      expect(StorageService.getPendingGuestMerge(), isNull);
-    });
+        adapter.failOnAddCall = null;
+        final retry = await coordinator.retryForSignedInUser(42);
+        expect(retry, isNotNull);
+        expect(retry!.hasRetryableLeftovers, isFalse);
+        expect(retry.addedCount, 1);
+        expect(StorageService.getPendingGuestMerge(), isNull);
+      },
+    );
 
     test('no duplicate on retry after a partial success', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
@@ -525,11 +536,7 @@ void main() {
       );
 
       await StorageService.savePendingGuestMerge(
-        PendingGuestMerge(
-          userId: 42,
-          oldGuestUuid: 'g',
-          remaining: {'101': 2},
-        ),
+        PendingGuestMerge(userId: 42, oldGuestUuid: 'g', remaining: {'101': 2}),
       );
 
       adapter.requests.clear();
@@ -595,7 +602,10 @@ void main() {
       final first = coordinator.mergeForUser(userId: 42, oldGuestUuid: 'u1');
       await _waitUntil(() => adapter.requestCountForCartItems > 0);
 
-      final second = await coordinator.mergeForUser(userId: 42, oldGuestUuid: 'u2');
+      final second = await coordinator.mergeForUser(
+        userId: 42,
+        oldGuestUuid: 'u2',
+      );
       expect(second, isNull);
 
       gate.complete();
@@ -632,8 +642,7 @@ void main() {
 
     // ── Requirements 3, 5, 7 scenario tests ─────────────────────────────
 
-    test('crash after save-before-read: record stays with remaining null, retry re-reads and processes',
-        () async {
+    test('crash after save-before-read: record stays with remaining null, retry re-reads and processes', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -668,44 +677,45 @@ void main() {
       expect(StorageService.getPendingGuestMerge(), isNull);
     });
 
-    test('transient read failure keeps record with remaining null, retry succeeds',
-        () async {
-      adapter._statuses[ApiEndpoints.cart] = 500;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{'items': []};
+    test(
+      'transient read failure keeps record with remaining null, retry succeeds',
+      () async {
+        adapter._statuses[ApiEndpoints.cart] = 500;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{'items': []};
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'transient-read-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: 'transient-read-uuid',
+        );
 
-      expect(result, isNull);
-      final record = StorageService.getPendingGuestMerge();
-      expect(record, isNotNull);
-      expect(record!.isRead, isFalse);
+        expect(result, isNull);
+        final record = StorageService.getPendingGuestMerge();
+        expect(record, isNotNull);
+        expect(record!.isRead, isFalse);
 
-      adapter._statuses[ApiEndpoints.cart] = 200;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'line-1',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 1,
-            'stock_quantity': 10,
-          },
-        ],
-      };
+        adapter._statuses[ApiEndpoints.cart] = 200;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'line-1',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 1,
+              'stock_quantity': 10,
+            },
+          ],
+        };
 
-      final retryResult = await coordinator.retryForSignedInUser(42);
-      expect(retryResult, isNotNull);
-      expect(retryResult!.addedCount, 1);
-      expect(retryResult.hasRetryableLeftovers, isFalse);
-      expect(StorageService.getPendingGuestMerge(), isNull);
-    });
+        final retryResult = await coordinator.retryForSignedInUser(42);
+        expect(retryResult, isNotNull);
+        expect(retryResult!.addedCount, 1);
+        expect(retryResult.hasRetryableLeftovers, isFalse);
+        expect(StorageService.getPendingGuestMerge(), isNull);
+      },
+    );
 
-    test('logout mid-merge: clearing token and userJson adds nothing more and leaves nothing in guest cart',
-        () async {
+    test('logout mid-merge: clearing token and userJson adds nothing more and leaves nothing in guest cart', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -751,8 +761,7 @@ void main() {
       expect(record!.remaining!.keys.toSet(), {'102'});
     });
 
-    test('expired token mid-merge: renewal check stops remaining adds, record kept',
-        () async {
+    test('expired token mid-merge: renewal check stops remaining adds, record kept', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -797,55 +806,56 @@ void main() {
       expect(record!.remaining!.keys.toSet(), {'102'});
     });
 
-    test('overlapping item respects stock cap: allowed = stock - inAccount',
-        () async {
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'acct-line',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 5,
-            'stock_quantity': 10,
-          },
-        ],
-      };
-      cart = CartProvider();
-      products = ProductProvider();
-      coordinator = AuthCartCoordinator(
-        api: api,
-        cart: cart,
-        products: products,
-      );
-      adapter.requests.clear();
+    test(
+      'overlapping item respects stock cap: allowed = stock - inAccount',
+      () async {
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'acct-line',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 5,
+              'stock_quantity': 10,
+            },
+          ],
+        };
+        cart = CartProvider();
+        products = ProductProvider();
+        coordinator = AuthCartCoordinator(
+          api: api,
+          cart: cart,
+          products: products,
+        );
+        adapter.requests.clear();
 
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'guest-line',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 3,
-            'stock_quantity': 10,
-          },
-        ],
-      };
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'guest-line',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 3,
+              'stock_quantity': 10,
+            },
+          ],
+        };
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'overlap-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: 'overlap-uuid',
+        );
 
-      expect(result, isNotNull);
-      expect(result!.addedCount, 3);
-      expect(result.hasRetryableLeftovers, isFalse);
-      expect(StorageService.getPendingGuestMerge(), isNull);
-    });
+        expect(result, isNotNull);
+        expect(result!.addedCount, 3);
+        expect(result.hasRetryableLeftovers, isFalse);
+        expect(StorageService.getPendingGuestMerge(), isNull);
+      },
+    );
 
-    test('4xx add response is permanent: item dropped once, hasRetryableLeftovers is false, never retried',
-        () async {
+    test('4xx add response is permanent: item dropped once, hasRetryableLeftovers is false, never retried', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -884,42 +894,44 @@ void main() {
       );
     });
 
-    test('5xx add response is transient: item kept for retry, not dropped',
-        () async {
-      adapter._statuses[ApiEndpoints.cart] = 200;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'line-1',
-            'product_id': '101',
-            'name': 'Widget A',
-            'price': 100,
-            'quantity': 1,
-            'stock_quantity': 10,
-          },
-        ],
-      };
+    test(
+      '5xx add response is transient: item kept for retry, not dropped',
+      () async {
+        adapter._statuses[ApiEndpoints.cart] = 200;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'line-1',
+              'product_id': '101',
+              'name': 'Widget A',
+              'price': 100,
+              'quantity': 1,
+              'stock_quantity': 10,
+            },
+          ],
+        };
 
-      adapter._statuses[ApiEndpoints.cartItems] = 500;
-      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
-        'success': false,
-      };
+        adapter._statuses[ApiEndpoints.cartItems] = 500;
+        adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
+          'success': false,
+        };
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: '5xx-transient-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: '5xx-transient-uuid',
+        );
 
-      expect(result, isNotNull);
-      expect(result!.hasRetryableLeftovers, isTrue);
-      expect(result.unavailableCount, 0);
-      expect(result.addedCount, 0);
+        expect(result, isNotNull);
+        expect(result!.hasRetryableLeftovers, isTrue);
+        expect(result.unavailableCount, 0);
+        expect(result.addedCount, 0);
 
-      final record = StorageService.getPendingGuestMerge();
-      expect(record, isNotNull);
-      expect(record!.remaining!.keys.toSet(), {'101'});
-      expect(record.itemAttempts['101'], 1);
-    });
+        final record = StorageService.getPendingGuestMerge();
+        expect(record, isNotNull);
+        expect(record!.remaining!.keys.toSet(), {'101'});
+        expect(record.itemAttempts['101'], 1);
+      },
+    );
 
     test('stock info in guest cart response skips product lookups', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
@@ -947,8 +959,7 @@ void main() {
       expect(productLookupRequests, isEmpty);
     });
 
-    test('guest cart with missing stock field tries add without lookup, 4xx response drops item',
-        () async {
+    test('guest cart with missing stock field tries add without lookup, 4xx response drops item', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -964,7 +975,9 @@ void main() {
       };
 
       adapter._statuses[ApiEndpoints.cartItems] = 400;
-      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{'success': false};
+      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
+        'success': false,
+      };
 
       final result = await coordinator.mergeForUser(
         userId: 42,
@@ -982,8 +995,7 @@ void main() {
       expect(StorageService.getPendingGuestMerge(), isNull);
     });
 
-    test('guest cart with missing stock field tries add without lookup, 5xx response keeps item for retry',
-        () async {
+    test('guest cart with missing stock field tries add without lookup, 5xx response keeps item for retry', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -999,7 +1011,9 @@ void main() {
       };
 
       adapter._statuses[ApiEndpoints.cartItems] = 500;
-      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{'success': false};
+      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
+        'success': false,
+      };
 
       final result = await coordinator.mergeForUser(
         userId: 42,
@@ -1018,8 +1032,6 @@ void main() {
       expect(record, isNotNull);
       expect(record!.remaining!.keys.toSet(), {'555'});
     });
-
-
 
     test('transient add failure retried 3 times then dropped', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
@@ -1058,8 +1070,9 @@ void main() {
 
       expect(StorageService.getPendingGuestMerge(), isNull);
 
-      final addRequests =
-          adapter.requests.where((r) => r.path == ApiEndpoints.cartItems);
+      final addRequests = adapter.requests.where(
+        (r) => r.path == ApiEndpoints.cartItems,
+      );
       expect(addRequests, hasLength(3));
 
       adapter.failAddAlways = false;
@@ -1090,27 +1103,23 @@ void main() {
       adapter.requests.clear();
 
       final authedBefore = adapter.requests
-          .where((r) =>
-              r.path == ApiEndpoints.cart &&
-              r.extra['skipAuth'] != true)
+          .where(
+            (r) => r.path == ApiEndpoints.cart && r.extra['skipAuth'] != true,
+          )
           .length;
 
-      await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'refetch-uuid',
-      );
+      await coordinator.mergeForUser(userId: 42, oldGuestUuid: 'refetch-uuid');
 
       final authedAfter = adapter.requests
-          .where((r) =>
-              r.path == ApiEndpoints.cart &&
-              r.extra['skipAuth'] != true)
+          .where(
+            (r) => r.path == ApiEndpoints.cart && r.extra['skipAuth'] != true,
+          )
           .length;
 
       expect(authedAfter - authedBefore, 1);
     });
 
-    test('guest cart with missing stock field tries add directly without lookup, lets server decide (4xx drop)',
-        () async {
+    test('guest cart with missing stock field tries add directly without lookup, lets server decide (4xx drop)', () async {
       adapter._statuses[ApiEndpoints.cart] = 200;
       adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
         'items': <dynamic>[
@@ -1143,49 +1152,50 @@ void main() {
       );
     });
 
-    test('guest cart with real-shaped response keys merges successfully',
-        () async {
-      adapter._statuses[ApiEndpoints.cart] = 200;
-      adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
-        'items': <dynamic>[
-          <String, dynamic>{
-            'id': 'line-1',
-            'quantity': 1,
-            'product_id': '101',
-            'name': 'Real Item',
-            'slug': 'real-item',
-            'price': 100,
-            'discount_type': null,
-            'discount_value': null,
-            'image_url': 'img.png',
-            'stock_quantity': 10,
-            'original_price': 100,
-            'has_discount': false,
-          },
-        ],
-      };
-      adapter._statuses[ApiEndpoints.cartItems] = 200;
-      adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
-        'success': true,
-      };
+    test(
+      'guest cart with real-shaped response keys merges successfully',
+      () async {
+        adapter._statuses[ApiEndpoints.cart] = 200;
+        adapter._bodies[ApiEndpoints.cart] = <String, dynamic>{
+          'items': <dynamic>[
+            <String, dynamic>{
+              'id': 'line-1',
+              'quantity': 1,
+              'product_id': '101',
+              'name': 'Real Item',
+              'slug': 'real-item',
+              'price': 100,
+              'discount_type': null,
+              'discount_value': null,
+              'image_url': 'img.png',
+              'stock_quantity': 10,
+              'original_price': 100,
+              'has_discount': false,
+            },
+          ],
+        };
+        adapter._statuses[ApiEndpoints.cartItems] = 200;
+        adapter._bodies[ApiEndpoints.cartItems] = <String, dynamic>{
+          'success': true,
+        };
 
-      final result = await coordinator.mergeForUser(
-        userId: 42,
-        oldGuestUuid: 'real-shape-uuid',
-      );
+        final result = await coordinator.mergeForUser(
+          userId: 42,
+          oldGuestUuid: 'real-shape-uuid',
+        );
 
-      expect(result, isNotNull);
-      expect(result!.addedCount, 1);
-      expect(result.hasRetryableLeftovers, isFalse);
-      expect(StorageService.getPendingGuestMerge(), isNull);
-    });
+        expect(result, isNotNull);
+        expect(result!.addedCount, 1);
+        expect(result.hasRetryableLeftovers, isFalse);
+        expect(StorageService.getPendingGuestMerge(), isNull);
+      },
+    );
   });
 
   // ─── Logout rotation ───────────────────────────────────────────
 
   group('Logout order', () {
-    test('after logout the first /cart request carries the new X-Guest-Cart value and no Authorization',
-        () async {
+    test('after logout the first /cart request carries the new X-Guest-Cart value and no Authorization', () async {
       await StorageService.setToken(_validToken());
       await StorageService.saveUserJson(
         jsonEncode({'id': 42, 'email': 'test@example.com'}),
@@ -1198,8 +1208,9 @@ void main() {
       await auth.logout();
       await Future.delayed(const Duration(milliseconds: 50));
 
-      final cartRequests =
-          adapter.requests.where((r) => r.path == ApiEndpoints.cart).toList();
+      final cartRequests = adapter.requests
+          .where((r) => r.path == ApiEndpoints.cart)
+          .toList();
       expect(cartRequests, isNotEmpty);
       final req = cartRequests.first;
 
@@ -1261,33 +1272,35 @@ void main() {
       );
     });
 
-    test('exchangeGoogleCode triggers exactly one merge for the new user',
-        () async {
-      authAdapter._statuses[ApiEndpoints.googleExchange] = 200;
-      authAdapter._bodies[ApiEndpoints.googleExchange] = <String, dynamic>{
-        'success': true,
-        'token': _validToken(),
-        'user': <String, dynamic>{
-          'id': 88,
-          'first_name': 'Google',
-          'last_name': 'User',
-          'email': 'google@example.com',
-          'phone': '03002222222',
-          'role': 'customer',
-        },
-      };
+    test(
+      'exchangeGoogleCode triggers exactly one merge for the new user',
+      () async {
+        authAdapter._statuses[ApiEndpoints.googleExchange] = 200;
+        authAdapter._bodies[ApiEndpoints.googleExchange] = <String, dynamic>{
+          'success': true,
+          'token': _validToken(),
+          'user': <String, dynamic>{
+            'id': 88,
+            'first_name': 'Google',
+            'last_name': 'User',
+            'email': 'google@example.com',
+            'phone': '03002222222',
+            'role': 'customer',
+          },
+        };
 
-      StorageService.getOrCreateGuestCartToken();
+        StorageService.getOrCreateGuestCartToken();
 
-      auth = AuthProvider();
-      auth.cartCoordinator = fakeCoordinator;
+        auth = AuthProvider();
+        auth.cartCoordinator = fakeCoordinator;
 
-      await auth.exchangeGoogleCode('google-auth-code');
-      await Future.delayed(const Duration(milliseconds: 50));
+        await auth.exchangeGoogleCode('google-auth-code');
+        await Future.delayed(const Duration(milliseconds: 50));
 
-      expect(fakeCoordinator.mergeCalls, 1);
-      expect(fakeCoordinator.lastUserId, 88);
-    });
+        expect(fakeCoordinator.mergeCalls, 1);
+        expect(fakeCoordinator.lastUserId, 88);
+      },
+    );
   });
 }
 

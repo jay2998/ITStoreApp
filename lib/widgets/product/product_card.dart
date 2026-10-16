@@ -2,12 +2,12 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
-import '../../config/ui_flags.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
@@ -16,7 +16,28 @@ import '../../theme/app_motion.dart';
 import '../common/app_image.dart';
 import '../common/app_snackbar.dart';
 import '../common/skeleton_box.dart';
-import '../tech/tech_tag.dart';
+
+/// Sentence case for card titles: capitalise the first letter and keep the
+/// rest untouched so brands and model numbers (`MacBook`, `S24`, `WH-1000XM5`)
+/// survive the transform.
+String productCardTitle(String title) {
+  final trimmed = title.trim();
+  if (trimmed.isEmpty) return title;
+  return trimmed[0].toUpperCase() + trimmed.substring(1);
+}
+
+/// Parses a `#RGB`/`#RRGGBB`/`#AARRGGBB` colour string, or null when invalid.
+Color? parseSwatchColor(String value) {
+  var hex = value.trim().replaceFirst('#', '');
+  if (hex.isEmpty) return null;
+  if (hex.length == 3) {
+    hex = '${hex[0]}${hex[0]}${hex[1]}${hex[1]}${hex[2]}${hex[2]}';
+  }
+  if (hex.length == 6) hex = 'FF$hex';
+  if (hex.length != 8) return null;
+  final parsed = int.tryParse(hex, radix: 16);
+  return parsed == null ? null : Color(parsed);
+}
 
 /// Hero tag shared by [ProductCard] and the product detail gallery so the
 /// tapped card image flies into the detail screen.
@@ -28,6 +49,12 @@ class ProductCard extends StatelessWidget {
   final bool isListLayout;
   final String? heroTag;
   final Widget? footer;
+
+  /// Tighter image aspect ratio for grid cells.
+  static const double imageAspectRatio = 1.0;
+
+  /// Fixed height of the info block under a grid image.
+  static const double gridDetailsExtent = 74.0;
 
   const ProductCard({
     super.key,
@@ -48,7 +75,7 @@ class ProductCard extends StatelessWidget {
             container: true,
             child: Material(
               color: AppColors.surface,
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: AppRadius.xlBorder,
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: onTap,
@@ -68,9 +95,10 @@ class ProductCard extends StatelessWidget {
     bool isWishlisted,
   ) => Column(
     crossAxisAlignment: CrossAxisAlignment.start,
+    mainAxisSize: MainAxisSize.min,
     children: [
       _buildImageArea(wishlist, isWishlisted, cart),
-      _buildDetails(context),
+      _buildDetails(),
       ?footer,
     ],
   );
@@ -80,41 +108,131 @@ class ProductCard extends StatelessWidget {
     WishlistProvider wishlist,
     CartProvider cart,
     bool isWishlisted,
-  ) => Row(
-    crossAxisAlignment: CrossAxisAlignment.start,
-    children: [
-      SizedBox(
-        width: 140,
-        child: _buildImageArea(wishlist, isWishlisted, cart),
+  ) {
+    final tag = heroTag ?? productImageHeroTag(product);
+
+    final imageWidget = Container(
+      width: 96,
+      height: 96,
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEAF3FB), Color(0xFFF8FBFE)],
+        ),
+        borderRadius: BorderRadius.circular(16),
       ),
-      Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [_buildDetails(context), ?footer],
+      child: AppImage(
+        imageUrl: product.mainImage,
+        fit: BoxFit.contain,
+        memCacheWidth: 250,
+        memCacheHeight: 250,
+        placeholder: (context, url) => const SkeletonBox(
+          width: double.infinity,
+          height: double.infinity,
+          borderRadius: 12,
+          color: AppColors.surfaceMuted,
+        ),
+        errorWidget: (context, url, error) => const Center(
+          child: Icon(
+            Icons.devices_other_rounded,
+            color: AppColors.textMuted,
+            size: 28,
+          ),
         ),
       ),
-    ],
-  );
+    );
 
-  /// Square image tile: flat surfaceMuted fill, 16dp padding, no border, no shadow.
-  /// Heart button top-right (40dp visual inside 48x48 hit area), add-to-bag button bottom-right (36dp visual inside 48x48 hit area).
+    return Padding(
+      padding: const EdgeInsets.all(10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          // Fixed 96x96 image tile with Hero tag
+          Hero(tag: tag, child: imageWidget),
+          const SizedBox(width: 12),
+
+          // Title & Rating Column
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  productCardTitle(product.title),
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.bodyMedium.copyWith(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    height: 1.25,
+                    color: AppColors.navy,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                _buildRatingChip(),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+
+          // Price & Controls Column
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                CurrencyFormatter.format(product.price),
+                maxLines: 1,
+                style: AppTextStyles.price.copyWith(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.navy,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  _WishlistHeartButton(
+                    product: product,
+                    wishlist: wishlist,
+                    isWishlisted: isWishlisted,
+                  ),
+                  _AddToBagButton(product: product, cart: cart),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// Tighter 1:1 square image tile with #EAF3FB to #F8FBFE gradient.
   Widget _buildImageArea(
     WishlistProvider wishlist,
     bool isWishlisted,
     CartProvider cart,
   ) {
-    final image = Container(
-      padding: const EdgeInsets.all(16),
+    final tag = heroTag ?? productImageHeroTag(product);
+
+    final imageWidget = Container(
+      padding: const EdgeInsets.all(12),
       decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.all(Radius.circular(28)),
+        gradient: LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEAF3FB), Color(0xFFF8FBFE)],
+        ),
+        borderRadius: BorderRadius.all(Radius.circular(20)),
       ),
       child: AppImage(
         imageUrl: product.mainImage,
         fit: BoxFit.contain,
-        memCacheWidth: 450,
-        memCacheHeight: 450,
+        memCacheWidth: 400,
+        memCacheHeight: 400,
         placeholder: (context, url) => const SkeletonBox(
           width: double.infinity,
           height: double.infinity,
@@ -125,22 +243,23 @@ class ProductCard extends StatelessWidget {
           child: Icon(
             Icons.devices_other_rounded,
             color: AppColors.textMuted,
-            size: 36,
+            size: 32,
           ),
         ),
       ),
     );
 
     return AspectRatio(
-      aspectRatio: 1,
+      aspectRatio: imageAspectRatio,
       child: Stack(
         fit: StackFit.expand,
         clipBehavior: Clip.none,
         children: [
-          if (heroTag == null) image else Hero(tag: heroTag!, child: image),
+          Hero(tag: tag, child: imageWidget),
+          if (product.isSoldOut) const _SoldOutOverlay(),
           Positioned(
-            top: 0,
-            right: 0,
+            top: 2,
+            right: 2,
             child: _WishlistHeartButton(
               product: product,
               wishlist: wishlist,
@@ -148,8 +267,8 @@ class ProductCard extends StatelessWidget {
             ),
           ),
           Positioned(
-            bottom: 0,
-            right: 0,
+            bottom: 2,
+            right: 2,
             child: _AddToBagButton(product: product, cart: cart),
           ),
         ],
@@ -157,145 +276,193 @@ class ProductCard extends StatelessWidget {
     );
   }
 
-  /// Fixed-height info block under the image with identical rows across cards.
-  Widget _buildDetails(BuildContext context) {
-    final category = product.categoryName;
-    final hasCategory =
-        showProductCategoryLabel &&
-        category != null &&
-        category.trim().isNotEmpty;
-
-    final nameStyle = AppTypography.bodyMedium.copyWith(
-      fontSize: 13,
-      fontWeight: FontWeight.w500,
-      height: 1.2,
-      color: AppColors.navy,
-    );
-
+  /// Fixed-height info block under the image: 2-line title, bold price and rating chip on same row, and swatches.
+  Widget _buildDetails() {
     return SizedBox(
-      height: 135,
+      height: gridDetailsExtent,
       child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           mainAxisSize: MainAxisSize.min,
           children: [
-            // 1. Price strip (fixed height ~32dp)
-            Container(
+            // 1. Two-line sentence-case title
+            SizedBox(
               height: 32,
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-              decoration: BoxDecoration(
-                color: AppColors.tint,
-                borderRadius: BorderRadius.circular(14),
+              child: Text(
+                productCardTitle(product.title),
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: AppTypography.bodyMedium.copyWith(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                  height: 1.2,
+                  color: AppColors.navy,
+                ),
               ),
+            ),
+            const SizedBox(height: 2),
+
+            // 2. Bold Price and Rating Chip on the same row
+            SizedBox(
+              height: 20,
               child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
                 children: [
-                  Expanded(
+                  Flexible(
                     child: FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
                       child: Text(
                         CurrencyFormatter.format(product.price),
                         maxLines: 1,
-                        style: GoogleFonts.spaceGrotesk(
-                          fontSize: 14,
+                        style: AppTextStyles.price.copyWith(
+                          fontSize: 13.5,
                           fontWeight: FontWeight.w700,
                           color: AppColors.navy,
-                          fontFeatures: const [FontFeature.tabularFigures()],
                         ),
                       ),
                     ),
                   ),
-                  if (product.hasDiscount) ...[
-                    const SizedBox(width: 4),
-                    TechTag(
-                      label: '-${product.discountPercentage}%',
-                      variant: TechTagVariant.primary,
-                    ),
-                  ],
+                  const SizedBox(width: 4),
+                  _buildRatingChip(),
                 ],
               ),
             ),
             const SizedBox(height: 2),
-            // 2. Old price or empty space
+
+            // 3. Colour swatches row
             SizedBox(
-              height: 15,
-              child: product.hasDiscount
-                  ? Text(
-                      CurrencyFormatter.format(product.originalPrice),
-                      maxLines: 1,
-                      style: GoogleFonts.spaceGrotesk(
-                        fontSize: 11,
-                        fontWeight: FontWeight.w500,
-                        color: AppColors.textMuted,
-                        decoration: TextDecoration.lineThrough,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            const SizedBox(height: 2),
-            // 3. Category or spacing
-            SizedBox(
-              height: 15,
-              child: hasCategory
-                  ? Text(
-                      category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: AppTypography.bodySmall.copyWith(
-                        fontSize: 10,
-                        color: AppColors.textMuted,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    )
-                  : const SizedBox.shrink(),
-            ),
-            const SizedBox(height: 2),
-            // 4. 2-line title name
-            SizedBox(
-              height: 32,
-              child: Text(
-                product.title,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: nameStyle,
-              ),
-            ),
-            const SizedBox(height: 2),
-            // 5. Rating row
-            SizedBox(
-              height: 18,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.star_rounded,
-                    size: 13,
-                    color: AppColors.primary,
-                  ),
-                  const SizedBox(width: 3),
-                  Text(
-                    product.rating.toStringAsFixed(1),
-                    maxLines: 1,
-                    style: GoogleFonts.spaceGrotesk(
-                      fontSize: 11,
-                      fontWeight: FontWeight.w600,
-                      color: AppColors.textMuted,
-                    ),
-                  ),
-                ],
-              ),
+              height: 14,
+              child: product.colors.isEmpty
+                  ? null
+                  : _ColorSwatchRow(colors: product.colors),
             ),
           ],
         ),
       ),
     );
   }
+
+  Widget _buildRatingChip() {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.star_rounded, size: 12, color: AppColors.primary),
+          const SizedBox(width: 2),
+          Text(
+            product.rating.toStringAsFixed(1),
+            style: AppTypography.bodySmall.copyWith(
+              fontSize: 10.5,
+              fontWeight: FontWeight.w700,
+              color: AppColors.navy,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }
 
-/// Heart button: 40dp visual inside 48x48 hit area, tooltips & semantics.
+/// Dimmed overlay shown over a sold-out product image, with a pill badge.
+class _SoldOutOverlay extends StatelessWidget {
+  const _SoldOutOverlay();
+
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: Container(
+      decoration: BoxDecoration(
+        color: Colors.black.withValues(alpha: 0.32),
+        borderRadius: const BorderRadius.all(Radius.circular(20)),
+      ),
+      alignment: Alignment.center,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.onPrimary.withValues(alpha: 0.94),
+          borderRadius: AppRadius.pillBorder,
+        ),
+        child: Text(
+          'Sold out',
+          maxLines: 1,
+          style: AppTextStyles.caption.copyWith(
+            fontWeight: FontWeight.w700,
+            color: AppColors.navy,
+            height: 1.1,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A row of 12dp colour circles. The selected swatch carries a navy ring.
+class _ColorSwatchRow extends StatefulWidget {
+  final List<String> colors;
+
+  const _ColorSwatchRow({required this.colors});
+
+  @override
+  State<_ColorSwatchRow> createState() => _ColorSwatchRowState();
+}
+
+class _ColorSwatchRowState extends State<_ColorSwatchRow> {
+  static const int _maxSwatches = 5;
+
+  int _selected = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = widget.colors.take(_maxSwatches).toList(growable: false);
+
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        for (var i = 0; i < colors.length; i++)
+          Semantics(
+            button: true,
+            selected: i == _selected,
+            label: 'Colour ${i + 1}',
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => setState(() => _selected = i),
+              child: Container(
+                width: 16,
+                height: 16,
+                margin: const EdgeInsets.only(right: 6),
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: i == _selected ? AppColors.navy : Colors.transparent,
+                    width: 1.5,
+                  ),
+                ),
+                child: Container(
+                  width: 12,
+                  height: 12,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: parseSwatchColor(colors[i]) ?? AppColors.border,
+                    border: Border.all(color: AppColors.border, width: 0.5),
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+/// Heart button: scale-bounce on toggle, 48x48 tap target.
 class _WishlistHeartButton extends StatefulWidget {
   final ProductModel product;
   final WishlistProvider wishlist;
@@ -351,25 +518,25 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
           child: Center(
             child: ScaleTransition(
               scale: _scale,
-              child: GestureDetector(
-                onTap: _handleTap,
-                behavior: HitTestBehavior.opaque,
-                child: Container(
-                  width: 40,
-                  height: 40,
-                  alignment: Alignment.center,
-                  decoration: const BoxDecoration(
-                    color: Colors.white,
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(
-                    widget.isWishlisted
-                        ? Icons.favorite_rounded
-                        : Icons.favorite_border_rounded,
-                    size: 20,
-                    color: widget.isWishlisted
-                        ? AppColors.primary
-                        : AppColors.navy,
+              child: Material(
+                color: AppColors.onPrimary.withValues(alpha: 0.92),
+                shape: const CircleBorder(),
+                clipBehavior: Clip.antiAlias,
+                child: InkWell(
+                  onTap: _handleTap,
+                  child: Container(
+                    width: 34,
+                    height: 34,
+                    alignment: Alignment.center,
+                    child: Icon(
+                      widget.isWishlisted
+                          ? Icons.favorite_rounded
+                          : Icons.favorite_border_rounded,
+                      size: 18,
+                      color: widget.isWishlisted
+                          ? AppColors.primary
+                          : AppColors.navy,
+                    ),
                   ),
                 ),
               ),
@@ -381,7 +548,7 @@ class _WishlistHeartButtonState extends State<_WishlistHeartButton>
   }
 }
 
-/// Add-to-bag button: 36dp visual inside 48x48 hit area, tooltip & semantics 'Add to bag'.
+/// Add-to-bag button: touch ripple and check-mark morph on add, 48x48 tap target.
 class _AddToBagButton extends StatefulWidget {
   final ProductModel product;
   final CartProvider cart;
@@ -440,26 +607,28 @@ class _AddToBagButtonState extends State<_AddToBagButton> {
           width: 48,
           height: 48,
           child: Center(
-            child: GestureDetector(
-              onTap: isSoldOut ? null : _handleTap,
-              behavior: HitTestBehavior.opaque,
-              child: Container(
-                width: 36,
-                height: 36,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: isSoldOut ? AppColors.surfaceMuted : AppColors.primary,
-                  shape: BoxShape.circle,
-                ),
-                child: AnimatedSwitcher(
-                  duration: appDuration(context, AppMotion.fast),
-                  transitionBuilder: (child, animation) =>
-                      ScaleTransition(scale: animation, child: child),
-                  child: Icon(
-                    _justAdded ? Icons.check_rounded : Icons.add_rounded,
-                    key: ValueKey<bool>(_justAdded),
-                    size: 20,
-                    color: isSoldOut ? AppColors.textMuted : Colors.white,
+            child: Material(
+              color: isSoldOut ? AppColors.surfaceMuted : AppColors.primary,
+              shape: const CircleBorder(),
+              clipBehavior: Clip.antiAlias,
+              child: InkWell(
+                onTap: isSoldOut ? null : _handleTap,
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.center,
+                  child: AnimatedSwitcher(
+                    duration: appDuration(context, AppMotion.fast),
+                    transitionBuilder: (child, animation) =>
+                        ScaleTransition(scale: animation, child: child),
+                    child: Icon(
+                      _justAdded ? Icons.check_rounded : Icons.add_rounded,
+                      key: ValueKey<bool>(_justAdded),
+                      size: 18,
+                      color: isSoldOut
+                          ? AppColors.textMuted
+                          : AppColors.onPrimary,
+                    ),
                   ),
                 ),
               ),

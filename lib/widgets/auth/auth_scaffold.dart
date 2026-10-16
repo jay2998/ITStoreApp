@@ -1,11 +1,12 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_radius.dart';
+import '../../core/theme/app_text_styles.dart';
 import '../../theme/app_spacing.dart';
 
 /// Shared chrome for the login / sign-up / forgot-password screens: back
@@ -101,32 +102,15 @@ class AuthScaffold extends StatelessWidget {
   }
 
   /// Two-line heading: light first line, bold second line.
+  ///
+  /// Colour and size come from the inline span styles (ink 22px), so the
+  /// heading renders identically on light and dark backgrounds.
   Widget _buildHeading() {
-    final baseStyle = AppTypography.displayMedium;
-    final fontSize = baseStyle.fontSize ?? 22;
-    final color = baseStyle.color ?? AppColors.navy;
-
     return Text.rich(
       TextSpan(
         children: [
-          TextSpan(
-            text: '$titleLead\n',
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w300,
-              height: baseStyle.height,
-              color: color,
-            ),
-          ),
-          TextSpan(
-            text: titleTrail,
-            style: GoogleFonts.spaceGrotesk(
-              fontSize: fontSize,
-              fontWeight: FontWeight.w700,
-              height: baseStyle.height,
-              color: color,
-            ),
-          ),
+          TextSpan(text: '$titleLead\n', style: AppTextStyles.h1Light),
+          TextSpan(text: titleTrail, style: AppTextStyles.h1),
         ],
       ),
     );
@@ -156,9 +140,7 @@ class AuthScaffold extends StatelessWidget {
               icon: const Icon(Icons.arrow_back_rounded, size: 20),
             ),
           ),
-          const Center(
-            child: AuthWordmark(),
-          ),
+          const Center(child: AuthWordmark()),
         ],
       ),
     );
@@ -171,40 +153,52 @@ class AuthWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      label: 'IT Store',
-      image: true,
-      child: Image.asset(
-        AppAssets.brandLockup,
-        height: 26,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 22,
-              height: 22,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: const Icon(
-                Icons.memory_rounded,
-                size: 14,
-                color: Colors.white,
-              ),
-            ),
-            const SizedBox(width: AppSpacing.sm),
-            Text(
-              'IT STORE',
-              style: AppTypography.bodySmall.copyWith(
-                color: AppColors.navy,
-                fontWeight: FontWeight.w700,
-                letterSpacing: 1.4,
-              ),
-            ),
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: RadialGradient(
+          colors: [
+            AppColors.blueLight.withValues(alpha: 0.25),
+            AppColors.blueLight.withValues(alpha: 0.0),
           ],
+        ),
+      ),
+      child: Semantics(
+        label: 'IT Store',
+        image: true,
+        child: Image.asset(
+          AppAssets.brandLockup,
+          height: 36,
+          fit: BoxFit.contain,
+          errorBuilder: (context, error, stackTrace) => Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 22,
+                height: 22,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: AppColors.primary,
+                  borderRadius: BorderRadius.circular(6),
+                ),
+                child: const Icon(
+                  Icons.memory_rounded,
+                  size: 14,
+                  color: AppColors.onPrimary,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.sm),
+              Text(
+                'IT STORE',
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.navy,
+                  fontWeight: FontWeight.w700,
+                  letterSpacing: 1.4,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -224,7 +218,7 @@ class AuthErrorBanner extends StatelessWidget {
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.errorBg,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: AppRadius.mdBorder,
         border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
       ),
       child: Row(

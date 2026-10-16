@@ -89,7 +89,11 @@ void main() {
       final auth = AuthProvider();
       final result = await auth.fetchProfile();
 
-      expect(result, isTrue, reason: 'fetchProfile should return true on success');
+      expect(
+        result,
+        isTrue,
+        reason: 'fetchProfile should return true on success',
+      );
       expect(auth.user, isNotNull, reason: 'user should be set');
       expect(auth.user!.id, 42);
       expect(auth.user!.firstName, 'QA');
@@ -128,7 +132,11 @@ void main() {
 
       final result = await auth.fetchProfile();
 
-      expect(result, isFalse, reason: 'fetchProfile should return false on 404');
+      expect(
+        result,
+        isFalse,
+        reason: 'fetchProfile should return false on 404',
+      );
       expect(auth.user, isNotNull, reason: 'cached user must be preserved');
       expect(auth.user!.firstName, 'Cached');
       expect(auth.user!.email, 'cached@example.com');
@@ -152,7 +160,11 @@ void main() {
       final auth = AuthProvider();
       final result = await auth.fetchProfile();
 
-      expect(result, isFalse, reason: 'fetchProfile should return false on 500');
+      expect(
+        result,
+        isFalse,
+        reason: 'fetchProfile should return false on 500',
+      );
       expect(auth.user, isNull, reason: 'user should remain null on failure');
     });
 
@@ -168,8 +180,91 @@ void main() {
       final auth = AuthProvider();
       final result = await auth.fetchProfile();
 
-      expect(result, isFalse, reason: 'fetchProfile should return false with no token');
+      expect(
+        result,
+        isFalse,
+        reason: 'fetchProfile should return false with no token',
+      );
       expect(adapter.requests, isEmpty, reason: 'no request should be sent');
+    });
+
+    test(
+      'updates user with /auth/me payload shape without losing stored token',
+      () async {
+        const originalToken = 'my-secret-jwt-token';
+        await StorageService.setToken(originalToken);
+
+        final adapter = _RecordingAdapter(
+          <String, int>{ApiEndpoints.profile: 200},
+          <String, Map<String, dynamic>>{
+            ApiEndpoints.profile: <String, dynamic>{
+              'success': true,
+              'user': <String, dynamic>{
+                'id': 10,
+                'first_name': 'Ali',
+                'last_name': 'Khan',
+                'email': 'ali@example.com',
+                'phone': '03009999999',
+              },
+            },
+          },
+        );
+        ApiClient().dio.httpClientAdapter = adapter;
+
+        final auth = AuthProvider();
+        final result = await auth.fetchProfile();
+
+        expect(result, isTrue);
+        expect(auth.user?.firstName, 'Ali');
+        expect(auth.user?.phone, '03009999999');
+        expect(
+          StorageService.getToken(),
+          originalToken,
+          reason: 'stored token must be preserved',
+        );
+      },
+    );
+
+    test('failed fetchProfile on 5xx or network error keeps cached user and shows no error banner', () async {
+      const originalToken = 'valid-token';
+      final cachedUser = <String, dynamic>{
+        'id': 10,
+        'first_name': 'CachedName',
+        'last_name': 'CachedLastName',
+        'email': 'cached@example.com',
+        'phone': '03008888888',
+      };
+      await StorageService.setToken(originalToken);
+      await StorageService.saveUserJson(jsonEncode(cachedUser));
+
+      final adapter = _RecordingAdapter(
+        <String, int>{ApiEndpoints.profile: 500},
+        <String, Map<String, dynamic>>{
+          ApiEndpoints.profile: <String, dynamic>{
+            'success': false,
+            'message': 'Internal Server Error',
+          },
+        },
+      );
+      ApiClient().dio.httpClientAdapter = adapter;
+
+      final auth = AuthProvider();
+      expect(auth.user?.firstName, 'CachedName');
+
+      final result = await auth.fetchProfile();
+
+      expect(result, isFalse);
+      expect(
+        auth.user?.firstName,
+        'CachedName',
+        reason: 'cached user must not be wiped',
+      );
+      expect(
+        auth.errorMessage,
+        isNull,
+        reason: 'fetchProfile failures should not set an error banner',
+      );
+      expect(StorageService.getToken(), originalToken);
     });
   });
 }

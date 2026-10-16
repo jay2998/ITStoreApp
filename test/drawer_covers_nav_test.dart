@@ -10,7 +10,7 @@ import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/main_navigation_screen.dart';
 import 'package:e_commerce_app/theme/app_colors.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
-import 'package:e_commerce_app/widgets/curved_bottom_nav.dart';
+import 'package:e_commerce_app/widgets/navigation/app_nav_bar.dart';
 import 'package:e_commerce_app/widgets/navigation/app_drawer.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -95,18 +95,29 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
     }
 
-    final nav = find.byType(CurvedBottomNav);
+    final nav = find.byType(AppNavBar);
     expect(nav, findsOneWidget, reason: 'the shell hosts the floating nav');
     final closedNav = _rect(tester, nav);
 
-    // Bottom-right of the navy bar: past the notch, past the label row.
-    final probe = Offset(_size.width - 8, closedNav.bottom - 12);
+    // Inside the navy pill, just under its top edge and clear of the rounded
+    // corners, the active indicator, the icons and the labels.
+    final probe = Offset(
+      _size.width - AppNavBar.margin - 26,
+      closedNav.top + 6,
+    );
     final bright = await _sample(tester, probe);
     expect(bright, isNot(Colors.black54));
+    // The pill is navy at 92% over a blurred backdrop, so it is never the exact
+    // token: assert the fill is dark and blue-dominant instead.
     expect(
-      bright.toARGB32(),
-      AppColors.navy.toARGB32(),
-      reason: 'uncovered bar paints its navy fill at $probe',
+      bright.b,
+      greaterThan(bright.r),
+      reason: 'uncovered pill paints its navy fill at $probe',
+    );
+    expect(
+      bright.computeLuminance(),
+      lessThan(0.12),
+      reason: 'uncovered pill fill is dark navy at $probe',
     );
 
     await tester.tap(find.byIcon(Icons.menu_rounded).first);
@@ -116,7 +127,7 @@ void main() {
 
     // The nav is covered by the drawer, not removed or collapsed.
     expect(find.byType(AppDrawer), findsOneWidget);
-    expect(find.byType(CurvedBottomNav), findsOneWidget);
+    expect(find.byType(AppNavBar), findsOneWidget);
     final openNav = _rect(tester, nav);
     expect(openNav, closedNav, reason: 'the bar must not move or shrink');
 
