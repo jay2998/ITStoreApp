@@ -11,6 +11,7 @@ import '../../theme/app_spacing.dart';
 import '../../widgets/navigation/app_nav_bar.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/error_state.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
 import '../../widgets/navigation/app_tabs.dart';
@@ -256,18 +257,44 @@ class _WishlistScreenState extends State<WishlistScreen> {
                           );
                         },
                       )
+                    : (wishlist.errorMessage != null && items.isEmpty)
+                    // A failed fetch is not an empty wishlist: read the
+                    // provider's own message and let the user retry instead
+                    // of offering "Browse products" over a list that never
+                    // arrived.
+                    ? CustomScrollView(
+                        physics: const AlwaysScrollableScrollPhysics(),
+                        slivers: [
+                          SliverFillRemaining(
+                            hasScrollBody: false,
+                            child: ErrorState(
+                              message: wishlist.errorMessage!,
+                              onRetry: wishlist.fetchWishlist,
+                            ),
+                          ),
+                        ],
+                      )
                     : items.isEmpty
                     ? CustomScrollView(
                         physics: const AlwaysScrollableScrollPhysics(),
                         slivers: [
                           SliverFillRemaining(
                             hasScrollBody: false,
-                            child: EmptyState(
-                              icon: Icons.favorite_rounded,
-                              title: 'Your wishlist is empty',
-                              subtitle: 'Tap the heart on any product to save it here.',
-                              buttonText: 'Browse products',
-                              onPressed: widget.onNavigateToShop,
+                            // The shell runs with extendBody, so the floating
+                            // nav pill sits over the bottom of this viewport:
+                            // reserve its height or "Browse products" lands
+                            // underneath the pill.
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                bottom: AppNavBar.contentPadding(context),
+                              ),
+                              child: EmptyState(
+                                icon: Icons.favorite_rounded,
+                                title: 'Your wishlist is empty',
+                                subtitle: 'Tap the heart on any product to save it here.',
+                                buttonText: 'Browse products',
+                                onPressed: widget.onNavigateToShop,
+                              ),
                             ),
                           ),
                         ],

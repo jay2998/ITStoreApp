@@ -44,6 +44,14 @@ Widget _cardApp(Widget card) => MultiProvider(
   ),
 );
 
+/// The Shop screen keeps a shimmer running, so `pumpAndSettle` never
+/// returns; pump a bounded number of frames instead.
+Future<void> _pumpAfterTap(WidgetTester tester) async {
+  for (var i = 0; i < 14; i++) {
+    await tester.pump(const Duration(milliseconds: 50));
+  }
+}
+
 Future<void> _pumpCard(WidgetTester tester, Widget card) async {
   await tester.pumpWidget(_cardApp(card));
   for (var i = 0; i < 14; i++) {
@@ -156,6 +164,34 @@ void main() {
     await ScreenshotApp.disposeTree(tester);
   });
 
+  testWidgets('brand chips live on Shop and drive the search query', (
+    tester,
+  ) async {
+    await _pumpShop(tester);
+
+    // Brands were a second chip row on Home; they now sit in the Shop filter.
+    expect(find.text('Apple'), findsOneWidget);
+    expect(find.text('Samsung'), findsOneWidget);
+    expect(find.text('Razer'), findsOneWidget);
+
+    final provider = tester
+        .element(find.byType(ShopScreen))
+        .read<ProductProvider>();
+
+    await tester.tap(find.text('Apple'));
+    await _pumpAfterTap(tester);
+    expect(provider.searchQuery, 'Apple');
+    expect(provider.selectedCategory, 'All Products');
+
+    // Tapping the active brand again clears it rather than double-filtering.
+    await tester.tap(find.text('Apple'));
+    await _pumpAfterTap(tester);
+    expect(provider.searchQuery, isEmpty);
+
+    expect(tester.takeException(), isNull);
+    await ScreenshotApp.disposeTree(tester);
+  });
+
   testWidgets('category chips filter the grid from the catalogue list', (
     tester,
   ) async {
@@ -178,7 +214,10 @@ void main() {
       laptops.every((p) => (p.categoryName ?? '').toLowerCase() == 'laptops'),
       isTrue,
     );
-    expect(find.text('${laptops.length} results'), findsWidgets);
+    // The readout is split into a count and a label so it can read as an
+    // instrument panel rather than a sentence.
+    expect(find.text('${laptops.length} '), findsWidgets);
+    expect(find.text('RESULTS'), findsWidgets);
 
     await ScreenshotApp.disposeTree(tester);
   });

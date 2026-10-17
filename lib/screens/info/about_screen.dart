@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/theme/app_radius.dart';
@@ -120,7 +121,7 @@ class _TechHero extends StatelessWidget {
         alignment: Alignment.center,
         fit: StackFit.loose,
         children: [
-          const Positioned.fill(
+          Positioned.fill(
             child: DotGrid(
               color: AppColors.onPrimary,
               opacity: 0.12,
@@ -161,7 +162,7 @@ class _TechHero extends StatelessWidget {
                     borderRadius: AppRadius.pillBorder,
                   ),
                   child: Text(
-                    'IT STORE',
+                    AppAssets.storeName,
                     style: AppTypography.badge.copyWith(
                       color: AppColors.onPrimary,
                       fontWeight: FontWeight.w700,

@@ -93,7 +93,7 @@ void main() {
     await shots.capture(tester, '10_product_detail_specs');
 
     // ---- 10b Reviews tab --------------------------------------------------
-    await _tapWhenVisible(tester, find.text('Reviews'));
+    await _tapWhenVisible(tester, find.textContaining('Reviews'));
     await _settle(tester);
     expect(find.text('Write a review'), findsOneWidget);
     expect(find.text('No reviews yet'), findsNothing);
@@ -276,7 +276,9 @@ Future<void> _tapNav(WidgetTester tester, String label) async {
   final target = find.text(label);
   if (target.evaluate().isEmpty) return;
   await tester.tap(target.last, warnIfMissed: false);
-  await tester.pumpAndSettle();
+  // Not pumpAndSettle: the shell keeps a carousel and shimmer ticking, so it
+  // never reaches a quiescent frame.
+  await _settle(tester);
 }
 
 /// Scrolls [finder] into view inside its nearest scrollable, then taps it.

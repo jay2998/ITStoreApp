@@ -42,7 +42,6 @@ migrate_working_dir/
 
 # Machine-specific and secret-bearing files
 /android/local.properties
-**/.env
 *.env
 **/key.properties
 *.jks
@@ -61,3 +60,5 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+config.bat
+node_modules

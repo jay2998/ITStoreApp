@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 
 /// Entrance animation used to stagger sections as a page loads.
 ///

@@ -76,11 +76,37 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
   void _selectStep(int index) {
     if (index == _step) return;
-    if (_step == 0 && index > 0) {
+    // Validate whichever input step is being left: the address form (0) and
+    // the JazzCash wallet fields (1) both have to pass before the flow moves
+    // forward. Backwards moves and the non-input review step are untouched.
+    if (index > _step && _step <= 1) {
       if (!(_formKey.currentState?.validate() ?? false)) return;
     }
     FocusScope.of(context).unfocus();
     setState(() => _step = index);
+  }
+
+  /// [Validators] has no wallet-format helpers (and is not owned by this
+  /// screen), so the two JazzCash formats are checked locally — every other
+  /// field on this form validates, and these two used to submit blank or
+  /// malformed.
+  String? _validateWalletMobile(String? value) {
+    final required = Validators.validateRequired(value, 'Mobile number');
+    if (required != null) return required;
+    final digits = value!.trim().replaceAll(RegExp(r'[\s-]'), '');
+    if (!RegExp(r'^(?:\+92|0)3\d{9}$').hasMatch(digits)) {
+      return 'Enter a valid mobile number, e.g. 03XX XXXXXXX';
+    }
+    return null;
+  }
+
+  String? _validateWalletCnicLast6(String? value) {
+    final required = Validators.validateRequired(value, 'CNIC digits');
+    if (required != null) return required;
+    if (!RegExp(r'^\d{6}$').hasMatch(value!.trim())) {
+      return 'Enter the last 6 digits of your CNIC';
+    }
+    return null;
   }
 
   void _submitOrder() async {
@@ -165,10 +191,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         centerTitle: true,
         title: Text('Checkout', style: AppTypography.headingMedium),
         leading: IconButton(
-          tooltip: 'Go back',
+          tooltip: 'Back',
           icon: const Icon(
-            Icons.arrow_back_ios_new_rounded,
-            size: 18,
+            Icons.arrow_back_rounded,
+            size: 22,
             color: AppColors.textPrimary,
           ),
           onPressed: () => Navigator.pop(context),
@@ -275,53 +301,65 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         ? AppColors.navy
         : (isDone ? AppColors.primary : AppColors.textMuted);
 
-    return InkWell(
-      onTap: isReachable ? () => _selectStep(index) : null,
-      borderRadius: AppRadius.mdBorder,
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            AnimatedContainer(
-              duration: const Duration(milliseconds: 220),
-              width: 32,
-              height: 32,
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: fill,
-                shape: BoxShape.circle,
-                border: Border.all(color: borderColor, width: 1.4),
-              ),
-              child: isDone
-                  ? const Icon(
-                      Icons.check_rounded,
-                      size: 17,
-                      color: AppColors.onPrimary,
-                    )
-                  : Text(
-                      '${index + 1}',
-                      style: AppTypography.bodySmall.copyWith(
-                        color: isCurrent
-                            ? AppColors.onPrimary
-                            : AppColors.textMuted,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
+    // The visible dot is 32dp, so the InkWell itself must guarantee the
+    // 48dp minimum hit target (the 'Address'/'Payment'/'Review' labels sit
+    // just under 48dp wide at 11sp). The label doubles as the semantics
+    // announced for the tap target.
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      child: Semantics(
+        button: true,
+        label: 'Step ${index + 1}: $label',
+        excludeSemantics: true,
+        child: InkWell(
+          onTap: isReachable ? () => _selectStep(index) : null,
+          borderRadius: AppRadius.mdBorder,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  width: 32,
+                  height: 32,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: fill,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: borderColor, width: 1.4),
+                  ),
+                  child: isDone
+                      ? const Icon(
+                          Icons.check_rounded,
+                          size: 17,
+                          color: AppColors.onPrimary,
+                        )
+                      : Text(
+                          '${index + 1}',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: isCurrent
+                                ? AppColors.onPrimary
+                                : AppColors.textMuted,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodySmall.copyWith(
+                    fontSize: 11,
+                    color: labelColor,
+                    fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: AppTypography.bodySmall.copyWith(
-                fontSize: 11,
-                color: labelColor,
-                fontWeight: isCurrent ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -548,6 +586,15 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             fontWeight: FontWeight.w700,
                           ),
                         ),
+                        const SizedBox(height: AppSpacing.xs),
+                        // Make the requirement explicit: every field in this
+                        // card validates, so say so before the errors do.
+                        Text(
+                          'Both fields are required to pay with JazzCash.',
+                          style: AppTypography.bodySmall.copyWith(
+                            color: AppColors.textMuted,
+                          ),
+                        ),
                         const SizedBox(height: AppSpacing.md),
                         CustomTextField(
                           controller: _mobileController,
@@ -556,6 +603,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           keyboardType: TextInputType.phone,
                           textInputAction: TextInputAction.next,
                           onFieldSubmitted: (_) => _nextFocus(),
+                          validator: _validateWalletMobile,
                         ),
                         const SizedBox(height: AppSpacing.md),
                         CustomTextField(
@@ -566,6 +614,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           textInputAction: TextInputAction.done,
                           onFieldSubmitted: (_) =>
                               FocusScope.of(context).unfocus(),
+                          validator: _validateWalletCnicLast6,
                         ),
                       ],
                     ),
@@ -1061,17 +1110,17 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       child: Row(
         children: [
           if (_step > 0) ...[
+            // No local style: the theme's outlined button is already the same
+            // pill as CustomButton (52dp, primary 1.5dp border, primary label),
+            // and the grey-side override here was the one thing that made Back
+            // look like a different component. (CustomButton itself forces
+            // width: double.infinity, so it cannot sit at intrinsic width in a
+            // Row — it would need a fixed slot and would stop hugging its
+            // label.)
             SizedBox(
               height: 52,
               child: OutlinedButton(
                 onPressed: () => _selectStep(_step - 1),
-                style: OutlinedButton.styleFrom(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: AppSpacing.base,
-                  ),
-                  shape: const StadiumBorder(),
-                  side: const BorderSide(color: AppColors.border),
-                ),
                 child: const Text('Back'),
               ),
             ),

@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 
 /// One destination in [AppNavBar].
 class AppNavItem {
@@ -56,10 +56,13 @@ class AppNavBar extends StatelessWidget {
   final bool hidden;
 
   // ── Tuning knobs ─────────────────────────────────────────────────
-  /// The bar slides down out of view while the user scrolls a long list down,
-  /// and slides back on a scroll up. Set to false to switch the behaviour off
-  /// everywhere and keep the bar pinned to the bottom.
-  static const bool enableScrollHide = true;
+  /// When true the bar slides out of view while the user scrolls a long list
+  /// down, and slides back on a scroll up.
+  ///
+  /// Off by default: the bar is the primary way to move between the five
+  /// destinations, and losing it mid-scroll made the page feel unstable. Set
+  /// this to true to opt back into the hide-on-scroll behaviour.
+  static const bool enableScrollHide = false;
 
   /// Height of the pill itself, safe area and margin excluded.
   static const double height = 68;
@@ -148,8 +151,12 @@ class AppNavBar extends StatelessWidget {
                   ),
                   child: ClipRRect(
                     borderRadius: BorderRadius.circular(radius),
+                    // sigma 8, not 16: a 16px backdrop blur re-rasterises on
+                    // every scroll frame behind all five tabs and was a
+                    // measurable jank source on low-end devices. At 8 the
+                    // navy fill at 92% still reads the same.
                     child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
+                      filter: ImageFilter.blur(sigmaX: 8, sigmaY: 8),
                       child: Stack(
                         clipBehavior: Clip.none,
                         children: [
@@ -179,7 +186,7 @@ class AppNavBar extends StatelessWidget {
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                   colors: [
-                                    Color(0xFF39A7F0),
+                                    AppColors.blueLight,
                                     AppColors.primary,
                                   ],
                                 ),
@@ -427,25 +434,29 @@ class _NavBadgeState extends State<_NavBadge>
     final label = widget.count > 9 ? '9+' : '${widget.count}';
     final wide = label.length > 1;
 
-    return ScaleTransition(
-      scale: _scale,
-      child: Container(
-        constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
-        padding: EdgeInsets.symmetric(horizontal: wide ? 4 : 0),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: AppColors.blueLight,
-          borderRadius: BorderRadius.circular(9),
-          border: Border.all(color: AppColors.navy, width: 1.5),
-        ),
-        child: Text(
-          label,
-          maxLines: 1,
-          style: const TextStyle(
-            color: AppColors.navy,
-            fontSize: 10,
-            fontWeight: FontWeight.w700,
-            height: 1,
+    // The destination slot already announces "Bag, 3 items"; leaving the
+    // badge text exposed as well made TalkBack read the count twice.
+    return ExcludeSemantics(
+      child: ScaleTransition(
+        scale: _scale,
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 17, minHeight: 17),
+          padding: EdgeInsets.symmetric(horizontal: wide ? 4 : 0),
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: AppColors.blueLight,
+            borderRadius: BorderRadius.circular(9),
+            border: Border.all(color: AppColors.navy, width: 1.5),
+          ),
+          child: Text(
+            label,
+            maxLines: 1,
+            style: const TextStyle(
+              color: AppColors.navy,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              height: 1,
+            ),
           ),
         ),
       ),
