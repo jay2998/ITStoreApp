@@ -3,7 +3,6 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_assets.dart';
-import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -47,8 +46,9 @@ class AuthScaffold extends StatelessWidget {
     const horizontalPadding = EdgeInsets.symmetric(horizontal: AppSpacing.lg);
     const verticalPadding = EdgeInsets.symmetric(vertical: AppSpacing.md);
 
+    final palette = context.palette;
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: palette.background,
       resizeToAvoidBottomInset: true,
       body: SafeArea(
         child: LayoutBuilder(
@@ -81,7 +81,7 @@ class AuthScaffold extends StatelessWidget {
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: AppTypography.bodyMedium.copyWith(
-                        color: AppColors.textSecondary,
+                        color: palette.textSecondary,
                         height: 1.5,
                       ),
                     ),
@@ -117,6 +117,7 @@ class AuthScaffold extends StatelessWidget {
   }
 
   Widget _buildTopBar(BuildContext context) {
+    final palette = context.palette;
     return SizedBox(
       height: 48,
       child: Stack(
@@ -131,11 +132,9 @@ class AuthScaffold extends StatelessWidget {
                 minimumSize: const Size(48, 48),
                 maximumSize: const Size(48, 48),
                 padding: EdgeInsets.zero,
-                backgroundColor: AppColors.surface,
-                foregroundColor: AppColors.textPrimary,
-                shape: const CircleBorder(
-                  side: BorderSide(color: AppColors.border),
-                ),
+                backgroundColor: palette.surface,
+                foregroundColor: palette.textPrimary,
+                shape: CircleBorder(side: BorderSide(color: palette.border)),
               ),
               icon: const Icon(Icons.arrow_back_rounded, size: 20),
             ),
@@ -153,14 +152,15 @@ class AuthWordmark extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            AppColors.blueLight.withValues(alpha: 0.25),
-            AppColors.blueLight.withValues(alpha: 0.0),
+            palette.blueLight.withValues(alpha: 0.25),
+            palette.blueLight.withValues(alpha: 0.0),
           ],
         ),
       ),
@@ -179,20 +179,20 @@ class AuthWordmark extends StatelessWidget {
                 height: 22,
                 alignment: Alignment.center,
                 decoration: BoxDecoration(
-                  color: AppColors.primary,
+                  color: palette.primary,
                   borderRadius: BorderRadius.circular(6),
                 ),
-                child: const Icon(
+                child: Icon(
                   Icons.memory_rounded,
                   size: 14,
-                  color: AppColors.onPrimary,
+                  color: palette.onPrimary,
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Text(
-                'IT STORE',
+                AppAssets.storeName,
                 style: AppTypography.bodySmall.copyWith(
-                  color: AppColors.navy,
+                  color: palette.navy,
                   fontWeight: FontWeight.w700,
                   letterSpacing: 1.4,
                 ),
@@ -213,27 +213,24 @@ class AuthErrorBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
-        color: AppColors.errorBg,
+        color: palette.errorBg,
         borderRadius: AppRadius.mdBorder,
-        border: Border.all(color: AppColors.danger.withValues(alpha: 0.3)),
+        border: Border.all(color: palette.error.withValues(alpha: 0.3)),
       ),
       child: Row(
         children: [
-          const Icon(
-            Icons.error_outline_rounded,
-            size: 18,
-            color: AppColors.danger,
-          ),
+          Icon(Icons.error_outline_rounded, size: 18, color: palette.error),
           const SizedBox(width: AppSpacing.sm),
           Expanded(
             child: Text(
               message,
               style: AppTypography.bodySmall.copyWith(
-                color: AppColors.danger,
+                color: palette.error,
                 fontWeight: FontWeight.w600,
               ),
             ),

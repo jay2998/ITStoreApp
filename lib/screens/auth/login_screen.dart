@@ -28,6 +28,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _passwordController = TextEditingController();
   bool _obscurePassword = true;
 
+  // Google OAuth runs in a pushed webview; the flag keeps a second tap from
+  // stacking another route while the first flow is still open.
+  bool _isGoogleLoading = false;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -35,13 +39,23 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _handleGoogleSignIn() async {
-    final result = await Navigator.push(
+  Future<void> _handleGoogleSignIn() async {
+    // Re-entry guard: the webview is pushed on top of this screen, so a
+    // second tap mid-flow would stack a duplicate route.
+    if (_isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+
+    final result = await Navigator.push<bool>(
       context,
       MaterialPageRoute(builder: (_) => const GoogleAuthWebViewScreen()),
     );
 
-    if (result == true && mounted) {
+    if (!mounted) return;
+    // Reset on every exit path (success, cancel or error) so the button
+    // never stays stuck on the spinner.
+    setState(() => _isGoogleLoading = false);
+
+    if (result == true) {
       Navigator.pop(context);
     }
   }
@@ -181,6 +195,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 height: 52,
                 borderRadius: 16,
                 icon: const GoogleGlyph(size: 20),
+                isLoading: _isGoogleLoading,
                 onPressed: _handleGoogleSignIn,
               ),
             ],

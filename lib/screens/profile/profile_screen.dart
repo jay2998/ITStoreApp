@@ -67,6 +67,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 onRefresh: () async {
                   if (auth.isAuthenticated) {
                     await auth.fetchProfile();
+                  } else {
+                    if (context.mounted) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Sign in to refresh your profile.'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    }
                   }
                 },
                 child: CustomScrollView(

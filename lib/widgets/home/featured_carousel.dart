@@ -8,7 +8,7 @@ import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
 import '../common/app_image.dart';
 import '../common/skeleton_box.dart';
@@ -62,6 +62,15 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
   double _pageOffset = 0.0;
   bool _isUserInteracting = false;
 
+  /// Last reduced-motion value seen by [didChangeDependencies].
+  ///
+  /// [appAnimationsEnabled] reads a MediaQuery aspect, so *every* MediaQuery
+  /// change (keyboard inset, text scale, orientation) re-enters
+  /// [didChangeDependencies]. Restarting the auto-advance there reset the
+  /// progress pill and the 4.5s countdown mid-slide, so only a real change of
+  /// the reduced-motion flag is allowed to restart.
+  bool? _lastAnimationsEnabled;
+
   static const Duration _autoAdvanceInterval = Duration(milliseconds: 4500);
   static const Duration _pageTransitionDuration = Duration(milliseconds: 450);
   static const Duration _resumeDelay = Duration(seconds: 3);
@@ -101,6 +110,9 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
+    final enabled = appAnimationsEnabled(context);
+    if (_lastAnimationsEnabled == enabled) return;
+    _lastAnimationsEnabled = enabled;
     _startAnimationsAndTimers();
   }
 
@@ -127,7 +139,10 @@ class _FeaturedCarouselState extends State<FeaturedCarousel>
 
     final enableAnimations = appAnimationsEnabled(context);
 
-    if (enableAnimations) {
+    // Pulse/float only run while the Home tab is actually visible; when
+    // [isActive] turns false the widget stays mounted and would otherwise tick
+    // both infinite controllers behind a hidden subtree.
+    if (enableAnimations && widget.isActive) {
       if (!_pulseController.isAnimating) {
         _pulseController.repeat(reverse: true);
       }
@@ -389,7 +404,7 @@ class _FeaturedCardItem extends StatelessWidget {
             ),
 
             // Tech dot grid & corner brackets
-            const Positioned.fill(
+            Positioned.fill(
               child: DotGrid(
                 color: AppColors.primary,
                 opacity: 0.08,
@@ -538,22 +553,34 @@ class _ProgressDotsRow extends StatelessWidget {
       children: [
         for (var i = 0; i < count; i++) ...[
           if (i > 0) const SizedBox(width: 6),
-          GestureDetector(
-            onTap: () => onDotTap(i),
-            behavior: HitTestBehavior.opaque,
-            child: SizedBox(
-              height: 24,
-              child: Center(
-                child: i == currentIndex
-                    ? _ActiveProgressDot(progressController: progressController)
-                    : Container(
-                        width: 7,
-                        height: 7,
-                        decoration: BoxDecoration(
-                          color: AppColors.navy.withValues(alpha: 0.25),
-                          shape: BoxShape.circle,
+          // The dot itself stays 7dp, but the tap target is padded to 44dp
+          // (the platform minimum) and named "Go to slide N" so TalkBack can
+          // reach and describe it. It used to be a bare GestureDetector on a
+          // 24dp-tall box with no semantics at all.
+          Semantics(
+            button: true,
+            selected: i == currentIndex,
+            label: 'Go to slide ${i + 1}',
+            child: GestureDetector(
+              onTap: () => onDotTap(i),
+              behavior: HitTestBehavior.opaque,
+              child: SizedBox(
+                width: 44,
+                height: 44,
+                child: Center(
+                  child: i == currentIndex
+                      ? _ActiveProgressDot(
+                          progressController: progressController,
+                        )
+                      : Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            color: AppColors.navy.withValues(alpha: 0.25),
+                            shape: BoxShape.circle,
+                          ),
                         ),
-                      ),
+                ),
               ),
             ),
           ),

@@ -11,9 +11,13 @@ class GoogleGlyph extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SizedBox.square(
-      dimension: size,
-      child: CustomPaint(painter: _GoogleGlyphPainter()),
+    // Decorative only — the button label already announces
+    // "Continue with Google", so keep the glyph out of the semantics tree.
+    return ExcludeSemantics(
+      child: SizedBox.square(
+        dimension: size,
+        child: CustomPaint(painter: _GoogleGlyphPainter()),
+      ),
     );
   }
 }

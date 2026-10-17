@@ -8,6 +8,7 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/auth/auth_scaffold.dart';
 import '../../widgets/auth/google_glyph.dart';
+import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import 'login_screen.dart';
@@ -30,6 +31,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
+
+  // Google OAuth runs in a pushed webview; the flag keeps a second tap from
+  // stacking another route while the first flow is still open.
+  bool _isGoogleLoading = false;
 
   // Step 2 OTP flow
   bool _isVerificationRequested = false;
@@ -120,17 +125,20 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  void _handleRequestCode() async {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _handleRequestCode() async {
+    // On the OTP step the registration Form is unmounted, so there is no
+    // FormState to validate — that path is a plain "resend" of the details
+    // already submitted. Guarding here also stops the `currentState!` null
+    // crash the Resend button used to hit.
+    final isResend = _isVerificationRequested;
 
-    if (_passwordController.text != _confirmPasswordController.text) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Passwords do not match'),
-          backgroundColor: AppColors.primary,
-        ),
-      );
-      return;
+    if (!isResend) {
+      if (!(_formKey.currentState?.validate() ?? false)) return;
+
+      if (_passwordController.text != _confirmPasswordController.text) {
+        AppSnackbar.error(context, 'Passwords do not match');
+        return;
+      }
     }
 
     final auth = Provider.of<AuthProvider>(context, listen: false);
@@ -144,24 +152,31 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!mounted) return;
 
     if (success) {
-      setState(() {
-        _isVerificationRequested = true;
-      });
+      if (isResend) {
+        AppSnackbar.success(
+          context,
+          'Code sent again to ${_emailController.text}.',
+        );
+      } else {
+        setState(() {
+          _isVerificationRequested = true;
+        });
+      }
       Future.delayed(const Duration(milliseconds: 300), () {
         if (mounted) _otpFocusNodes[0].requestFocus();
       });
+    } else if (isResend) {
+      AppSnackbar.error(
+        context,
+        auth.errorMessage ?? 'Could not resend the code. Please try again.',
+      );
     }
   }
 
   void _handleVerifyCode() async {
     final code = _otpControllers.map((c) => c.text.trim()).join();
     if (code.length < 6) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Please enter the complete 6-digit code'),
-          backgroundColor: AppColors.primary,
-        ),
-      );
+      AppSnackbar.error(context, 'Please enter the complete 6-digit code');
       return;
     }
 
@@ -174,12 +189,33 @@ class _SignupScreenState extends State<SignupScreen> {
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Account created successfully. Welcome to IT Store.'),
-          backgroundColor: AppColors.primary,
-        ),
+      // Shared helper so the confirmation matches every other app-wide
+      // snackbar (navy surface, icon, floating behaviour).
+      AppSnackbar.success(
+        context,
+        'Account created successfully. Welcome to IT Store.',
       );
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    // Re-entry guard: the webview is pushed on top of this screen, so a
+    // second tap mid-flow would stack a duplicate route.
+    if (_isGoogleLoading) return;
+    setState(() => _isGoogleLoading = true);
+
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const GoogleAuthWebViewScreen()),
+    );
+
+    if (!mounted) return;
+    // Reset on every exit path (success, cancel or error) so the button
+    // never stays stuck on the spinner.
+    setState(() => _isGoogleLoading = false);
+
+    if (result == true) {
       Navigator.pop(context);
     }
   }
@@ -361,17 +397,8 @@ class _SignupScreenState extends State<SignupScreen> {
               height: 52,
               borderRadius: 16,
               icon: const GoogleGlyph(size: 20),
-              onPressed: () async {
-                final result = await Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const GoogleAuthWebViewScreen(),
-                  ),
-                );
-                if (result == true && mounted) {
-                  Navigator.pop(context);
-                }
-              },
+              isLoading: _isGoogleLoading,
+              onPressed: _handleGoogleSignIn,
             ),
           ],
         ),
@@ -388,57 +415,15 @@ class _SignupScreenState extends State<SignupScreen> {
           const SizedBox(height: AppSpacing.base),
         ],
 
-        // 6 Digits OTP Row
+        // 6 Digits OTP Row — equal-width cells (not fixed 46dp boxes) so six
+        // boxes plus gaps always fit a 320dp screen and large text scales.
         Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: List.generate(6, (index) {
-            return SizedBox(
-              width: 46,
-              height: 56,
-              child: TextFormField(
-                controller: _otpControllers[index],
-                focusNode: _otpFocusNodes[index],
-                keyboardType: TextInputType.number,
-                textAlign: TextAlign.center,
-                maxLength: 1,
-                textInputAction: index == 5
-                    ? TextInputAction.done
-                    : TextInputAction.next,
-                autofillHints: const [AutofillHints.oneTimeCode],
-                style: AppTypography.headingLarge,
-                decoration: InputDecoration(
-                  counterText: '',
-                  filled: true,
-                  fillColor: AppColors.surface,
-                  errorStyle: AppTypography.bodySmall.copyWith(
-                    color: AppColors.danger,
-                  ),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                      color: AppColors.primary,
-                      width: 1.5,
-                    ),
-                  ),
-                ),
-                onChanged: (val) {
-                  if (val.isNotEmpty && index < 5) {
-                    _otpFocusNodes[index + 1].requestFocus();
-                  } else if (val.isEmpty && index > 0) {
-                    _otpFocusNodes[index - 1].requestFocus();
-                  }
-                },
-              ),
-            );
-          }),
+          children: [
+            for (var index = 0; index < 6; index++) ...[
+              if (index > 0) const SizedBox(width: AppSpacing.sm),
+              Expanded(child: _buildOtpBox(index)),
+            ],
+          ],
         ),
         const SizedBox(height: AppSpacing.sm),
         Text(
@@ -475,6 +460,62 @@ class _SignupScreenState extends State<SignupScreen> {
           ),
         ),
       ],
+    );
+  }
+
+  /// One OTP digit box.
+  ///
+  /// Width comes from the parent `Expanded` and height from the field's own
+  /// content padding with only a 52dp floor — no rigid `SizedBox`, so the box
+  /// grows with the text scale instead of clipping at ~1.5x.
+  Widget _buildOtpBox(int index) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: TextFormField(
+        controller: _otpControllers[index],
+        focusNode: _otpFocusNodes[index],
+        keyboardType: TextInputType.number,
+        textAlign: TextAlign.center,
+        maxLength: 1,
+        textInputAction: index == 5
+            ? TextInputAction.done
+            : TextInputAction.next,
+        autofillHints: const [AutofillHints.oneTimeCode],
+        style: AppTypography.headingLarge,
+        decoration: InputDecoration(
+          counterText: '',
+          filled: true,
+          fillColor: AppColors.surface,
+          // Cells are only ~40dp wide on a 320dp screen, so trim the theme's
+          // 16dp side padding to keep the digit visible and centred. The
+          // vertical padding (theme default) still gives a ~53dp box that
+          // grows with the text scale.
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 4,
+            vertical: AppSpacing.md,
+          ),
+          errorStyle: AppTypography.bodySmall.copyWith(color: AppColors.danger),
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.border),
+          ),
+          focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+          ),
+        ),
+        onChanged: (val) {
+          if (val.isNotEmpty && index < 5) {
+            _otpFocusNodes[index + 1].requestFocus();
+          } else if (val.isEmpty && index > 0) {
+            _otpFocusNodes[index - 1].requestFocus();
+          }
+        },
+      ),
     );
   }
 

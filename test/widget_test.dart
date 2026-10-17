@@ -291,7 +291,10 @@ void main() {
     await _settleApiCalls(tester);
 
     expect(find.text('All Products'), findsWidgets);
-    expect(find.text('0 results'), findsOneWidget);
+    // The result readout is split into a count and a pluralised label; zero is
+    // still plural ("0 RESULTS").
+    expect(find.text('0 '), findsOneWidget);
+    expect(find.text('RESULTS'), findsOneWidget);
     // Quoted from CartProvider.freeShippingThreshold, not hard-coded, so Shop
     // and Cart can never quote different numbers.
     expect(
@@ -607,7 +610,9 @@ void main() {
     tester.state<ScaffoldState>(find.byType(Scaffold)).openDrawer();
     await tester.pumpAndSettle();
 
-    expect(find.text('All Products'), findsOneWidget);
+    // The primary destinations are 2x2 tiles, so the Shop tile is the short
+    // "Shop all" label rather than "All Products".
+    expect(find.text('Shop all'), findsOneWidget);
     expect(find.text('About IT Store'), findsOneWidget);
     expect(find.text('Help & Support'), findsOneWidget);
     // A single account action, pinned to the bottom of the drawer.
@@ -616,7 +621,7 @@ void main() {
     expect(tester.takeException(), isNull);
 
     await tester.pumpAndSettle();
-    await tester.tap(find.text('All Products'));
+    await tester.tap(find.text('Shop all'));
     await tester.pumpAndSettle();
     expect(selectedTab, AppTab.shop);
     expect(tester.takeException(), isNull);

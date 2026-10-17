@@ -19,7 +19,7 @@ import 'package:flutter/material.dart';
 /// | [bg]        | `#F4F8FC` | page background                       |
 /// | [card]      | `#FFFFFF` | cards & elevated surfaces             |
 /// | [line]      | `#E1EAF3` | hairline borders & dividers           |
-/// | [muted]     | `#6B7C93` | secondary / supporting text           |
+/// | [muted]     | `#5B6B80` | secondary / supporting text           |
 /// | [success]   | `#1E8E3E` | positive states                       |
 /// | [error]     | `#D93025` | negative states                       |
 class AppColors {
@@ -45,7 +45,10 @@ class AppColors {
   static const Color line = Color(0xFFE1EAF3);
 
   /// Secondary / supporting text.
-  static const Color muted = Color(0xFF6B7C93);
+  ///
+  /// Darkened from #6B7C93, which measured ≈3.98:1 on [bg] (#F4F8FC) — below
+  /// the WCAG AA 4.5:1 floor for body text. #5B6B80 measures ≈5.1:1.
+  static const Color muted = Color(0xFF5B6B80);
 
   static const Color success = Color(0xFF1E8E3E);
   static const Color error = Color(0xFFD93025);
@@ -100,6 +103,14 @@ class AppColors {
   ///
   /// A cool grey-blue; 6.97:1 on [navy], so the tab labels stay legible.
   static const Color navInactive = Color(0xFF8FA6BF);
+
+  /// Gradient behind the product-card image tiles (#EAF3FB → #F8FBFE).
+  ///
+  /// These values are genuinely distinct from [tint] (#EAF4FB) and
+  /// [surfaceMuted] (#F3F7FA), so they get their own tokens instead of raw
+  /// `Color(0x…)` literals in the card.
+  static const Color imageTileStart = Color(0xFFEAF3FB);
+  static const Color imageTileEnd = Color(0xFFF8FBFE);
 
   static const Color textLight = onPrimary;
   static const Color surfaceAlt = surfaceMuted;

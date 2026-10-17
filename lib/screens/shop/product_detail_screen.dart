@@ -19,7 +19,7 @@ import '../../models/review_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_image.dart';
 import '../../widgets/common/custom_button.dart';
@@ -52,8 +52,7 @@ class ProductDetailScreen extends StatefulWidget {
   State<ProductDetailScreen> createState() => _ProductDetailScreenState();
 }
 
-class _ProductDetailScreenState extends State<ProductDetailScreen>
-    with SingleTickerProviderStateMixin {
+class _ProductDetailScreenState extends State<ProductDetailScreen> {
   static const double _barHeight = 52;
   static const double _stepperVisual = 40;
   static const double _stepperHit = 48;
@@ -1382,9 +1381,17 @@ class _FlyToBagOverlayState extends State<_FlyToBagOverlay>
     end: 0.2,
   ).animate(CurvedAnimation(parent: _controller, curve: Curves.easeIn));
 
+  bool _started = false;
+
   @override
-  void initState() {
-    super.initState();
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // `appAnimationsEnabled` reads MediaQuery, so it cannot run from
+    // initState (that throws "dependOnInheritedWidgetOfExactType ... called
+    // before initState completed"). Start the fly-to-bag once, after the
+    // first dependency pass.
+    if (_started) return;
+    _started = true;
     if (appAnimationsEnabled(context)) {
       _controller.forward();
     } else {
@@ -1421,6 +1428,7 @@ class _FlyToBagOverlayState extends State<_FlyToBagOverlay>
                   child: AppImage(
                     imageUrl: widget.imageUrl,
                     fit: BoxFit.contain,
+                    memCacheWidth: 240,
                   ),
                 ),
               ),

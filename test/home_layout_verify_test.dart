@@ -6,6 +6,8 @@ import 'package:e_commerce_app/providers/product_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/home/home_screen.dart';
 import 'package:e_commerce_app/theme/app_theme.dart';
+import 'package:e_commerce_app/widgets/home/featured_carousel.dart';
+import 'package:e_commerce_app/widgets/product/product_card.dart';
 import 'package:e_commerce_app/widgets/tech/dot_grid.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -76,10 +78,12 @@ void main() {
           reason: 'feature card must start on the first screen at $label',
         );
 
-        // Shop by type section is present.
-        expect(find.text('SHOP BY TYPE'), findsOneWidget);
-        expect(find.text('Find your next essential.'), findsOneWidget);
-        expect(find.text('View catalog'), findsOneWidget);
+        // The static promo banners are gone: FeaturedCarousel is the only
+        // hero, so no second hero or second chip row crowds the fold.
+        expect(find.text('GAME ON'), findsNothing);
+        expect(find.text('HEAR EVERY DETAIL'), findsNothing);
+        expect(find.text('SHOP BY TYPE'), findsNothing);
+        expect(find.text('View catalog'), findsNothing);
 
         expect(tester.takeException(), isNull);
         await ScreenshotApp.disposeTree(tester);
@@ -119,6 +123,47 @@ void main() {
     for (final grid in tester.widgetList<DotGrid>(grids)) {
       expect(grid.opacity, lessThanOrEqualTo(0.12));
     }
+    expect(tester.takeException(), isNull);
+    await ScreenshotApp.disposeTree(tester);
+  });
+
+  testWidgets('hero carousel shows a moving set, not a single card', (
+    tester,
+  ) async {
+    await _pumpHome(tester, const Size(390, 844));
+
+    // The feed flags nothing as featured, which used to collapse the hero to a
+    // single static card: no dots, no auto-advance.
+    final carousel = find.byType(FeaturedCarousel);
+    expect(carousel, findsOneWidget);
+    expect(
+      tester.widget<FeaturedCarousel>(carousel).products.length,
+      greaterThan(1),
+      reason: 'the hero must have more than one slide to rotate through',
+    );
+
+    expect(tester.takeException(), isNull);
+    await ScreenshotApp.disposeTree(tester);
+  });
+
+  testWidgets('rail cards are sized to their content, not stretched', (
+    tester,
+  ) async {
+    await _pumpHome(tester, const Size(390, 844));
+
+    // Scroll the first product rail into view.
+    final cards = find.byType(ProductCard);
+    expect(cards, findsWidgets);
+
+    final card = tester.getSize(cards.first);
+    // A card is a 1:1 image plus a fixed details block. Anything much taller
+    // means the surface is stretching and leaving a white band underneath.
+    final natural =
+        card.width / ProductCard.imageAspectRatio +
+        ProductCard.gridDetailsExtent;
+    expect(card.height, closeTo(natural, 2.0), reason: 'no stretched white');
+    expect(card.width, lessThanOrEqualTo(140), reason: 'cards should not be huge');
+
     expect(tester.takeException(), isNull);
     await ScreenshotApp.disposeTree(tester);
   });

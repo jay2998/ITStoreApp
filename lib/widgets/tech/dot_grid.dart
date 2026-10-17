@@ -22,12 +22,13 @@ class DotGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final gridColor = color;
     return IgnorePointer(
       child: RepaintBoundary(
         child: CustomPaint(
           size: Size.infinite,
           painter: _DotGridPainter(
-            color: color.withValues(alpha: opacity),
+            color: gridColor.withValues(alpha: opacity),
             dotRadius: dotRadius,
             spacing: spacing,
           ),

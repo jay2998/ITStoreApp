@@ -15,7 +15,6 @@ import '../../widgets/common/app_snackbar.dart';
 import '../../widgets/common/error_state.dart';
 import '../../widgets/common/shimmer_loading.dart';
 import '../../widgets/common/skeleton_box.dart';
-import '../../widgets/navigation/app_nav_bar.dart';
 
 /// Shimmer stand-in for the order detail layout while it loads.
 /// Mirrors the real order-detail stack (date line, tracker, courier card,
@@ -233,7 +232,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     _fetchDetails();
   }
 
-  void _fetchDetails() async {
+  /// Reloads the detail payload. Returns a real future so pull-to-refresh can
+  /// await it: it used to be `void async`, which made RefreshIndicator's
+  /// spinner disappear at the first await while the fetch was still running.
+  Future<void> _fetchDetails() async {
     if (_order == null) setState(() => _isLoading = true);
     final provider = Provider.of<OrderProvider>(context, listen: false);
     final fetched = await provider.fetchOrderDetail(widget.orderId);
@@ -318,14 +320,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       body: RefreshIndicator(
         color: AppColors.primary,
         backgroundColor: AppColors.onPrimary,
-        onRefresh: () async => _fetchDetails(),
+        onRefresh: _fetchDetails,
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
-          padding: EdgeInsets.fromLTRB(
+          // Pushed route: no floating nav pill covers this page, so the tail
+          // is a plain 24dp instead of the pill's reserved height.
+          padding: const EdgeInsets.fromLTRB(
             AppSpacing.base,
             AppSpacing.base,
             AppSpacing.base,
-            AppSpacing.xl + AppNavBar.contentPadding(context),
+            AppSpacing.xl,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -485,7 +489,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: AppTypography.bodySmall.copyWith(
-            fontSize: 10,
+            // 11sp floor: the segment labels were the smallest text on screen.
+            fontSize: 11,
             height: 1.25,
             fontWeight: isCurrent || isDone ? FontWeight.w700 : FontWeight.w500,
             color: isDone || isCurrent
@@ -605,8 +610,22 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () async {
-                  final uri = Uri.parse(shipment.trackingUrl!);
-                  if (await canLaunchUrl(uri)) launchUrl(uri);
+                  Uri? uri;
+                  try {
+                    uri = Uri.parse(shipment.trackingUrl!);
+                  } catch (_) {
+                    if (mounted) {
+                      AppSnackbar.error(context, 'Invalid tracking link.');
+                    }
+                    return;
+                  }
+                  // Both calls can decline (no handler, blocked scheme), and
+                  // an ignored result left the tap looking broken — say so.
+                  final canOpen = await canLaunchUrl(uri);
+                  final opened = canOpen && await launchUrl(uri);
+                  if (!opened && mounted) {
+                    AppSnackbar.error(context, 'Could not open the link.');
+                  }
                 },
                 icon: const Icon(Icons.open_in_new_rounded, size: 17),
                 label: const Text('Track parcel'),

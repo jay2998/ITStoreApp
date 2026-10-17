@@ -60,6 +60,17 @@ class EmptyState extends StatelessWidget {
                 width: double.infinity,
                 child: ElevatedButton(
                   onPressed: onPressed,
+                  // Same look as every other CTA in the app: a full-width
+                  // brand pill at the standard 48dp minimum height (the theme
+                  // default is 52; spelling it out keeps the button correct
+                  // even under a theme without the shared button style).
+                  style: ElevatedButton.styleFrom(
+                    minimumSize: const Size(48, 48),
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: AppColors.onPrimary,
+                    elevation: 0,
+                    shape: const StadiumBorder(),
+                  ),
                   child: Text(buttonText!),
                 ),
               ),

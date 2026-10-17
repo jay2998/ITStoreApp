@@ -70,6 +70,10 @@ class ScreenshotApp {
     for (var i = 0; i < 20; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
+    // Unmounting stops the carousel, but the network image cache it primed
+    // can still have one-shot timers in flight. Advance the fake clock far
+    // enough for them to land; this costs no wall-clock time.
+    await tester.pump(const Duration(seconds: 60));
   }
 
   /// Gives `CachedNetworkImage` real time to download, cache and decode.

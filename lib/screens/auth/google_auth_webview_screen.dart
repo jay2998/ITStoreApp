@@ -6,6 +6,7 @@ import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/common/app_snackbar.dart';
 
 /// In-app Google OAuth Login Webview Screen
 /// Intercepts the backend redirection to /auth/google/callback?code=...
@@ -110,12 +111,8 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
     if (!mounted) return;
 
     if (success) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Successfully signed in with Google!'),
-          backgroundColor: AppColors.primary,
-        ),
-      );
+      // Shared helper so this confirmation matches the rest of the app.
+      AppSnackbar.success(context, 'Successfully signed in with Google!');
       Navigator.pop(context, true);
     } else {
       setState(() {
@@ -138,6 +135,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
           style: AppTypography.headingMedium.copyWith(fontSize: 17),
         ),
         leading: IconButton(
+          tooltip: 'Close',
           icon: const Icon(
             Icons.close_rounded,
             size: 22,

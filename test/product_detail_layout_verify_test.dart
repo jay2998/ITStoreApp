@@ -36,6 +36,9 @@ Rect _rect(WidgetTester tester, Finder f) {
   return box.localToGlobal(Offset.zero) & box.size;
 }
 
+/// The gallery page-dot row; only present when the product has 2+ images.
+Finder _pageDots() => find.byKey(ProductDetailScreen.galleryDotsKey);
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -194,7 +197,9 @@ void main() {
   ) async {
     await _pump(tester, const Size(360, 640));
 
-    await tester.tap(find.text('Reviews'));
+    // The segment is labelled "Reviews (N)", so match the prefix rather than the
+    // bare word; the count also changes once reviews load.
+    await tester.tap(find.textContaining('Reviews'));
     await _settle(tester);
     expect(find.text('Write a review'), findsOneWidget);
 
@@ -221,9 +226,13 @@ void main() {
 
     // Scroll to the very end and check the last review card still clears
     // the bar by at least 16dp.
+    // The page has more than one Scrollable: its own vertical view plus the
+    // horizontal gallery carousel. The page view is first in tree order.
     final position = tester
         .state<ScrollableState>(
-          find.descendant(of: svFinder, matching: find.byType(Scrollable)),
+          find
+              .descendant(of: svFinder, matching: find.byType(Scrollable))
+              .first,
         )
         .position;
     expect(position.maxScrollExtent, greaterThan(0), reason: 'must scroll');
@@ -333,6 +342,38 @@ void main() {
       await ScreenshotApp.disposeTree(tester);
     }
   });
+
+  testWidgets('gallery dots only render when there is more than one image', (
+    tester,
+  ) async {
+    const size = Size(390, 900);
+
+    // One image: a single pip floating on the photo is noise, not an
+    // indicator.
+    await _pump(tester, size);
+    expect(_pageDots(), findsNothing, reason: 'one image needs no dots');
+
+    // Several images: the dots come back, one per page.
+    final multi = ProductModel.fromJson(<String, dynamic>{
+      'id': 8,
+      'name': 'Multi Image Phone',
+      'slug': 'multi-image-phone',
+      'price': '99999',
+      // Distinct paths, or allImages dedupes them back down to one.
+      'images': [
+        'assets/images/placeholder_product.png',
+        'assets/images/placeholder_hero.png',
+        'assets/images/placeholder_about.png',
+      ],
+    });
+    expect(multi.allImages.length, greaterThan(1));
+
+    await _pump(tester, size, product: multi);
+    expect(_pageDots(), findsOneWidget);
+
+    expect(tester.takeException(), isNull);
+    await ScreenshotApp.disposeTree(tester);
+  });
 }
 
 Future<void> _settle(WidgetTester tester) async {
@@ -341,7 +382,11 @@ Future<void> _settle(WidgetTester tester) async {
   }
 }
 
-Future<void> _pump(WidgetTester tester, Size size) async {
+Future<void> _pump(
+  WidgetTester tester,
+  Size size, {
+  ProductModel? product,
+}) async {
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = size;
@@ -365,7 +410,7 @@ Future<void> _pump(WidgetTester tester, Size size) async {
         child: MaterialApp(
           theme: AppTheme.light,
           debugShowCheckedModeBanner: false,
-          home: ProductDetailScreen(product: kProduct),
+          home: ProductDetailScreen(product: product ?? kProduct),
         ),
       ),
     ),
