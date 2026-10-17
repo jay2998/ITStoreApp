@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text_styles.dart';
 import '../../core/utils/currency_formatter.dart';
@@ -23,20 +24,21 @@ class CartItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     return Container(
       padding: const EdgeInsets.all(AppSpacing.sm),
       decoration: BoxDecoration(
-        color: AppColors.surface,
+        color: palette.surface,
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: AppColors.border),
+        border: Border.all(color: palette.border),
       ),
       child: Stack(
         children: [
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildImageTile(),
-              const SizedBox(width: AppSpacing.sm),
+              children: [
+                _buildImageTile(palette),
+                const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -53,7 +55,7 @@ class CartItemTile extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                         style: AppTextStyles.button.copyWith(
                           fontSize: 14,
-                          color: AppColors.navy,
+                          color: palette.navy,
                           height: 1.3,
                         ),
                       ),
@@ -69,7 +71,7 @@ class CartItemTile extends StatelessWidget {
                     const SizedBox(height: AppSpacing.sm),
                     Row(
                       children: [
-                        _buildStepper(),
+                        _buildStepper(palette),
                         const SizedBox(width: AppSpacing.xs),
                         Expanded(
                           child: Text(
@@ -87,20 +89,20 @@ class CartItemTile extends StatelessWidget {
               ),
             ],
           ),
-          Positioned(top: -4, right: -4, child: _buildDeleteButton()),
+          Positioned(top: -4, right: -4, child: _buildDeleteButton(palette)),
         ],
       ),
     );
   }
 
-  Widget _buildImageTile() {
+  Widget _buildImageTile(AppPalette palette) {
     return Container(
       width: 76,
       height: 76,
       padding: const EdgeInsets.all(8),
-      decoration: const BoxDecoration(
-        color: AppColors.surfaceMuted,
-        borderRadius: BorderRadius.all(Radius.circular(16)),
+      decoration: BoxDecoration(
+        color: palette.surfaceMuted,
+        borderRadius: const BorderRadius.all(Radius.circular(16)),
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(10),
@@ -108,20 +110,20 @@ class CartItemTile extends StatelessWidget {
           imageUrl: item.resolvedImage,
           fit: BoxFit.contain,
           memCacheWidth: 240,
-          placeholder: (context, url) => const Center(
+          placeholder: (context, url) => Center(
             child: SizedBox(
               width: 18,
               height: 18,
               child: CircularProgressIndicator(
                 strokeWidth: 2,
-                color: AppColors.primary,
+                color: palette.primary,
               ),
             ),
           ),
-          errorWidget: (context, url, error) => const Center(
+          errorWidget: (context, url, error) => Center(
             child: Icon(
               Icons.devices_other_rounded,
-              color: AppColors.textMuted,
+              color: palette.textMuted,
               size: 28,
             ),
           ),
@@ -130,29 +132,30 @@ class CartItemTile extends StatelessWidget {
     );
   }
 
-  Widget _buildDeleteButton() => IconButton(
+  Widget _buildDeleteButton(AppPalette palette) => IconButton(
     tooltip: 'Remove ${item.title}',
     onPressed: onRemove,
     constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
     padding: EdgeInsets.zero,
     style: IconButton.styleFrom(
-      foregroundColor: AppColors.textMuted,
+      foregroundColor: palette.textMuted,
       shape: const CircleBorder(),
     ),
     icon: const Icon(Icons.delete_outline_rounded, size: 22),
   );
 
-  Widget _buildStepper() {
+  Widget _buildStepper(AppPalette palette) {
     return Container(
       height: 44,
       decoration: BoxDecoration(
-        color: AppColors.surfaceMuted,
+        color: palette.surfaceMuted,
         borderRadius: AppRadius.pillBorder,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           _stepperControl(
+            palette,
             icon: Icons.remove_rounded,
             tooltip: 'Decrease quantity',
             onPressed: () {
@@ -169,6 +172,7 @@ class CartItemTile extends StatelessWidget {
             ),
           ),
           _stepperControl(
+            palette,
             icon: Icons.add_rounded,
             tooltip: 'Increase quantity',
             onPressed: () {
@@ -181,7 +185,7 @@ class CartItemTile extends StatelessWidget {
     );
   }
 
-  Widget _stepperControl({
+  Widget _stepperControl(AppPalette palette, {
     required IconData icon,
     required String tooltip,
     required VoidCallback onPressed,
@@ -196,7 +200,7 @@ class CartItemTile extends StatelessWidget {
       style: IconButton.styleFrom(
         minimumSize: const Size(36, 36),
         maximumSize: const Size(40, 44),
-        foregroundColor: AppColors.navy,
+        foregroundColor: palette.navy,
         shape: const CircleBorder(),
         tapTargetSize: MaterialTapTargetSize.padded,
       ),

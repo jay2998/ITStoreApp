@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../../core/theme/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 
 /// One destination in [AppNavBar].
 class AppNavItem {
@@ -186,7 +186,7 @@ class AppNavBar extends StatelessWidget {
                                   begin: Alignment.topLeft,
                                   end: Alignment.bottomRight,
                                   colors: [
-                                    Color(0xFF39A7F0),
+                                    AppColors.blueLight,
                                     AppColors.primary,
                                   ],
                                 ),

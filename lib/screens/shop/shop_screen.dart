@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/theme/app_radius.dart';
@@ -13,7 +14,7 @@ import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/cms_provider.dart';
 import '../../providers/product_provider.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
 import '../../widgets/common/app_top_bar.dart';
 import '../../widgets/common/error_state.dart';
@@ -192,7 +193,7 @@ class _ShopScreenState extends State<ShopScreen> {
       body: Column(
         children: [
           // Sticky header block: top bar, masthead, search, merged category chips,
-// active filter chips
+          // active filter chips
           Container(
             color: AppColors.surface,
             child: Stack(
@@ -200,7 +201,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 // A faint engineering grid behind the header. Decorative and
                 // non-interactive, and kept light enough that the chips and
                 // search field stay perfectly legible on top of it.
-                const Positioned.fill(
+                Positioned.fill(
                   child: DotGrid(
                     opacity: 0.16,
                     spacing: 14,
@@ -382,11 +383,11 @@ class _ShopScreenState extends State<ShopScreen> {
   }
 
   /// Catalogue masthead: an eyebrow, the title, and a live count readout.
-///
-/// The count is the one thing that changes as you filter, so presenting it as
-/// an instrument readout gives the screen a technical anchor without adding
-/// another control to navigate.
-Widget _buildScreenHeading(ProductProvider provider) => Padding(
+  ///
+  /// The count is the one thing that changes as you filter, so presenting it as
+  /// an instrument readout gives the screen a technical anchor without adding
+  /// another control to navigate.
+  Widget _buildScreenHeading(ProductProvider provider) => Padding(
     padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.end,
@@ -425,7 +426,7 @@ Widget _buildScreenHeading(ProductProvider provider) => Padding(
                 ),
               ),
               Text(
-                'All Products',
+                AppAssets.allProductsLabel,
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: AppTextStyles.h2.copyWith(
@@ -553,7 +554,7 @@ Widget _buildScreenHeading(ProductProvider provider) => Padding(
               onTap: () {
                 productProvider.setSearchQuery('');
                 productProvider.setSelectedCategory(
-                  isAll ? 'All Products' : category,
+                  isAll ? AppAssets.allProductsLabel : category,
                 );
               },
               child: Container(
@@ -616,7 +617,9 @@ Widget _buildScreenHeading(ProductProvider provider) => Padding(
                   if (isSelected) {
                     productProvider.setSearchQuery('');
                   } else {
-                    productProvider.setSelectedCategory('All Products');
+                    productProvider.setSelectedCategory(
+                      AppAssets.allProductsLabel,
+                    );
                     productProvider.setSearchQuery(brand);
                   }
                 },
@@ -676,7 +679,8 @@ Widget _buildScreenHeading(ProductProvider provider) => Padding(
             if (hasCategoryFilter)
               _ActiveFilterChip(
                 label: provider.selectedCategory,
-                onRemove: () => provider.setSelectedCategory('All Products'),
+                onRemove: () =>
+                    provider.setSelectedCategory(AppAssets.allProductsLabel),
               ),
             if (hasSearchFilter)
               _ActiveFilterChip(
@@ -749,7 +753,7 @@ Widget _buildScreenHeading(ProductProvider provider) => Padding(
   }
 
   /// ONE compact control strip: result readout on the left; Sort button and the
-/// Grid/List toggle grouped on the right like a hardware control cluster.
+  /// Grid/List toggle grouped on the right like a hardware control cluster.
   Widget _buildToolbar(BuildContext context, ProductProvider provider) {
     final count = provider.filteredProducts.length;
     return Container(

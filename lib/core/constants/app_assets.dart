@@ -19,6 +19,7 @@ class AppAssets {
 
   /// Decorative tech product photo used as the splash backdrop.
   static const String splashTech = 'assets/images/splash_tech.jpg';
+
   /// Local fallback art — bundled in the APK, never fetched over the network.
   /// Regenerate with `python tool/make_placeholders.py`.
   static const String placeholderProduct =
@@ -29,4 +30,14 @@ class AppAssets {
   static const String fallbackProductImage = placeholderProduct;
   static const String fallbackHeroImage = placeholderHero;
   static const String fallbackAboutImage = placeholderAbout;
+
+  /// User-facing store name — single source of truth.
+  static const String storeName = 'IT STORE';
+
+  /// Default category label used across shop and product providers.
+  static const String allProductsLabel = 'All Products';
+
+  /// Promo code field label and hint.
+  static const String promoCodeLabel = 'Promo code';
+  static const String promoCodeHint = 'Enter promo code';
 }

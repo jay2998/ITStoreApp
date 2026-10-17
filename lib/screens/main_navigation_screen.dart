@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
-import '../theme/app_motion.dart';
+import '../core/theme/app_motion.dart';
 import '../widgets/navigation/app_drawer.dart';
 import '../widgets/navigation/app_nav_bar.dart';
 import '../widgets/navigation/app_tabs.dart';
@@ -83,8 +83,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final cart = Provider.of<CartProvider>(context);
-    final wishlist = Provider.of<WishlistProvider>(context);
+    final cartCount = context.select<CartProvider, int>((c) => c.itemCount);
+    final wishlistCount = context.select<WishlistProvider, int>((w) => w.itemCount);
 
     final screens = [
       HomeScreen(
@@ -150,13 +150,13 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             icon: Icons.favorite_border_rounded,
             activeIcon: Icons.favorite_rounded,
             label: 'Wishlist',
-            badgeCount: wishlist.itemCount,
+            badgeCount: wishlistCount,
           ),
           AppNavItem(
             icon: PhosphorIconsRegular.handbag,
             activeIcon: PhosphorIconsFill.handbag,
             label: 'Bag',
-            badgeCount: cart.itemCount,
+            badgeCount: cartCount,
           ),
           const AppNavItem(
             icon: Icons.person_outline_rounded,

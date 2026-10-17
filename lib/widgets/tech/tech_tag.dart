@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/theme/app_palette.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text_styles.dart';
 
@@ -28,11 +29,12 @@ class TechTag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final palette = context.palette;
     final (backgroundColor, textColor) = switch (variant) {
-      TechTagVariant.tint => (AppColors.tint, AppColors.navy),
-      TechTagVariant.neutral => (AppColors.surfaceMuted, AppColors.navy),
-      TechTagVariant.success => (AppColors.successBg, AppColors.successText),
-      TechTagVariant.primary => (AppColors.primary, AppColors.onPrimary),
+      TechTagVariant.tint => (palette.tint, palette.navy),
+      TechTagVariant.neutral => (palette.surfaceMuted, palette.navy),
+      TechTagVariant.success => (palette.successBg, palette.successText),
+      TechTagVariant.primary => (palette.primary, palette.onPrimary),
     };
 
     return Container(

@@ -1,4 +1,5 @@
-import '../../theme/app_text_styles.dart';
+import '../../core/theme/app_text_styles.dart';
+export '../../core/theme/app_palette.dart';
 
 class AppTypography {
   AppTypography._();

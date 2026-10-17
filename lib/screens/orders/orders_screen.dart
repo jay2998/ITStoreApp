@@ -434,18 +434,22 @@ class _StatusPill extends StatelessWidget {
     _ => Icons.schedule_rounded,
   };
 
-  bool get _isDelivered => status.toLowerCase() == 'delivered';
-
-  bool get _isFilled => _isDelivered;
-
   Color get _backgroundColor => switch (status.toLowerCase()) {
     'cancelled' => AppColors.errorBg,
-    _ => _isFilled ? AppColors.primary : AppColors.tint,
+    'delivered' => AppColors.primary,
+    'shipped' => AppColors.tint,
+    'processing' => AppColors.tint,
+    'pending' => AppColors.tint,
+    _ => AppColors.tint,
   };
 
   Color get _foregroundColor => switch (status.toLowerCase()) {
     'cancelled' => AppColors.error,
-    _ => _isFilled ? AppColors.onPrimary : AppColors.primary,
+    'delivered' => AppColors.onPrimary,
+    'shipped' => AppColors.primary,
+    'processing' => AppColors.primary,
+    'pending' => AppColors.primary,
+    _ => AppColors.primary,
   };
 
   @override

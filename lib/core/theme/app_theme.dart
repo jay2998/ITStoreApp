@@ -5,7 +5,8 @@ import 'app_colors.dart';
 import 'app_spacing.dart';
 import 'app_radius.dart';
 import 'app_text_styles.dart';
-import '../../theme/app_motion.dart';
+import 'app_motion.dart';
+import 'app_palette.dart';
 
 /// Light and dark theme data for the app, built from the design-system tokens
 /// in [AppColors], [AppSpacing], [AppRadius] and [AppTextStyles].
@@ -39,14 +40,14 @@ class AppTheme {
     ),
     scaffoldBackgroundColor: AppColors.background,
     textTheme: GoogleFonts.interTextTheme().copyWith(
-      displayLarge: AppTextStyles.display,
-      displayMedium: AppTextStyles.h1,
-      headlineMedium: AppTextStyles.h2,
-      headlineSmall: AppTextStyles.h2,
-      bodyLarge: AppTextStyles.body,
-      bodyMedium: AppTextStyles.body,
-      bodySmall: AppTextStyles.caption,
-      labelLarge: AppTextStyles.button,
+      displayLarge: AppTextStyles.display.copyWith(color: AppColors.textPrimary),
+      displayMedium: AppTextStyles.h1.copyWith(color: AppColors.textPrimary),
+      headlineMedium: AppTextStyles.h2.copyWith(color: AppColors.textPrimary),
+      headlineSmall: AppTextStyles.h2.copyWith(color: AppColors.textPrimary),
+      bodyLarge: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+      bodyMedium: AppTextStyles.body.copyWith(color: AppColors.textPrimary),
+      bodySmall: AppTextStyles.caption.copyWith(color: AppColors.textMuted),
+      labelLarge: AppTextStyles.button.copyWith(color: AppColors.onPrimary),
     ),
     appBarTheme: const AppBarTheme(
       backgroundColor: AppColors.surface,
@@ -175,6 +176,7 @@ class AppTheme {
         TargetPlatform.iOS: AppPageTransitionsBuilder(),
       },
     ),
+    extensions: const <ThemeExtension<dynamic>>[AppPalette.light],
   );
 
   static ThemeData get dark => ThemeData(
@@ -328,5 +330,6 @@ class AppTheme {
         TargetPlatform.iOS: AppPageTransitionsBuilder(),
       },
     ),
+    extensions: const <ThemeExtension<dynamic>>[AppPalette.dark],
   );
 }

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_typography.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/theme/app_radius.dart';
 import '../../core/theme/app_text_styles.dart';
@@ -38,6 +39,7 @@ class _SplashScreenState extends State<SplashScreen>
   late final CurvedAnimation _fade;
 
   bool _syncedMotionPreference = false;
+  String? _bootstrapError;
 
   @override
   void initState() {
@@ -96,7 +98,10 @@ class _SplashScreenState extends State<SplashScreen>
         Provider.of<CartProvider>(context, listen: false).fetchCart(),
         Provider.of<WishlistProvider>(context, listen: false).fetchWishlist(),
       ]);
-    } catch (_) {}
+    } catch (error) {
+      if (!mounted) return;
+      setState(() => _bootstrapError = error.toString());
+    }
 
     final elapsed = DateTime.now().difference(start).inMilliseconds;
     if (elapsed < 1800) {
@@ -105,17 +110,19 @@ class _SplashScreenState extends State<SplashScreen>
 
     if (mounted) {
       SystemChrome.setSystemUIOverlayStyle(_appSystemUiStyle);
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 300),
-          pageBuilder: (_, animation, secondaryAnimation) =>
-              const MainNavigationScreen(),
-          transitionsBuilder: (_, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      );
+      if (_bootstrapError == null) {
+        Navigator.pushReplacement(
+          context,
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 300),
+            pageBuilder: (_, animation, secondaryAnimation) =>
+                const MainNavigationScreen(),
+            transitionsBuilder: (_, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        );
+      }
     }
   }
 
@@ -128,16 +135,15 @@ class _SplashScreenState extends State<SplashScreen>
         body: Stack(
           fit: StackFit.expand,
           children: <Widget>[
-            const Positioned.fill(
+            Positioned.fill(
               child: DotGrid(
                 color: AppColors.primary,
                 opacity: 0.10,
                 spacing: 16,
               ),
             ),
-            FadeTransition(
-              opacity: _fade,
-              child: Center(
+            if (_bootstrapError != null)
+              Center(
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -146,12 +152,86 @@ class _SplashScreenState extends State<SplashScreen>
                     _buildWordmark(),
                     const SizedBox(height: 6),
                     _buildTagline(),
-                    const SizedBox(height: 64),
-                    _buildProgressLine(),
+                    const SizedBox(height: 24),
+                    Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 24),
+                      decoration: BoxDecoration(
+                        color: AppColors.errorBg,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(
+                          color: AppColors.error.withValues(alpha: 0.3),
+                        ),
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.error_outline_rounded,
+                            color: AppColors.error,
+                            size: 32,
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            'Unable to load the store',
+                            textAlign: TextAlign.center,
+                            style: AppTypography.bodyMedium.copyWith(
+                              color: AppColors.onPrimary,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            _bootstrapError!,
+                            textAlign: TextAlign.center,
+                            maxLines: 3,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.bodySmall.copyWith(
+                              color: AppColors.onPrimary.withValues(alpha: 0.7),
+                              height: 1.4,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          ElevatedButton(
+                            onPressed: () {
+                              setState(() => _bootstrapError = null);
+                              _bootstrapAppData();
+                            },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: AppColors.primary,
+                              foregroundColor: AppColors.onPrimary,
+                              elevation: 0,
+                              shape: const StadiumBorder(),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                            ),
+                            child: const Text('Try again'),
+                          ),
+                        ],
+                      ),
+                    ),
                   ],
                 ),
+              )
+            else
+              FadeTransition(
+                opacity: _fade,
+                child: Center(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      _buildLogo(),
+                      const SizedBox(height: 16),
+                      _buildWordmark(),
+                      const SizedBox(height: 6),
+                      _buildTagline(),
+                      const SizedBox(height: 64),
+                      _buildProgressLine(),
+                    ],
+                  ),
+                ),
               ),
-            ),
           ],
         ),
       ),
@@ -199,7 +279,7 @@ class _SplashScreenState extends State<SplashScreen>
 
   Widget _buildWordmark() {
     return Text(
-      'IT STORE',
+      AppAssets.storeName,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       textAlign: TextAlign.center,

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/theme/app_text_styles.dart';
-import '../../theme/app_spacing.dart';
+import '../../core/theme/app_spacing.dart';
 
 /// Section header with Space Grotesk 18/600 title, an optional "View all"
 /// link in primary colour, and a 24dp-wide, 2px-high primary underline bar

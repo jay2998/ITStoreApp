@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/theme/app_radius.dart';
@@ -437,7 +438,7 @@ class _PromoCollapsibleCardState extends State<_PromoCollapsibleCard> {
                           textCapitalization: TextCapitalization.characters,
                           onSubmitted: (_) => widget.onApply(),
                           decoration: InputDecoration(
-                            hintText: 'Enter promo code',
+                            hintText: AppAssets.promoCodeHint,
                             hintStyle: AppTypography.bodySmall,
                             isDense: true,
                             filled: true,

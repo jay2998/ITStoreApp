@@ -10,7 +10,7 @@ import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/wishlist_provider.dart';
-import '../../theme/app_spacing.dart';
+import '../../core/theme/app_spacing.dart';
 import '../../widgets/navigation/app_tabs.dart';
 import '../../screens/auth/login_screen.dart';
 import '../../screens/info/about_screen.dart';
@@ -196,7 +196,10 @@ class AppDrawer extends StatelessWidget {
           runSpacing: gap,
           children: [
             for (final entry in entries)
-              SizedBox(width: tileWidth, child: _NavTile(entry: entry)),
+              SizedBox(
+                width: tileWidth,
+                child: _NavTile(entry: entry),
+              ),
           ],
         );
       },
@@ -293,7 +296,7 @@ class AppDrawer extends StatelessWidget {
                     height: 38,
                     fit: BoxFit.contain,
                     errorBuilder: (context, error, stackTrace) => Text(
-                      'IT STORE',
+                      AppAssets.storeName,
                       style: AppTypography.headingSmall.copyWith(
                         color: AppColors.onPrimary,
                         letterSpacing: 1.5,
@@ -362,7 +365,9 @@ class AppDrawer extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          auth.isAuthenticated ? 'Signed in' : 'Sign in to sync',
+                          auth.isAuthenticated
+                              ? 'Signed in'
+                              : 'Sign in to sync',
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: AppTypography.bodySmall.copyWith(
@@ -413,9 +418,7 @@ class AppDrawer extends StatelessWidget {
               // Capture the navigator before popping (see _item's onTap).
               final nav = Navigator.of(context);
               nav.pop();
-              nav.push(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
-              );
+              nav.push(MaterialPageRoute(builder: (_) => const LoginScreen()));
             }
           },
           style: ElevatedButton.styleFrom(
@@ -569,11 +572,7 @@ class _NavTile extends StatelessWidget {
                       ),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Icon(
-                      entry.icon,
-                      size: 20,
-                      color: AppColors.primary,
-                    ),
+                    child: Icon(entry.icon, size: 20, color: AppColors.primary),
                   ),
                   const SizedBox(width: 10),
                   Expanded(

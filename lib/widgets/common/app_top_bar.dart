@@ -5,7 +5,7 @@ import 'package:flutter/services.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 import '../../widgets/tech/dot_grid.dart';
 
 /// Fixed top bar used across all main screens.
@@ -235,7 +235,7 @@ class AppTopBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ),
         // Subtle dot grid for texture
-        const Positioned.fill(
+        Positioned.fill(
           child: DotGrid(
             opacity: 0.04,
             spacing: 20,
@@ -313,6 +313,11 @@ class TopBarScrollSync extends StatelessWidget {
 /// [IconButton] (rather than a bare 40x40 GestureDetector) gives the action a
 /// proper 48dp hit area, an ink splash and tooltip semantics for free, while
 /// the tonal circle itself stays 40dp so the bar looks unchanged.
+///
+/// Note the icon carries an explicit [Icon.semanticLabel]: a [Tooltip] only
+/// populates the `tooltip` semantics property, not the node `label`, so screen
+/// readers (and `find.bySemanticsLabel`) would otherwise announce an unlabelled
+/// button.
 class _TonalCircleAction extends StatelessWidget {
   static const double _size = 40.0;
 
@@ -345,7 +350,7 @@ class _TonalCircleAction extends StatelessWidget {
           color: AppColors.surfaceMuted,
           shape: BoxShape.circle,
         ),
-        child: Icon(icon, size: 20, color: AppColors.navy),
+        child: Icon(icon, size: 20, color: AppColors.navy, semanticLabel: tooltip),
       ),
     );
   }

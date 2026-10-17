@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../core/constants/app_assets.dart';
 import '../core/api/api_client.dart';
 import '../core/api/api_endpoints.dart';
 import '../models/product_model.dart';
@@ -27,7 +28,7 @@ class ProductProvider extends ChangeNotifier {
   String? _errorMessage;
 
   String _searchQuery = '';
-  String _selectedCategory = 'All Products';
+  String _selectedCategory = AppAssets.allProductsLabel;
   SortOption _selectedSort = SortOption.featured;
 
   bool _isFiltering = false;
@@ -235,7 +236,7 @@ class ProductProvider extends ChangeNotifier {
 
   void clearFilters() {
     _searchQuery = '';
-    _selectedCategory = 'All Products';
+    _selectedCategory = AppAssets.allProductsLabel;
     _selectedSort = SortOption.featured;
     _currentPage = 1;
     _startFilterShimmer(const Duration(milliseconds: 300));

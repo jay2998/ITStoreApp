@@ -21,7 +21,7 @@ import 'providers/order_provider.dart';
 import 'providers/cms_provider.dart';
 import 'screens/splash/splash_screen.dart';
 import 'theme/app_style_guide_screen.dart';
-import 'theme/app_theme.dart';
+import 'core/theme/app_theme.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();

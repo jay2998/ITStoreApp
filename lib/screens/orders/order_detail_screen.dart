@@ -610,7 +610,15 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               height: 48,
               child: ElevatedButton.icon(
                 onPressed: () async {
-                  final uri = Uri.parse(shipment.trackingUrl!);
+                  Uri? uri;
+                  try {
+                    uri = Uri.parse(shipment.trackingUrl!);
+                  } catch (_) {
+                    if (mounted) {
+                      AppSnackbar.error(context, 'Invalid tracking link.');
+                    }
+                    return;
+                  }
                   // Both calls can decline (no handler, blocked scheme), and
                   // an ignored result left the tap looking broken — say so.
                   final canOpen = await canLaunchUrl(uri);

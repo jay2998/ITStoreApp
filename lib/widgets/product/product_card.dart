@@ -12,7 +12,7 @@ import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 import '../common/app_image.dart';
 import '../common/app_snackbar.dart';
 import '../common/skeleton_box.dart';

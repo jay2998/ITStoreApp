@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
-import '../../theme/app_motion.dart';
+import '../../core/theme/app_motion.dart';
 
 /// Colour a skeleton tile paints at the current point of the shimmer pulse.
 ///
@@ -28,7 +28,12 @@ class ShimmerPulse extends InheritedWidget {
   bool updateShouldNotify(ShimmerPulse oldWidget) => color != oldWidget.color;
 }
 
-/// Luxury Shimmer effect container with sweeping gradient beam
+/// Luxury Shimmer effect container with sweeping gradient beam.
+///
+/// Nesting is cheap: a [ShimmerLoading] (or a [SkeletonBox]) that already sits
+/// under another one does not start its own ticker — it reads the ancestor's
+/// [ShimmerPulse] colour instead, so a whole skeleton section still runs a
+/// single animation. Only the outermost node owns the controller.
 class ShimmerLoading extends StatefulWidget {
   final Widget child;
   final bool isLoading;
@@ -81,15 +86,13 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
   ///    ticking forever behind the early return in [build]);
   ///  * the user asked the platform to reduce motion.
   void _syncTicker() {
-    final shouldRun =
-        widget.isLoading && !_nestedInPulse && _animationsEnabled;
+    final shouldRun = widget.isLoading && !_nestedInPulse && _animationsEnabled;
 
     if (shouldRun) {
-      final controller =
-          _controller ??= AnimationController(
-            vsync: this,
-            duration: const Duration(milliseconds: 1400),
-          );
+      final controller = _controller ??= AnimationController(
+        vsync: this,
+        duration: const Duration(milliseconds: 1400),
+      );
       if (!controller.isAnimating) controller.repeat(reverse: true);
     } else {
       _controller?.stop();
