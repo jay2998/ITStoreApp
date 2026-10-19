@@ -74,8 +74,7 @@ class AppDrawer extends StatelessWidget {
                     _buildPrimaryNav(context),
                     if (categories.isNotEmpty) ...[
                       const _Divider(),
-                      const _Label('Categories'),
-                      _buildCategoryChips(context),
+                      _buildCategorySection(context),
                     ],
                     const _Divider(),
                     const _Label('Help & information'),
@@ -206,28 +205,45 @@ class AppDrawer extends StatelessWidget {
     );
   }
 
-  /// Categories as wrapped chips rather than a list: a flat list of a dozen
-  /// entries was the single biggest source of clutter in the panel.
-  Widget _buildCategoryChips(BuildContext context) {
+  /// Categories as tidy two-across cards (icon badge above label). Wrapped
+  /// chips looked flat and ragged; cards give each category real visual weight
+  /// while keeping the section compact.
+  Widget _buildCategorySection(BuildContext context) {
     final productProvider = Provider.of<ProductProvider>(context);
     final categories = productProvider.categories;
 
-    return Wrap(
-      spacing: 10,
-      runSpacing: 10,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        for (final category in categories)
-          _CategoryPill(
-            icon: categoryIconFor(category.name),
-            label: category.name,
-            selected: productProvider.selectedCategory == category.name,
-            onTap: () {
-              Navigator.pop(context);
-              productProvider.setSearchQuery('');
-              productProvider.setSelectedCategory(category.name);
-              onNavigateTab?.call(AppTab.shop);
-            },
-          ),
+        const _Label('Categories'),
+        const SizedBox(height: AppSpacing.sm),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final cardWidth = (constraints.maxWidth - AppSpacing.sm) / 2;
+            return Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final category in categories)
+                  SizedBox(
+                    width: cardWidth,
+                    child: _CategoryCard(
+                      icon: categoryIconFor(category.name),
+                      label: category.name,
+                      selected:
+                          productProvider.selectedCategory == category.name,
+                      onTap: () {
+                        Navigator.pop(context);
+                        productProvider.setSearchQuery('');
+                        productProvider.setSelectedCategory(category.name);
+                        onNavigateTab?.call(AppTab.shop);
+                      },
+                    ),
+                  ),
+              ],
+            );
+          },
+        ),
       ],
     );
   }
@@ -619,14 +635,16 @@ class _NavTile extends StatelessWidget {
   }
 }
 
-/// A category shortcut.
-class _CategoryPill extends StatelessWidget {
+/// A category card: icon badge above the label. Selected state fills the card
+/// navy; unselected keeps a soft border so the row doesn't merge into the
+/// neighbours.
+class _CategoryCard extends StatelessWidget {
   final IconData icon;
   final String label;
   final bool selected;
   final VoidCallback onTap;
 
-  const _CategoryPill({
+  const _CategoryCard({
     required this.icon,
     required this.label,
     required this.selected,
@@ -636,8 +654,8 @@ class _CategoryPill extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? AppColors.primary : AppColors.surface,
-      borderRadius: AppRadius.pillBorder,
+      color: Colors.transparent,
+      borderRadius: AppRadius.lgBorder,
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: () {
@@ -645,32 +663,45 @@ class _CategoryPill extends StatelessWidget {
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
-          decoration: selected
-              ? null
-              : BoxDecoration(
-                  border: Border.all(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
+          decoration: BoxDecoration(
+            color: selected ? AppColors.primary : AppColors.surface,
+            borderRadius: AppRadius.lgBorder,
+            border: selected
+                ? null
+                : Border.all(
                     color: AppColors.border.withValues(alpha: 0.5),
                     width: 1,
                   ),
-                ),
-          constraints: const BoxConstraints(minHeight: 36),
-          child: Row(
+          ),
+          child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                icon,
-                size: 15,
-                color: selected ? AppColors.onPrimary : AppColors.primary,
+              Container(
+                width: 28,
+                height: 28,
+                decoration: BoxDecoration(
+                  color: selected
+                      ? AppColors.onPrimary.withValues(alpha: 0.15)
+                      : AppColors.tint.withValues(alpha: 0.35),
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Icon(
+                  icon,
+                  size: 15,
+                  color: selected ? AppColors.onPrimary : AppColors.primary,
+                ),
               ),
-              const SizedBox(width: 7),
+              const SizedBox(height: 6),
               Text(
                 label,
-                maxLines: 1,
+                maxLines: 2,
                 overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
                 style: AppTypography.bodySmall.copyWith(
                   color: selected ? AppColors.onPrimary : AppColors.textPrimary,
                   fontWeight: FontWeight.w600,
+                  height: 1.2,
                 ),
               ),
             ],
