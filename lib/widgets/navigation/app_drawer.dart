@@ -213,14 +213,11 @@ class AppDrawer extends StatelessWidget {
     final categories = productProvider.categories;
 
     return Wrap(
-      spacing: 8,
-      runSpacing: 8,
+      spacing: 10,
+      runSpacing: 10,
       children: [
         for (final category in categories)
           _CategoryPill(
-            // Category→icon mapping is shared via categoryIconFor
-            // (lib/widgets/navigation/category_icon.dart); home_screen.dart
-            // imports the same helper instead of keeping its own copy.
             icon: categoryIconFor(category.name),
             label: category.name,
             selected: productProvider.selectedCategory == category.name,
@@ -648,14 +645,22 @@ class _CategoryPill extends StatelessWidget {
           onTap();
         },
         child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12),
-          constraints: const BoxConstraints(minHeight: 38),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: selected
+              ? null
+              : BoxDecoration(
+                  border: Border.all(
+                    color: AppColors.border.withValues(alpha: 0.5),
+                    width: 1,
+                  ),
+                ),
+          constraints: const BoxConstraints(minHeight: 36),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
                 icon,
-                size: 16,
+                size: 15,
                 color: selected ? AppColors.onPrimary : AppColors.primary,
               ),
               const SizedBox(width: 7),
