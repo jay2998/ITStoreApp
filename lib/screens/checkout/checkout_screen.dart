@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -1121,7 +1122,10 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               height: 52,
               child: OutlinedButton(
                 onPressed: () => _selectStep(_step - 1),
-                child: const Text('Back'),
+                child: Semantics(
+                  label: 'Go back to previous step',
+                  child: const Text('Back'),
+                ),
               ),
             ),
             const SizedBox(width: AppSpacing.md),
@@ -1135,6 +1139,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 onPressed: primaryDisabled
                     ? null
                     : () {
+                        HapticFeedback.selectionClick();
                         if (isReview) {
                           _submitOrder();
                         } else {

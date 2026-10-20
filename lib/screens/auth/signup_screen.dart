@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -375,7 +376,10 @@ class _SignupScreenState extends State<SignupScreen> {
             // The flow emails a verification code, so this step continues.
             CustomButton(
               text: 'Continue',
-              onPressed: _handleRequestCode,
+              onPressed: () {
+                HapticFeedback.selectionClick();
+                _handleRequestCode();
+              },
               isLoading: auth.isLoading,
             ),
             const SizedBox(height: AppSpacing.sm),
@@ -434,7 +438,10 @@ class _SignupScreenState extends State<SignupScreen> {
 
         CustomButton(
           text: 'Verify & Create Account',
-          onPressed: _handleVerifyCode,
+          onPressed: () {
+            HapticFeedback.selectionClick();
+            _handleVerifyCode();
+          },
           isLoading: auth.isLoading,
         ),
         const SizedBox(height: AppSpacing.xs),

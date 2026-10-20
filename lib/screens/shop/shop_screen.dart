@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_assets.dart';
@@ -552,6 +553,7 @@ class _ShopScreenState extends State<ShopScreen> {
             clipBehavior: Clip.antiAlias,
             child: InkWell(
               onTap: () {
+                HapticFeedback.selectionClick();
                 productProvider.setSearchQuery('');
                 productProvider.setSelectedCategory(
                   isAll ? AppAssets.allProductsLabel : category,
@@ -614,6 +616,7 @@ class _ShopScreenState extends State<ShopScreen> {
               clipBehavior: Clip.antiAlias,
               child: InkWell(
                 onTap: () {
+                  HapticFeedback.selectionClick();
                   if (isSelected) {
                     productProvider.setSearchQuery('');
                   } else {
