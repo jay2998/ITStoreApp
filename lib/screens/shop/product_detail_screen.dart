@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../config/ui_flags.dart';
@@ -18,6 +19,7 @@ import '../../models/product_model.dart';
 import '../../models/review_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/product_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../core/theme/app_motion.dart';
 import '../../theme/app_spacing.dart';
@@ -60,6 +62,21 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
 
   /// Top hairline [_buildStickyBar] paints.
   static const double _barBorderWidth = 1.0;
+
+  static const double _kRailCardWidth = 138;
+  static double get _railHeight =>
+      _kRailCardWidth / ProductCard.imageAspectRatio + 74;
+
+  void _openProduct(BuildContext context, ProductModel product) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(
+          product: product,
+          onNavigateTab: widget.onNavigateTab,
+        ),
+      ),
+    );
+  }
 
   late final PageController _pageController;
 
@@ -219,6 +236,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() => _isAddingToBag = false);
 
     if (success) {
+      HapticFeedback.lightImpact();
       _showFlyToBagAnimation();
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -260,6 +278,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
     setState(() => _isBuyingNow = false);
 
     if (success) {
+      HapticFeedback.lightImpact();
       Navigator.push(
         context,
         MaterialPageRoute(builder: (_) => const CheckoutScreen()),
@@ -320,6 +339,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
   @override
   Widget build(BuildContext context) {
     final product = widget.product;
+    final productProvider = Provider.of<ProductProvider>(context);
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -342,6 +362,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
                   ? _buildOverviewTab(context, product)
                   : _buildReviewsTab(context, product),
             ),
+            const SizedBox(height: AppSpacing.xl),
+            _buildRelatedProducts(context, productProvider),
           ],
         ),
       ),
@@ -823,6 +845,50 @@ class _ProductDetailScreenState extends State<ProductDetailScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  // ─── Related products ("You may also like") ──────────────────────────────
+
+  Widget _buildRelatedProducts(
+      BuildContext context, ProductProvider productProvider) {
+    final related = productProvider.allProducts.where((p) {
+      if (p.id == widget.product.id) return false;
+      final pCat = (p.categoryName ?? '').trim().toLowerCase();
+      final cCat = (widget.product.categoryName ?? '').trim().toLowerCase();
+      return pCat.isNotEmpty && pCat == cCat;
+    }).take(4).toList();
+
+    if (related.isEmpty) return const SizedBox.shrink();
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.base),
+          child: TechSectionHeader(
+            title: 'You may also like',
+            onViewAll: () => widget.onNavigateTab?.call(AppTab.shop),
+          ),
+        ),
+        const SizedBox(height: 12),
+        SizedBox(
+          height: _railHeight,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.base),
+            itemCount: related.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (context, index) => SizedBox(
+              width: _kRailCardWidth,
+              child: ProductCard(
+                product: related[index],
+                onTap: () => _openProduct(context, related[index]),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 
