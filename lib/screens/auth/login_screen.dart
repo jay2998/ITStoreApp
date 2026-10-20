@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
@@ -181,7 +182,10 @@ class _LoginScreenState extends State<LoginScreen> {
 
               CustomButton(
                 text: 'Sign in',
-                onPressed: _handleLogin,
+                onPressed: () {
+                  HapticFeedback.selectionClick();
+                  _handleLogin();
+                },
                 isLoading: auth.isLoading,
               ),
               const SizedBox(height: AppSpacing.lg),
